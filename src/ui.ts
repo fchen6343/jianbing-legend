@@ -21,7 +21,8 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
  if(p.stage==='flipped'){
   const needed=foods.filter(([id])=>id!=='batter'&&(c?.recipe[id]||0)>(p.ingredients[id]||0)).map(([id])=>'food:'+id);
   const brush=Boolean(p.ingredients.sweet||p.ingredients.chili)&&p.sauce<1;
-  return {step:3,key:needed.length?'补齐订单配料':brush?'刷匀酱料':'向上折饼',detail:needed.length?'发光的食材是这张订单还缺的':brush?'按住饼面拖动，将酱料刷匀':'按住饼的下沿，向上拖拢',focus:needed.length?needed:brush?['scrape']:['fold','fold:edge'],progress:brush?p.sauce:0};
+  if(brush)return sauceBrushAction(p.sauce,3);
+  return {step:3,key:needed.length?'补齐订单配料':'向上折饼',detail:needed.length?'发光的食材是这张订单还缺的':'按住饼的下沿，向上拖拢',focus:needed.length?needed:['fold','fold:edge'],progress:0};
  }
  if(p.stage==='folding')return foldAction(g);
  if(p.stage==='folded')return {step:4,key:p.foldTime<.22?'正在折叠':'装进纸袋',detail:p.foldTime<.22?'稍等一下，热煎饼马上包好':'点击纸袋，准备交给顾客',focus:p.foldTime<.22?[]:['bag'],progress:Math.min(1,p.foldTime/.22)};
@@ -33,13 +34,16 @@ export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)ret
 export function customerX(index:number,shop:boolean){return shop?373+index*137:445+index*190;}
 
 export function eggAction(g:Game,step:number){const egg=g.cooking.heldEgg!;return {step,key:egg.phase==='held'?'敲开鸡蛋':'拉开蛋壳',detail:egg.phase==='held'?'点饼面中央敲蛋，再按住向两侧拉开':'按住蛋壳，向左或右拉开',focus:[egg.phase==='held'?'egg:crack':'egg:open'],progress:0};}
-export function foldAction(g:Game){return {step:g.tutorial?7:4,key:'向上折饼',detail:'按住饼的下沿，向上拖拢',focus:['fold:edge'],progress:g.cooking.foldProgress};}
+export function sauceBrushAction(progress:number,step:number){return {step,key:'刷匀酱料',detail:'按住饼面，带着刷子左右刷',focus:['scrape'],progress};}
+export function foldAction(g:Game){return {step:g.tutorial?9:4,key:'向上折饼',detail:'按住饼的下沿，向上拖拢',focus:['fold:edge'],progress:g.cooking.foldProgress};}
 const tutorialSteps = [
  ['倒入面糊','点击面糊壶，开始制作','food:batter'],
  ['摊开煎饼','沿铁板上的环形轨道拖动，补齐亮点附近的缺口','scrape'],
  ['拿一颗鸡蛋','点击蛋盘拿一颗鸡蛋','food:egg'],
  ['抹匀鸡蛋','从蛋黄开始拖动，把蛋液涂到整张饼','scrape'],
  ['可以翻面了','点击铲子，把煎饼翻过来','flip'],
+ ['加一份甜面酱','点甜面酱，先把酱放到饼上','food:sweet'],
+ ['刷匀酱料','按住饼面，带着刷子左右刷','scrape'],
  ['放入果篦儿','点击脆片托盘，加一片果篦儿','food:crisp'],
  ['向上折饼','按住饼的下沿，向上拖拢','fold'],
  ['装进纸袋','点击纸袋，准备交给顾客','bag'],
@@ -56,11 +60,12 @@ export function tutorialAction(g:Game){
   empty:0,
   batter:1,
   egg:!p.ingredients.egg?2:p.eggSpread<1?3:4,
-  flipped:p.ingredients.crisp?6:5,
-  folded:7,
-  bagged:8,
+  flipped:!p.ingredients.sweet?5:p.sauce<1?6:!p.ingredients.crisp?7:8,
+  folded:9,
+  bagged:10,
  };
  const i=indexByStage[p.stage];
+ if(i===6)return sauceBrushAction(p.sauce,7);
  const [key,detail,target]=tutorialSteps[i];
  const focus=target==='customer'?(g.target?['customer:'+g.target.id]:[]):target==='fold'?['fold','fold:edge']:[target];
  const progress=i===1?p.spread:i===3?p.eggSpread:0;

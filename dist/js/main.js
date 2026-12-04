@@ -350,21 +350,37 @@ canvas.addEventListener('pointerdown', e => {
         canvas.setPointerCapture(e.pointerId);
     }
 });
-canvas.addEventListener('pointermove', e => { const p = position(e); if (activePointer !== null && activePointer !== e.pointerId)
-    return; scene.pointer = p; const canCook = game.started && !game.ended && !game.paused; if (foldDragging && canCook && game.cooking.pullFold(p.x, p.y)) {
-    foldDragging = false;
-    game.message = '折好了，装进纸袋吧';
-    scene.notify(game.message);
-    sound.play('fold');
-} const eggPull = p.x - (game.cooking.eggGrabX ?? p.x); if (eggDragging && canCook && game.cooking.pullEgg(p.x, p.y, game.inventory)) {
-    eggDragging = false;
-    scene.dropEgg(game.cooking, eggPull);
-    game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
-    scene.notify(game.message);
-    sound.play('eggDrop');
-} if (dragging && canCook && insideGriddle(p.x, p.y))
-    game.cooking.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y))); if (dragging)
-    scene.toolAngle += ((Math.max(-.5, Math.min(.5, (p.x - last.x) * .04))) - scene.toolAngle) * .25; last = p; canvas.style.cursor = scene.hits.some(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h) ? 'pointer' : insideGriddle(p.x, p.y) ? 'crosshair' : 'default'; });
+canvas.addEventListener('pointermove', e => {
+    const p = position(e);
+    if (activePointer !== null && activePointer !== e.pointerId)
+        return;
+    scene.pointer = p;
+    const canCook = game.started && !game.ended && !game.paused;
+    if (foldDragging && canCook && game.cooking.pullFold(p.x, p.y)) {
+        foldDragging = false;
+        game.message = '折好了，装进纸袋吧';
+        scene.notify(game.message);
+        sound.play('fold');
+    }
+    const eggPull = p.x - (game.cooking.eggGrabX ?? p.x);
+    if (eggDragging && canCook && game.cooking.pullEgg(p.x, p.y, game.inventory)) {
+        eggDragging = false;
+        scene.dropEgg(game.cooking, eggPull);
+        game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
+        scene.notify(game.message);
+        sound.play('eggDrop');
+    }
+    if (dragging && canCook) {
+        if (insideGriddle(p.x, p.y))
+            game.cooking.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y)));
+        else if (game.cooking.stage === 'flipped')
+            game.cooking.endStroke();
+    }
+    if (dragging)
+        scene.toolAngle += ((Math.max(-.5, Math.min(.5, (p.x - last.x) * .04))) - scene.toolAngle) * .25;
+    last = p;
+    canvas.style.cursor = scene.hits.some(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h) ? 'pointer' : insideGriddle(p.x, p.y) ? 'crosshair' : 'default';
+});
 canvas.addEventListener('pointerleave', () => { if (!dragging && !eggDragging && !foldDragging)
     scene.pointer = { x: -100, y: -100 }; });
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])

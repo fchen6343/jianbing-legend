@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.14.2 · 首屏加载进度 / Startup progress**.
+当前版本 / Current version: **v0.14.3 · 刷酱与教程 / Sauce brushing and tutorial**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -22,8 +22,8 @@
 | 暂停 / Pause | 顶部暂停、Escape 或切到其他页面；回到游戏后手动继续。 | Use Pause, Escape or switch away. Resume manually on return. |
 | 双语 / Language | 顶部中文/English 随时切换，保留当前制作；声音按钮统一静音。 | Switch Chinese/English mid-order without resetting; the sound control mutes all cues. |
 
-新手教程为不限时的单蛋、单片果篦儿订单，不减少耐心、不产生收入或活动奖励。可跳过、重玩、丢弃、补货、放回未开鸡蛋、退回上一折。
-The untimed tutorial completes a one-egg, one-guobier order without patience loss, income or festival rewards. Skip, replay, discard, restock, return unopened eggs and undo folds are supported.
+新手教程为不限时的单蛋、甜面酱、单片果篦儿订单，不减少耐心、不产生收入或活动奖励。可跳过、重玩、丢弃、补货、放回未开鸡蛋、退回上一折。
+The untimed tutorial completes a one-egg, sweet-sauce, one-guobier order without patience loss, income or festival rewards. Skip, replay, discard, restock, return unopened eggs and undo folds are supported.
 
 普通/天津模式在空锅且夹子收回时可切换；排队顾客重新点单，耐心、库存和金钱保留。节日只能在局间切换。装饰魅力延长新顾客耐心；当前简单开店仍为 ¥180。
 Switch Classic/Tianjin on an empty griddle with no active claw. Customers reorder while keeping patience, stock and money. Festivals change between days. Charm increases new-customer patience; the current simple shop unlock still costs ¥180.

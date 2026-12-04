@@ -2,7 +2,7 @@ import { charm, patienceMultiplier } from '../systems/progress.js';
 import { rotorWorking } from '../systems/equipment.js';
 import { t, getLanguage, foodLabel } from '../i18n.js';
 import { foods, eggAreas } from '../systems/game.js';
-import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount } from '../ui.js';
+import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
 const herbStyles = {
     scallion: { color: '#4e7c30', light: '#a1bd57', width: 5, height: 2.5 },
     cilantro: { color: '#286841', light: '#6c9b49', width: 6, height: 3.2 },
@@ -352,7 +352,7 @@ export class Scene {
             this.text((getLanguage() === 'zh' ? '温度 ' : 'Heat ') + temperature + '%', 794, 570, 14, temperature >= 75 ? '#ffe8ac' : '#ffc6a0');
         }
         if (p.stage === 'egg')
-            this.drawEggOpening(p);
+            this.drawEggOpening(p, !g.tutorial);
         if (this.flipAge < .42) {
             const u = this.flipAge / .42;
             c.save();
@@ -478,14 +478,21 @@ export class Scene {
         }
         this.drawRotor(g);
         this.drawFoldGuide(g, action.focus.includes('fold:edge'));
-        if (this.dragging && !p.heldEgg && ['batter', 'egg', 'flipped'].includes(p.stage)) {
+        const brushing = p.stage === 'flipped' && !!(p.ingredients.sweet || p.ingredients.chili);
+        if (brushing && this.dragging && insideGriddle(this.pointer.x, this.pointer.y)) {
+            this.drawSauceBrush(this.pointer.x, this.pointer.y, this.toolAngle, p.ingredients.chili ? '#922d19' : '#71411f');
+        }
+        else if (brushing && p.sauce < 1 && action.key === '刷匀酱料' && !g.paused) {
+            this.drawBrushGuide();
+        }
+        if (this.dragging && !p.heldEgg && ['batter', 'egg'].includes(p.stage)) {
             c.save();
             c.beginPath();
             c.rect(335, 405, 610, 210);
             c.clip();
             c.translate(this.pointer.x, this.pointer.y);
             c.rotate(this.toolAngle * .45);
-            this.handArt(p.stage === 'flipped' ? 1 : 0, -55, -37, 205, 187);
+            this.handArt(0, -55, -37, 205, 187);
             c.restore();
         }
         this.effects = this.effects.filter(f => (f.age += dt) < f.life);
@@ -510,12 +517,20 @@ export class Scene {
             c.restore();
         }
         this.drawRestock(g, dt, bossX);
-        this.panel(351, 686, 578, 29, '#3c3028ef', 10);
-        this.ellipse(370, 700, 8, 8, '#c38345');
-        this.text(String(action.step), 370, 704, 10, '#fff4d9');
-        this.text(this.tutorialDone ? action.key : action.detail, 389, 705, 14, '#ffedce', 'left', 522);
-        if (action.progress > 0 && action.progress < 1)
-            this.box(389, 711, 510 * action.progress, 2, '#e6bd78', 1);
+        if (!g.tutorial && action.key !== '刷匀酱料') {
+            this.panel(351, 686, 578, 29, '#3c3028ef', 10);
+            this.ellipse(370, 700, 8, 8, '#c38345');
+            this.text(String(action.step), 370, 704, 10, '#fff4d9');
+            this.text(this.tutorialDone ? action.key : action.detail, 389, 705, 14, '#ffedce', 'left', 522);
+            if (action.progress > 0 && action.progress < 1)
+                this.box(389, 711, 510 * action.progress, 2, '#e6bd78', 1);
+        }
+        if (!g.tutorial && g.started && !g.ended && !g.paused && action.key === '刷匀酱料') {
+            this.panel(20, 110, 305, 127, '#fff5dff5', 16);
+            this.text(action.key, 40, 143, 22, '#a24a31', 'left', 225, true);
+            this.drawInstruction(action.detail, 40, 173);
+            this.drawBrushProgress(p.sauce, 40, 215);
+        }
         this.text(`出餐 ${g.served}  ·  离开 ${g.lost}`, 29, 699, 12, '#ffedcc', 'left', 280);
         this.text('手作热煎饼 · 现做现吃', 1248, 699, 11, '#ffedcc', 'right', 280);
         if (this.toastAge > 0 && this.toast) {
@@ -537,15 +552,17 @@ export class Scene {
             }
         }
         if (g.tutorial && g.started && !g.paused && !g.ended) {
-            this.panel(20, 110, 305, 171, '#fff5dfef', 16);
-            this.text('实操新手教程', 40, 143, 18, '#6a432b', 'left', 205);
-            this.text(`${action.step} / ${tutorialStepCount}`, 304, 143, 14, '#a24a31', 'right', 58);
-            this.text(action.key, 40, 185, 21, '#a24a31', 'left', 265);
-            this.text('练习不限时，可丢弃重来', 40, 219, 14, '#785c44', 'left', 265);
-            this.box(40, 232, 265, 36, '#f1dfbe', 7);
-            this.text('跳过教程', 172, 255, 15, '#803b25');
-            this.hit('skip', 40, 230, 265, 40);
-            const focus = action.focus[0], h = focus === 'egg:crack' ? { x: 585, y: 464, w: 110, h: 65 } : focus === 'egg:open' && p.heldEgg ? { x: p.heldEgg.x - 55, y: p.heldEgg.y - 60, w: 110, h: 65 } : focus === 'scrape' ? (p.stage === 'batter' ? undefined : { x: 575, y: 460, w: 130, h: 60 }) : this.hits.find(v => v.id === focus);
+            this.panel(20, 110, 305, 174, '#fff5dff5', 16);
+            this.text('实操新手教程', 40, 136, 16, '#6a432b', 'left', 205);
+            this.text(`${action.step} / ${tutorialStepCount}`, 304, 136, 14, '#a24a31', 'right', 58);
+            this.text(action.key, 40, 169, 24, '#a24a31', 'left', 265, true);
+            this.drawInstruction(action.detail, 40, 196);
+            if (action.key === '刷匀酱料')
+                this.drawBrushProgress(p.sauce, 40, 231);
+            this.box(40, 245, 265, 29, '#f1dfbe', 7);
+            this.text('跳过教程', 172, 265, 14, '#803b25');
+            this.hit('skip', 40, 243, 265, 35);
+            const focus = action.focus[0], h = focus === 'egg:crack' ? { x: 585, y: 464, w: 110, h: 65 } : focus === 'egg:open' && p.heldEgg ? { x: p.heldEgg.x - 55, y: p.heldEgg.y - 60, w: 110, h: 65 } : focus === 'scrape' ? (p.stage === 'batter' || brushing ? undefined : { x: 575, y: 460, w: 130, h: 60 }) : this.hits.find(v => v.id === focus);
             if (h) {
                 const x = h.x + h.w / 2, y = h.y - 12 - Math.sin(this.clock * 4) * 4;
                 this.path([[x - 10, y - 15], [x + 10, y - 15], [x, y]], '#fff1b5', '#a8662f');
@@ -685,6 +702,95 @@ export class Scene {
             this.text('安装完成，下一局就能用！', 644, 179, 19, '#fff0b9', 'center', 380);
         }
     }
+    drawInstruction(message, x, y) {
+        const c = this.ctx, value = t(message), english = getLanguage() === 'en';
+        const parts = english ? value.split(' ') : Array.from(value), sep = english ? ' ' : '';
+        c.font = '600 16px system-ui,-apple-system,sans-serif';
+        let line = '', row = 0;
+        for (const part of parts) {
+            const next = line ? line + sep + part : part;
+            if (line && c.measureText(next).width > 263) {
+                this.text(line, x, y + row++ * 20, 16, '#59412f', 'left', 263, true);
+                line = part;
+            }
+            else
+                line = next;
+        }
+        if (line)
+            this.text(line, x, y + row * 20, 16, '#59412f', 'left', 263, true);
+    }
+    drawBrushProgress(progress, x, y) {
+        this.box(x, y - 6, 215, 7, '#e1ccaa', 4);
+        if (progress > 0)
+            this.box(x, y - 6, 215 * progress, 7, '#ad6235', 4);
+        this.text(Math.round(progress * 100) + '%', x + 260, y + 1, 13, '#78422b', 'right', 46, true);
+    }
+    drawBrushGuide() {
+        const c = this.ctx, u = (this.clock * .54) % 1;
+        c.save();
+        c.strokeStyle = '#fff3cfb0';
+        c.lineWidth = 2;
+        c.lineCap = 'round';
+        c.setLineDash([7, 8]);
+        c.beginPath();
+        c.moveTo(573, 484);
+        c.quadraticCurveTo(640, 470, 707, 486);
+        c.quadraticCurveTo(671, 512, 573, 518);
+        c.stroke();
+        c.setLineDash([]);
+        const x = 575 + 130 * (u < .5 ? u * 2 : (1 - u) * 2), y = 484 + 35 * u;
+        c.globalAlpha = .68;
+        this.drawSauceBrush(x, y, u < .5 ? .34 : -.34, '#a36b42');
+        c.restore();
+    }
+    drawSauceBrush(x, y, tilt, tip) {
+        const c = this.ctx;
+        this.ellipse(x, y + 4, 20, 5, '#25180e28');
+        c.save();
+        c.translate(x, y);
+        c.rotate(-.6 + tilt * .55);
+        this.box(-5, -63, 10, 47, '#8e512c', 5);
+        this.box(-3, -60, 3, 39, '#c58751', 2);
+        this.box(-10, -24, 20, 13, '#bcb49c', 3);
+        this.box(-12, -14, 24, 19, '#d7ab6f', 4);
+        this.box(-12, -1, 24, 7, tip, 3);
+        c.strokeStyle = '#79462577';
+        c.lineWidth = 1;
+        for (let i = -9; i <= 9; i += 3) {
+            c.beginPath();
+            c.moveTo(i, -12);
+            c.lineTo(i, 3);
+            c.stroke();
+        }
+        c.restore();
+    }
+    drawSauce(p) {
+        const c = this.ctx, hot = !!p.ingredients.chili;
+        c.save();
+        c.beginPath();
+        c.ellipse(640, 502, 199, 85, 0, 0, Math.PI * 2);
+        c.clip();
+        const pool = 1 - p.sauce;
+        if (pool > 0) {
+            this.ellipse(640, 505, 13 + 17 * pool, 4 + 9 * pool, hot ? '#a63e26' : '#795032');
+            this.ellipse(633, 502, 6 + 10 * pool, 2 + 3 * pool, hot ? '#de795255' : '#d08a4b77');
+        }
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        for (const [width, color] of [[41, hot ? '#c15c3958' : '#ad74424f'], [29, hot ? '#972e20b0' : '#633419ae'], [11, hot ? '#d77b4e79' : '#ce8d5183']]) {
+            c.lineWidth = width;
+            c.strokeStyle = color;
+            c.beginPath();
+            p.strokes.forEach((v, i) => { if (!i || v.move) {
+                c.moveTo(v.x - .4, v.y);
+                c.lineTo(v.x, v.y);
+            }
+            else
+                c.lineTo(v.x, v.y); });
+            c.stroke();
+        }
+        c.restore();
+    }
     drawPancake(p, showEggSide = p.stage === 'egg') {
         const c = this.ctx;
         const rx = p.stage === 'batter' ? 58 + 147 * p.spread : 205;
@@ -711,22 +817,8 @@ export class Scene {
         }
         if (showEggSide)
             this.drawEggs(p);
-        // Bounded sauce strokes avoid an unbounded draw loop during long gestures.
-        c.save();
-        c.beginPath();
-        c.ellipse(640, 502, 199, 85, 0, 0, 7);
-        c.clip();
-        c.strokeStyle = p.ingredients.chili ? '#a43e2390' : '#73402090';
-        c.lineWidth = 27;
-        c.lineCap = 'round';
-        c.lineJoin = 'round';
-        c.beginPath();
-        p.strokes.forEach((v, i) => { if (!i || v.move)
-            c.moveTo(v.x, v.y);
-        else
-            c.lineTo(v.x, v.y); });
-        c.stroke();
-        c.restore();
+        if (!showEggSide && (p.ingredients.sweet || p.ingredients.chili))
+            this.drawSauce(p);
         this.drawHerbs(p, showEggSide);
         const arrivals = this.ingredientArrivals.get(p);
         foods.filter(([id]) => !isHerb(id) && !['batter', 'egg', 'sweet', 'chili'].includes(id)).forEach(([id], j) => {
@@ -996,7 +1088,7 @@ export class Scene {
         }
         c.restore();
     }
-    drawEggOpening(p) {
+    drawEggOpening(p, showHint = true) {
         const c = this.ctx, held = p.heldEgg;
         for (const egg of p.eggLayers) {
             const age = egg.age;
@@ -1056,8 +1148,10 @@ export class Scene {
             c.stroke();
             this.ellipse(-5, -7, 4, 8, '#fff9e5');
             c.restore();
-            this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
-            this.text('点饼面中央敲一下 · 再点蛋盘可放回', 640, 590, 11, '#fff1c9', 'center', 318);
+            if (showHint) {
+                this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
+                this.text('点饼面中央敲一下 · 再点蛋盘可放回', 640, 590, 11, '#fff1c9', 'center', 318);
+            }
             return;
         }
         const age = held === this.crackedEgg ? this.clock - this.crackTime : 1;
@@ -1087,8 +1181,10 @@ export class Scene {
                 c.lineTo(x - sign * 8, held.y - 19);
                 c.stroke();
             }
-        this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
-        this.text('按住蛋壳，向左或右拉开', 640, 590, 12, '#fff1c9', 'center', 318);
+        if (showHint) {
+            this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
+            this.text('按住蛋壳，向左或右拉开', 640, 590, 12, '#fff1c9', 'center', 318);
+        }
     }
     drawRestock(g, dt, bossX) {
         const remaining = g.inventory.refill, c = this.ctx;

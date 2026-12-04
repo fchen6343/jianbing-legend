@@ -11,7 +11,7 @@ function ready(){
  g.started=true;g.newCustomer();
  const p=g.cooking;
  g.addFood('batter');spreadBatter(p);crackEgg(p,g.inventory);spreadEgg(p);
- assert.ok(p.flip());g.addFood('crisp');
+ assert.ok(p.flip());g.addFood('sweet');p.drag(640,502,300);g.addFood('crisp');
  return {g,p};
 }
 
@@ -54,10 +54,10 @@ test('pausing freezes an unfinished fold and discard clears it',()=>{
 
 test('tutorial points to the real drag target and enables bag only after settling',()=>{
  const {g,p}=ready();
- assert.ok(tutorialAllows(g,'fold:edge'));assert.equal(tutorialAction(g).step,7);
+ assert.ok(tutorialAllows(g,'fold:edge'));assert.equal(tutorialAction(g).step,9);
  p.beginFold(h.x,h.y);assert.deepEqual(tutorialAction(g).focus,['fold:edge']);
  p.pullFold(h.x,h.ty);assert.ok(!toolEnabled(g,'bag'));
- p.tick(.23);assert.ok(toolEnabled(g,'bag'));assert.equal(tutorialAction(g).step,8);
+ p.tick(.23);assert.ok(toolEnabled(g,'bag'));assert.equal(tutorialAction(g).step,10);
  setLanguage('en');try{assert.doesNotMatch(t('按住饼的下沿，向上拖拢'),/\p{Script=Han}/u);}finally{setLanguage('zh');}
 });
 

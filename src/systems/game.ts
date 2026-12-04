@@ -148,7 +148,7 @@ export class Game {
  get availableFoods(){return foods.filter(([id])=>this.profile.mode!=='tianjin'||['batter','egg','scallion','cilantro','sweet','chili','crisp','youtiao'].includes(id));}
  addFood(id:Food){if(!this.availableFoods.some(f=>f[0]===id))return '天津模式不提供这种配料';const message=this.cooking.add(id,this.inventory);return this.profile.mode==='tianjin'?message.replace('薄脆','果篦儿'):message;}
  makeRecipe():Recipe{
- if(this.tutorial)return {batter:1,egg:1,crisp:1};
+ if(this.tutorial)return {batter:1,egg:1,sweet:1,crisp:1};
  if(this.guidedOrder){
   const recipe:Recipe={batter:1,egg:this.openingCompleted===3?2:1,sweet:1,crisp:1};
   if(this.openingCompleted>=1)recipe.scallion=1;

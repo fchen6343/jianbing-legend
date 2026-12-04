@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.14.3
+
+- Teach sauce in the practice order. Place readable instructions and brush progress in the upper-left tutorial card.
+- Draw a brush demonstration and render the active brush and sauce streaks at the drag position.
+
 ## 0.14.2
 
 - Stream one smaller startup bundle behind a progress bar that reports received bytes and decoded artwork. Wait for every image before revealing the stall.

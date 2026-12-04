@@ -303,7 +303,7 @@ export class Game {
         return '天津模式不提供这种配料'; const message = this.cooking.add(id, this.inventory); return this.profile.mode === 'tianjin' ? message.replace('薄脆', '果篦儿') : message; }
     makeRecipe() {
         if (this.tutorial)
-            return { batter: 1, egg: 1, crisp: 1 };
+            return { batter: 1, egg: 1, sweet: 1, crisp: 1 };
         if (this.guidedOrder) {
             const recipe = { batter: 1, egg: this.openingCompleted === 3 ? 2 : 1, sweet: 1, crisp: 1 };
             if (this.openingCompleted >= 1)
