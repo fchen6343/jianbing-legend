@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.14.0 · 一拖折饼与首日经营 / One-drag folding and first-day service**.
+当前版本 / Current version: **v0.14.1 · 完整首屏 / Complete first frame**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 

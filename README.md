@@ -9,7 +9,7 @@ Jianbing Legend — a first-person Chinese street-food stall game built with Typ
 点击右上角 **English / 中文** 随时切换语言；偏好保存在当前浏览器。推荐桌面横屏。
 Use **English / 中文** in the top-right corner to switch languages at any time. Your browser remembers the choice. A landscape desktop screen is recommended.
 
-下载项目后打开 `play.html`，也可离线游玩。在线页面由 `docs/index.html` 提供，游戏代码和美术分开加载；运行构建会同步更新。
+下载项目后打开 `play.html`，也可离线游玩。在线页面由 `docs/index.html` 提供，游戏代码和压缩美术一起加载；运行构建会同步更新。
 For offline play, download the project and open `play.html`. GitHub Pages serves `docs/index.html`, refreshed by the build.
 
 ```sh
@@ -24,8 +24,8 @@ npm run dev
 - [开发日志 / Development log](DEVLOG.md)
 - [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
 
-当前为 v0.14.0 可玩原型，仍在迭代美术、动作与触屏体验。
-v0.14.0 is a playable prototype. Artwork, animation and touch controls are still being refined.
+当前为 v0.14.1 可玩原型，仍在迭代美术、动作与触屏体验。
+v0.14.1 is a playable prototype. Artwork, animation and touch controls are still being refined.
 
 ## v0.13.1 · 第一单 / A shorter first order
 

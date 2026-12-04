@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 0.14.1
+
+- Bundle compressed artwork with the game again. Keep the loading screen visible until all five images decode, then show the complete stall.
+
 ## 0.14.0
 
 - Load the web shell, game code, and artwork separately while keeping one-file offline play.

@@ -429,4 +429,5 @@ function frame(now) { const dt = Math.min(.1, (now - previous) / 1000); previous
         toolbar();
     }
 } requestAnimationFrame(frame); }
-requestAnimationFrame(frame);
+const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands];
+Promise.all(artwork.map(image => image.decode())).then(() => { previous = performance.now(); requestAnimationFrame(frame); }, () => { loading.textContent = bi('美术加载失败，请刷新页面重试。', 'Artwork failed to load. Refresh to try again.'); });
