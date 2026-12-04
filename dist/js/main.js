@@ -345,6 +345,7 @@ canvas.addEventListener('pointerdown', e => {
     }
     if (!game.cooking.heldEgg && game.cooking.stage !== 'folding' && insideGriddle(p.x, p.y) && tutorialAllows(game, 'scrape')) {
         game.cooking.endStroke();
+        game.cooking.beginBrush(p.x, p.y);
         dragging = true;
         activePointer = e.pointerId;
         canvas.setPointerCapture(e.pointerId);
@@ -373,7 +374,7 @@ canvas.addEventListener('pointermove', e => {
     if (dragging && canCook) {
         if (insideGriddle(p.x, p.y))
             game.cooking.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y)));
-        else if (game.cooking.stage === 'flipped')
+        else
             game.cooking.endStroke();
     }
     if (dragging)

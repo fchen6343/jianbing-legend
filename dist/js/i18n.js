@@ -92,7 +92,7 @@ const english = {
     "按订单加入鸡蛋和小料": "Add the ordered eggs and herbs",
     "点击铲子，把煎饼翻过来": "Tap the spatula to flip the pancake",
     "补齐订单配料": "Complete the filling",
-    "按住饼面，带着刷子左右刷": "Hold on the pancake and brush left and right",
+    "左右刷开，再换一行，铺满大半张饼": "Brush across, then move down. Cover most of the pancake.",
     "加一份甜面酱": "Add sweet sauce",
     "点甜面酱，先把酱放到饼上": "Tap the sweet sauce to add it",
     "刷匀酱料": "Brush the sauce",

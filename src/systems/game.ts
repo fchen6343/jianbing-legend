@@ -22,8 +22,18 @@ export interface HeldEgg {phase:'held'|'cracked';x:number;y:number;open:number;}
 // Twenty-five sample areas describe the real coating, independent of input distance.
 export const eggAreas=[{x:640,y:502},...Array.from({length:8},(_,i)=>({x:640+Math.cos(i/8*Math.PI*2)*73,y:502+Math.sin(i/8*Math.PI*2)*32})),...Array.from({length:16},(_,i)=>({x:640+Math.cos(i/16*Math.PI*2)*145,y:502+Math.sin(i/16*Math.PI*2)*63}))];
 export function theftReach(remaining:number){return remaining<.8?Math.max(0,remaining/.8):Math.min(1,(3-remaining)/1.1);}
+type BrushMark={x:number;y:number;angle:number;thin:boolean};
+const sauceAreas=Array.from({length:21*15},(_,i)=>({x:640+(i%21-10)*19,y:502+(Math.floor(i/21)-7)*12}))
+ .filter(({x,y})=>((x-640)/196)**2+((y-502)/84)**2<=1);
+const sauceGoal=Math.ceil(sauceAreas.length*.65);
 export class Cooking {
- stage:Stage='empty'; ingredients:Recipe={}; underside:Recipe={}; eggLayers:EggLayer[]=[]; heldEgg:HeldEgg|null=null; eggGrabX:number|null=null; eggLast:{x:number;y:number}|null=null; eggStrokeBreak=true; spread=0; batterSectors=Array<boolean>(16).fill(false); batterAngle:number|null=null; sauce=0; strokes:{x:number,y:number,move?:boolean}[]=[]; strokeBreak=true; heat=0; foldTime=0; foldProgress=0; foldDragging=false; foldGrab:{x:number;y:number}|null=null; rotorAngle=0; rotorDeploy=0;
+ stage:Stage='empty'; ingredients:Recipe={}; underside:Recipe={}; eggLayers:EggLayer[]=[]; heldEgg:HeldEgg|null=null; eggGrabX:number|null=null; eggLast:{x:number;y:number}|null=null; eggStrokeBreak=true; spread=0; batterSectors=Array<boolean>(16).fill(false); batterAngle:number|null=null; sauce=0; strokes:BrushMark[]=[];
+ private sauceVisits=new Map<number,{travel:number;thin:boolean}>();
+ private sauceCovered=new Set<number>();
+ private brushTravel=0;
+ private brushTip:{x:number;y:number}|null=null;
+ batterTrail:{x:number;y:number;dx:number;dy:number;time:number;start:boolean}[]=[];
+ private batterTip:{x:number;y:number}|null=null; heat=0; foldTime=0; foldProgress=0; foldDragging=false; foldGrab:{x:number;y:number}|null=null; rotorAngle=0; rotorDeploy=0;
  get eggSpread(){return this.eggLayers.length?Math.min(...this.eggLayers.map(e=>e.spread)):0;}
  add(id:Food,inventory:Inventory):string {
   if(id==='egg')return this.pickEgg(inventory);
@@ -66,12 +76,42 @@ export class Cooking {
   this.heldEgg=null;this.releaseEgg();this.endStroke();return true;
  }
  releaseEgg(){this.eggGrabX=null;if(this.heldEgg)this.heldEgg.open=0;}
- endStroke(){this.strokeBreak=true;this.eggStrokeBreak=true;this.eggLast=null;this.batterAngle=null;for(const egg of this.eggLayers)egg.loaded=false;}
+ endStroke(){this.brushTip=null;this.batterTip=null;this.eggStrokeBreak=true;this.eggLast=null;this.batterAngle=null;for(const egg of this.eggLayers)egg.loaded=false;}
  drag(x:number,y:number,distance:number){
   if(this.heldEgg)return;
   if(this.stage==='batter')this.spreadBatter(x,y,distance);
   else if(this.stage==='egg'&&this.ingredients.egg)this.spreadEgg(x,y,distance);
-  else if(this.stage==='flipped'&&(this.ingredients.sweet||this.ingredients.chili)){this.sauce=Math.min(1,this.sauce+distance/300);this.strokes.push({x,y,move:this.strokeBreak});this.strokeBreak=false;if(this.strokes.length>100)this.strokes.shift();}
+  else if(this.stage==='flipped'&&(this.ingredients.sweet||this.ingredients.chili))this.brushSauce(x,y,distance);
+ }
+ beginBrush(x:number,y:number){
+  if(this.stage==='flipped'&&((x-640)/199)**2+((y-502)/85)**2<=1)this.brushTip={x,y};
+ }
+ brushSauce(x:number,y:number,distance:number){
+  if(!Number.isFinite(x+y+distance)||distance<=0||((x-640)/199)**2+((y-502)/85)**2>1){this.brushTip=null;return;}
+  const last=this.brushTip;
+  if(!last){this.brushTip={x,y};return;}
+  const dx=x-last.x,dy=y-last.y,length=Math.hypot(dx,dy);
+  if(length<3)return;
+  this.brushTip={x,y};
+  const count=Math.ceil(length/7),angle=Math.atan2(dy,dx);
+  for(let i=1;i<=count;i++){
+   const px=last.x+dx*i/count,py=last.y+dy*i/count;
+   this.brushTravel+=length/count;
+   const key=Math.floor((py-410)/7)*64+Math.floor((px-435)/8);
+   const previous=this.sauceVisits.get(key);
+   if(previous&&(previous.thin||this.brushTravel-previous.travel<36))continue;
+   const thin=!!previous||[-64,64,-128,128,-1,1].some(offset=>{
+    const neighbor=this.sauceVisits.get(key+offset);
+    return neighbor&&this.brushTravel-neighbor.travel>50;
+   });
+   this.sauceVisits.set(key,{travel:this.brushTravel,thin});
+   this.strokes.push({x:px,y:py,angle,thin});
+   if(this.sauce>=1)continue;
+   sauceAreas.forEach((area,index)=>{
+    if(((px-area.x)/(thin?31:27))**2+((py-area.y)/(thin?18:15))**2<=1)this.sauceCovered.add(index);
+   });
+   this.sauce=Math.min(1,this.sauceCovered.size/sauceGoal);
+  }
  }
  spreadEgg(x:number,y:number,distance:number){
   if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(distance)||distance<=0||((x-640)/202)**2+((y-502)/88)**2>1){this.endStroke();return;}
@@ -97,7 +137,15 @@ export class Cooking {
   }
   this.eggLast={x,y};this.eggStrokeBreak=false;
  }
- spreadBatter(x:number,y:number,distance:number){const dx=(x-640)/205,dy=(y-505)/94,r=Math.hypot(dx,dy);if(!Number.isFinite(r)||!Number.isFinite(distance)||distance<=0||r<.18||r>1){this.batterAngle=null;return;}const angle=Math.atan2(dy,dx);const mark=(a:number)=>{const positive=(a+Math.PI*2)%(Math.PI*2);this.batterSectors[Math.floor(positive/(Math.PI*2)*16)%16]=true;};mark(angle);if(this.batterAngle!==null){let delta=angle-this.batterAngle;delta=Math.atan2(Math.sin(delta),Math.cos(delta));if(Math.abs(delta)<=Math.PI/2){const steps=Math.ceil(Math.abs(delta)/(Math.PI/32));for(let i=1;i<=steps;i++)mark(this.batterAngle+delta*i/steps);}}this.batterAngle=angle;this.spread=this.batterSectors.filter(Boolean).length/16;if(this.spread===1)this.stage='egg';}
+ spreadBatter(x:number,y:number,distance:number){const dx=(x-640)/205,dy=(y-505)/94,r=Math.hypot(dx,dy);if(!Number.isFinite(r)||!Number.isFinite(distance)||distance<=0||r<.18||r>1){this.batterAngle=null;this.batterTip=null;return;}
+  const tip=this.batterTip;
+  if(!tip||Math.hypot(x-tip.x,y-tip.y)>3){
+   const vx=tip?x-tip.x:-dy,vy=tip?y-tip.y:dx*.45,len=Math.hypot(vx,vy)||1;
+   this.batterTrail.push({x,y,dx:vx/len,dy:vy/len,time:this.heat,start:!tip});
+   if(this.batterTrail.length>48)this.batterTrail.shift();
+   this.batterTip={x,y};
+  }
+  const angle=Math.atan2(dy,dx);const mark=(a:number)=>{const positive=(a+Math.PI*2)%(Math.PI*2);this.batterSectors[Math.floor(positive/(Math.PI*2)*16)%16]=true;};mark(angle);if(this.batterAngle!==null){let delta=angle-this.batterAngle;delta=Math.atan2(Math.sin(delta),Math.cos(delta));if(Math.abs(delta)<=Math.PI/2){const steps=Math.ceil(Math.abs(delta)/(Math.PI/32));for(let i=1;i<=steps;i++)mark(this.batterAngle+delta*i/steps);}}this.batterAngle=angle;this.spread=this.batterSectors.filter(Boolean).length/16;if(this.spread===1)this.stage='egg';}
  flip(){if(this.heldEgg||this.stage!=='egg'||!this.ingredients.egg||this.eggSpread<1)return false;this.stage='flipped';return true;}
  canFold(){return this.stage==='flipped'&&!this.heldEgg&&(!(this.ingredients.sweet||this.ingredients.chili)||this.sauce>=1);}
  fold(){
@@ -141,7 +189,27 @@ function recipeFeedback(expected:Recipe,actual:Recipe){
  });
  return hints.join(' · ');
 }
+export function customerComment(customer:Customer,actual:Recipe){
+ const zh=getLanguage()==='zh',expected=customer.recipe;
+ if(customer.noCilantro&&actual.cilantro)return zh?'我这份不要香菜呀。':'I asked for no cilantro.';
+ if(expected.egg===2&&actual.egg!==2)return zh?'我点的是两个蛋呀。':'I ordered two eggs.';
+ const error=foods.find(([id])=>(actual[id]||0)!==(expected[id]||0));
+ if(error){
+  const id=error[0],name=foodLabel(id),missing=(expected[id]||0)-(actual[id]||0);
+  if(missing>0)return zh?`我的${name}还少${missing}份呢。`:`Mine is missing ${missing} × ${name}.`;
+  return zh?`我的${name}多放了${-missing}份呀。`:`Mine has ${-missing} extra serving(s) of ${name}.`;
+ }
+ if(expected.egg===2)return zh?'两个蛋，正好！':'Two eggs, just right!';
+ if(customer.noCilantro)return zh?'没放香菜，记得真清楚！':'You remembered, no cilantro!';
+ const special=foods.find(([id])=>id!=='batter'&&id!=='egg'&&(expected[id]||0)>1);
+ if(special){const id=special[0];return zh?`${expected[id]}份${foodLabel(id)}，齐了！`:`All ${expected[id]} portions of ${foodLabel(id)}!`;}
+ if(expected.cilantro)return zh?'这口香菜，我就爱这个味！':'Love that cilantro!';
+ if(expected.crisp)return zh?'一口咬到薄脆了，真香！':'There’s the crispy cracker!';
+ const item=foods.find(([id])=>id!=='batter'&&id!=='egg'&&expected[id]);
+ return item?(zh?`${foodLabel(item[0])}，就是我点的！`:`Yes, the ${foodLabel(item[0])} I ordered!`):(zh?'这张蛋饼正合我意！':'Just the egg pancake I wanted!');
+}
 export class Game {
+ reaction:{customer:Customer;actual:Recipe;slot:number;age:number}|null=null;
  inventory=new Inventory(); cooking=new Cooking(); customers:Customer[]=[]; time=180; money=0; served=0; streak=0; lost=0; ratings:number[]=[]; ended=false; started=false; paused=false; next=0; serial=0; spawn=0; theftIn=15; openingCompleted=0; theft:{customer:number;food:Food;remaining:number;slapped:boolean;reach?:number}|null=null; message='开摊啦！点击顾客接单，照着订单做一张热煎饼。';
  constructor(public random=Math.random,public profile:Profile=freshProfile(),public tutorial=false,private openingService=false){if(openingService)this.time=300;}
  get guidedOrder(){return this.openingService&&this.openingCompleted<4;}
@@ -165,9 +233,9 @@ export class Game {
  canSwitchMode(){return !this.started||this.ended||(this.cooking.stage==='empty'&&!this.theft);}
  switchMode(mode:Mode){if(mode===this.profile.mode)return true;if(!this.canSwitchMode()){this.message='请先交餐或清空铁板，再切换模式';return false;}this.profile.mode=mode;for(const c of this.customers){c.recipe=this.makeRecipe();c.noCilantro=(!this.guidedOrder||this.openingCompleted>=2)&&!c.recipe.cilantro;}this.message='模式已切换，顾客已重新点单';return true;}
  get target(){return this.customers.find(c=>c.id===this.next)||this.customers[0];}
- serve(){if(this.cooking.stage!=='bagged'||!this.target){this.message='先折叠装袋，再点顾客交餐';return false;}const c=this.target;const correct=foods.every(([id])=>(c.recipe[id]||0)===(this.cooking.ingredients[id]||0));const quality=Math.max(0,1-Math.max(0,this.cooking.heat-65)/70)*(this.servingWarmth/100);const rating=correct?Math.round(65+25*c.patience/c.max+10*quality):20;const base=8+Object.values(c.recipe).reduce((a,b)=>a+(b||0),0);this.streak=correct&&this.cooking.heat<40?this.streak+1:0;const tip=correct&&!this.tutorial?Math.min(5,Math.max(0,this.streak-1)):0;const earned=correct?Math.round(base*(.8+.2*quality))+tip:3;if(!this.tutorial){this.money+=earned;rewardService(this.profile,earned,correct);}else if(correct)this.profile.tutorial=true;if(correct&&this.guidedOrder)this.openingCompleted++;this.served++;this.ratings.push(rating);this.message=this.tutorial?(correct?'完成练习，准备正式开摊！':recipeFeedback(c.recipe,this.cooking.ingredients)):correct?`真香！收到 ¥${earned}，满意度 ${rating}`:`¥3 · ${recipeFeedback(c.recipe,this.cooking.ingredients)}`;this.customers=this.customers.filter(v=>v.id!==c.id);this.next=this.customers[0]?.id||0;this.cooking=new Cooking();if(this.openingService&&!this.tutorial&&!this.customers.length){this.newCustomer();this.spawn=this.profile.shop?5:9;}return correct;}
+ serve(){if(this.cooking.stage!=='bagged'||!this.target){this.message='先折叠装袋，再点顾客交餐';return false;}const c=this.target;this.reaction={customer:c,actual:{...this.cooking.ingredients},slot:this.customers.indexOf(c),age:0};const correct=foods.every(([id])=>(c.recipe[id]||0)===(this.cooking.ingredients[id]||0));const quality=Math.max(0,1-Math.max(0,this.cooking.heat-65)/70)*(this.servingWarmth/100);const rating=correct?Math.round(65+25*c.patience/c.max+10*quality):20;const base=8+Object.values(c.recipe).reduce((a,b)=>a+(b||0),0);this.streak=correct&&this.cooking.heat<40?this.streak+1:0;const tip=correct&&!this.tutorial?Math.min(5,Math.max(0,this.streak-1)):0;const earned=correct?Math.round(base*(.8+.2*quality))+tip:3;if(!this.tutorial){this.money+=earned;rewardService(this.profile,earned,correct);}else if(correct)this.profile.tutorial=true;if(correct&&this.guidedOrder)this.openingCompleted++;this.served++;this.ratings.push(rating);this.message=this.tutorial?(correct?'完成练习，准备正式开摊！':recipeFeedback(c.recipe,this.cooking.ingredients)):correct?`真香！收到 ¥${earned}，满意度 ${rating}`:`¥3 · ${recipeFeedback(c.recipe,this.cooking.ingredients)}`;this.customers=this.customers.filter(v=>v.id!==c.id);this.next=this.customers[0]?.id||0;this.cooking=new Cooking();if(this.openingService&&!this.tutorial&&!this.customers.length){this.newCustomer();this.spawn=this.profile.shop?5:9;}return correct;}
  slap(){if(!this.theft||this.theft.slapped)return false;this.theft.reach=theftReach(this.theft.remaining);this.theft.slapped=true;this.theft.remaining=.65;this.message='叮！夹子收回去，想吃得先点单！';return true;}
- tick(dt:number){if(!this.started||this.ended||this.paused)return;dt=Math.min(dt,.1);if(this.tutorial){this.inventory.tick(dt);this.cooking.tick(dt);if(!this.customers.length)this.newCustomer();return;}this.time=Math.max(0,this.time-dt);this.inventory.tick(dt);tickRotor(this,dt);this.cooking.tick(dt);this.spawn-=dt;if(this.customers.length<(this.profile.shop?5:3)&&this.spawn<=0){this.newCustomer();this.spawn=this.profile.shop?5:9;}
+ tick(dt:number){if(!this.started||this.ended||this.paused)return;dt=Math.min(dt,.1);if(this.reaction&&(this.reaction.age+=dt)>2.8)this.reaction=null;if(this.tutorial){this.inventory.tick(dt);this.cooking.tick(dt);if(!this.customers.length)this.newCustomer();return;}this.time=Math.max(0,this.time-dt);this.inventory.tick(dt);tickRotor(this,dt);this.cooking.tick(dt);this.spawn-=dt;if(this.customers.length<(this.profile.shop?5:3)&&this.spawn<=0){this.newCustomer();this.spawn=this.profile.shop?5:9;}
  for(const c of this.customers)c.patience-=dt*(c.id===this.next?.valueOf()? .72:.38);
  const leaving=this.customers.filter(c=>c.patience<=0);this.lost+=leaving.length;if(leaving.length)this.streak=0;for(const c of leaving)this.ratings.push(0);this.customers=this.customers.filter(c=>c.patience>0);if(this.theft&&!this.customers.some(c=>c.id===this.theft!.customer))this.theft=null;if(!this.customers.some(c=>c.id===this.next))this.next=this.customers[0]?.id||0;
  if(!this.guidedOrder)this.theftIn-=dt;if(!this.theft&&this.theftIn<=0&&this.customers.length){const choices=(this.profile.mode==='tianjin'?['crisp','scallion','youtiao'] as Food[]:['crisp','scallion','ham'] as Food[]).filter(id=>this.inventory.stock[id]>0);if(choices.length){this.theft={customer:this.customers[0].id,food:choices[Math.floor(this.random()*choices.length)],remaining:3,slapped:false};this.message='有人用夹子偷吃！快点夹子！';}this.theftIn=22+this.random()*18;}

@@ -89,3 +89,26 @@ test('packing lifts and aligns the whole pancake above the mouth before lowering
  assert.ok(finish.centerY+50*finish.scale>frontLip);
  assert.deepEqual(packingPose(5),finish);
 });
+
+test('sauce covers new ground and a return sweep thins the same coating',()=>{
+ const p=new Game().cooking;p.stage='flipped';p.ingredients.sweet=1;
+ p.beginBrush(640,502);
+ for(let i=0;i<200;i++)p.drag(640+(i%2)*4,502,1000);
+ assert.ok(p.sauce<.10);assert.ok(!p.canFold());
+ p.endStroke();p.beginBrush(520,465);p.drag(755,465,235);
+ const before=p.strokes.length;p.drag(520,468,235);
+ assert.ok(p.strokes.slice(before).some(mark=>mark.thin));
+ const partial=p.sauce;
+ p.endStroke();p.drag(799,520,250);assert.equal(p.sauce,partial);
+ for(const y of [476,500,524,548]){
+  p.endStroke();p.beginBrush(505,y);p.drag(775,y,270);
+ }
+ assert.ok(p.canFold());assert.equal(p.sauce,1);
+});
+test('the batter ridge follows contact and its tracks break at lift-off',()=>{
+ const p=new Game().cooking;p.stage='batter';
+ p.drag(755,498,12);p.drag(749,508,12);
+ assert.equal(p.batterTrail.length,2);assert.ok(p.batterTrail[1].dx<0);
+ p.endStroke();p.drag(580,520,20);assert.ok(p.batterTrail.at(-1).start);
+ p.tick(.8);assert.ok(p.heat-p.batterTrail.at(-1).time>.65);
+});

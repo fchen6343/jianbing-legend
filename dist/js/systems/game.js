@@ -24,6 +24,9 @@ export class Inventory {
 // Twenty-five sample areas describe the real coating, independent of input distance.
 export const eggAreas = [{ x: 640, y: 502 }, ...Array.from({ length: 8 }, (_, i) => ({ x: 640 + Math.cos(i / 8 * Math.PI * 2) * 73, y: 502 + Math.sin(i / 8 * Math.PI * 2) * 32 })), ...Array.from({ length: 16 }, (_, i) => ({ x: 640 + Math.cos(i / 16 * Math.PI * 2) * 145, y: 502 + Math.sin(i / 16 * Math.PI * 2) * 63 }))];
 export function theftReach(remaining) { return remaining < .8 ? Math.max(0, remaining / .8) : Math.min(1, (3 - remaining) / 1.1); }
+const sauceAreas = Array.from({ length: 21 * 15 }, (_, i) => ({ x: 640 + (i % 21 - 10) * 19, y: 502 + (Math.floor(i / 21) - 7) * 12 }))
+    .filter(({ x, y }) => ((x - 640) / 196) ** 2 + ((y - 502) / 84) ** 2 <= 1);
+const sauceGoal = Math.ceil(sauceAreas.length * .65);
 export class Cooking {
     constructor() {
         this.stage = 'empty';
@@ -39,7 +42,12 @@ export class Cooking {
         this.batterAngle = null;
         this.sauce = 0;
         this.strokes = [];
-        this.strokeBreak = true;
+        this.sauceVisits = new Map();
+        this.sauceCovered = new Set();
+        this.brushTravel = 0;
+        this.brushTip = null;
+        this.batterTrail = [];
+        this.batterTip = null;
         this.heat = 0;
         this.foldTime = 0;
         this.foldProgress = 0;
@@ -131,7 +139,7 @@ export class Cooking {
     }
     releaseEgg() { this.eggGrabX = null; if (this.heldEgg)
         this.heldEgg.open = 0; }
-    endStroke() { this.strokeBreak = true; this.eggStrokeBreak = true; this.eggLast = null; this.batterAngle = null; for (const egg of this.eggLayers)
+    endStroke() { this.brushTip = null; this.batterTip = null; this.eggStrokeBreak = true; this.eggLast = null; this.batterAngle = null; for (const egg of this.eggLayers)
         egg.loaded = false; }
     drag(x, y, distance) {
         if (this.heldEgg)
@@ -140,12 +148,48 @@ export class Cooking {
             this.spreadBatter(x, y, distance);
         else if (this.stage === 'egg' && this.ingredients.egg)
             this.spreadEgg(x, y, distance);
-        else if (this.stage === 'flipped' && (this.ingredients.sweet || this.ingredients.chili)) {
-            this.sauce = Math.min(1, this.sauce + distance / 300);
-            this.strokes.push({ x, y, move: this.strokeBreak });
-            this.strokeBreak = false;
-            if (this.strokes.length > 100)
-                this.strokes.shift();
+        else if (this.stage === 'flipped' && (this.ingredients.sweet || this.ingredients.chili))
+            this.brushSauce(x, y, distance);
+    }
+    beginBrush(x, y) {
+        if (this.stage === 'flipped' && ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 <= 1)
+            this.brushTip = { x, y };
+    }
+    brushSauce(x, y, distance) {
+        if (!Number.isFinite(x + y + distance) || distance <= 0 || ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 > 1) {
+            this.brushTip = null;
+            return;
+        }
+        const last = this.brushTip;
+        if (!last) {
+            this.brushTip = { x, y };
+            return;
+        }
+        const dx = x - last.x, dy = y - last.y, length = Math.hypot(dx, dy);
+        if (length < 3)
+            return;
+        this.brushTip = { x, y };
+        const count = Math.ceil(length / 7), angle = Math.atan2(dy, dx);
+        for (let i = 1; i <= count; i++) {
+            const px = last.x + dx * i / count, py = last.y + dy * i / count;
+            this.brushTravel += length / count;
+            const key = Math.floor((py - 410) / 7) * 64 + Math.floor((px - 435) / 8);
+            const previous = this.sauceVisits.get(key);
+            if (previous && (previous.thin || this.brushTravel - previous.travel < 36))
+                continue;
+            const thin = !!previous || [-64, 64, -128, 128, -1, 1].some(offset => {
+                const neighbor = this.sauceVisits.get(key + offset);
+                return neighbor && this.brushTravel - neighbor.travel > 50;
+            });
+            this.sauceVisits.set(key, { travel: this.brushTravel, thin });
+            this.strokes.push({ x: px, y: py, angle, thin });
+            if (this.sauce >= 1)
+                continue;
+            sauceAreas.forEach((area, index) => {
+                if (((px - area.x) / (thin ? 31 : 27)) ** 2 + ((py - area.y) / (thin ? 18 : 15)) ** 2 <= 1)
+                    this.sauceCovered.add(index);
+            });
+            this.sauce = Math.min(1, this.sauceCovered.size / sauceGoal);
         }
     }
     spreadEgg(x, y, distance) {
@@ -187,19 +231,38 @@ export class Cooking {
         this.eggLast = { x, y };
         this.eggStrokeBreak = false;
     }
-    spreadBatter(x, y, distance) { const dx = (x - 640) / 205, dy = (y - 505) / 94, r = Math.hypot(dx, dy); if (!Number.isFinite(r) || !Number.isFinite(distance) || distance <= 0 || r < .18 || r > 1) {
-        this.batterAngle = null;
-        return;
-    } const angle = Math.atan2(dy, dx); const mark = (a) => { const positive = (a + Math.PI * 2) % (Math.PI * 2); this.batterSectors[Math.floor(positive / (Math.PI * 2) * 16) % 16] = true; }; mark(angle); if (this.batterAngle !== null) {
-        let delta = angle - this.batterAngle;
-        delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-        if (Math.abs(delta) <= Math.PI / 2) {
-            const steps = Math.ceil(Math.abs(delta) / (Math.PI / 32));
-            for (let i = 1; i <= steps; i++)
-                mark(this.batterAngle + delta * i / steps);
+    spreadBatter(x, y, distance) {
+        const dx = (x - 640) / 205, dy = (y - 505) / 94, r = Math.hypot(dx, dy);
+        if (!Number.isFinite(r) || !Number.isFinite(distance) || distance <= 0 || r < .18 || r > 1) {
+            this.batterAngle = null;
+            this.batterTip = null;
+            return;
         }
-    } this.batterAngle = angle; this.spread = this.batterSectors.filter(Boolean).length / 16; if (this.spread === 1)
-        this.stage = 'egg'; }
+        const tip = this.batterTip;
+        if (!tip || Math.hypot(x - tip.x, y - tip.y) > 3) {
+            const vx = tip ? x - tip.x : -dy, vy = tip ? y - tip.y : dx * .45, len = Math.hypot(vx, vy) || 1;
+            this.batterTrail.push({ x, y, dx: vx / len, dy: vy / len, time: this.heat, start: !tip });
+            if (this.batterTrail.length > 48)
+                this.batterTrail.shift();
+            this.batterTip = { x, y };
+        }
+        const angle = Math.atan2(dy, dx);
+        const mark = (a) => { const positive = (a + Math.PI * 2) % (Math.PI * 2); this.batterSectors[Math.floor(positive / (Math.PI * 2) * 16) % 16] = true; };
+        mark(angle);
+        if (this.batterAngle !== null) {
+            let delta = angle - this.batterAngle;
+            delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+            if (Math.abs(delta) <= Math.PI / 2) {
+                const steps = Math.ceil(Math.abs(delta) / (Math.PI / 32));
+                for (let i = 1; i <= steps; i++)
+                    mark(this.batterAngle + delta * i / steps);
+            }
+        }
+        this.batterAngle = angle;
+        this.spread = this.batterSectors.filter(Boolean).length / 16;
+        if (this.spread === 1)
+            this.stage = 'egg';
+    }
     flip() { if (this.heldEgg || this.stage !== 'egg' || !this.ingredients.egg || this.eggSpread < 1)
         return false; this.stage = 'flipped'; return true; }
     canFold() { return this.stage === 'flipped' && !this.heldEgg && (!(this.ingredients.sweet || this.ingredients.chili) || this.sauce >= 1); }
@@ -269,12 +332,42 @@ function recipeFeedback(expected, actual) {
     });
     return hints.join(' · ');
 }
+export function customerComment(customer, actual) {
+    const zh = getLanguage() === 'zh', expected = customer.recipe;
+    if (customer.noCilantro && actual.cilantro)
+        return zh ? '我这份不要香菜呀。' : 'I asked for no cilantro.';
+    if (expected.egg === 2 && actual.egg !== 2)
+        return zh ? '我点的是两个蛋呀。' : 'I ordered two eggs.';
+    const error = foods.find(([id]) => (actual[id] || 0) !== (expected[id] || 0));
+    if (error) {
+        const id = error[0], name = foodLabel(id), missing = (expected[id] || 0) - (actual[id] || 0);
+        if (missing > 0)
+            return zh ? `我的${name}还少${missing}份呢。` : `Mine is missing ${missing} × ${name}.`;
+        return zh ? `我的${name}多放了${-missing}份呀。` : `Mine has ${-missing} extra serving(s) of ${name}.`;
+    }
+    if (expected.egg === 2)
+        return zh ? '两个蛋，正好！' : 'Two eggs, just right!';
+    if (customer.noCilantro)
+        return zh ? '没放香菜，记得真清楚！' : 'You remembered, no cilantro!';
+    const special = foods.find(([id]) => id !== 'batter' && id !== 'egg' && (expected[id] || 0) > 1);
+    if (special) {
+        const id = special[0];
+        return zh ? `${expected[id]}份${foodLabel(id)}，齐了！` : `All ${expected[id]} portions of ${foodLabel(id)}!`;
+    }
+    if (expected.cilantro)
+        return zh ? '这口香菜，我就爱这个味！' : 'Love that cilantro!';
+    if (expected.crisp)
+        return zh ? '一口咬到薄脆了，真香！' : 'There’s the crispy cracker!';
+    const item = foods.find(([id]) => id !== 'batter' && id !== 'egg' && expected[id]);
+    return item ? (zh ? `${foodLabel(item[0])}，就是我点的！` : `Yes, the ${foodLabel(item[0])} I ordered!`) : (zh ? '这张蛋饼正合我意！' : 'Just the egg pancake I wanted!');
+}
 export class Game {
     constructor(random = Math.random, profile = freshProfile(), tutorial = false, openingService = false) {
         this.random = random;
         this.profile = profile;
         this.tutorial = tutorial;
         this.openingService = openingService;
+        this.reaction = null;
         this.inventory = new Inventory();
         this.cooking = new Cooking();
         this.customers = [];
@@ -354,7 +447,7 @@ export class Game {
     serve() { if (this.cooking.stage !== 'bagged' || !this.target) {
         this.message = '先折叠装袋，再点顾客交餐';
         return false;
-    } const c = this.target; const correct = foods.every(([id]) => (c.recipe[id] || 0) === (this.cooking.ingredients[id] || 0)); const quality = Math.max(0, 1 - Math.max(0, this.cooking.heat - 65) / 70) * (this.servingWarmth / 100); const rating = correct ? Math.round(65 + 25 * c.patience / c.max + 10 * quality) : 20; const base = 8 + Object.values(c.recipe).reduce((a, b) => a + (b || 0), 0); this.streak = correct && this.cooking.heat < 40 ? this.streak + 1 : 0; const tip = correct && !this.tutorial ? Math.min(5, Math.max(0, this.streak - 1)) : 0; const earned = correct ? Math.round(base * (.8 + .2 * quality)) + tip : 3; if (!this.tutorial) {
+    } const c = this.target; this.reaction = { customer: c, actual: { ...this.cooking.ingredients }, slot: this.customers.indexOf(c), age: 0 }; const correct = foods.every(([id]) => (c.recipe[id] || 0) === (this.cooking.ingredients[id] || 0)); const quality = Math.max(0, 1 - Math.max(0, this.cooking.heat - 65) / 70) * (this.servingWarmth / 100); const rating = correct ? Math.round(65 + 25 * c.patience / c.max + 10 * quality) : 20; const base = 8 + Object.values(c.recipe).reduce((a, b) => a + (b || 0), 0); this.streak = correct && this.cooking.heat < 40 ? this.streak + 1 : 0; const tip = correct && !this.tutorial ? Math.min(5, Math.max(0, this.streak - 1)) : 0; const earned = correct ? Math.round(base * (.8 + .2 * quality)) + tip : 3; if (!this.tutorial) {
         this.money += earned;
         rewardService(this.profile, earned, correct);
     }
@@ -370,6 +463,8 @@ export class Game {
         if (!this.started || this.ended || this.paused)
             return;
         dt = Math.min(dt, .1);
+        if (this.reaction && (this.reaction.age += dt) > 2.8)
+            this.reaction = null;
         if (this.tutorial) {
             this.inventory.tick(dt);
             this.cooking.tick(dt);

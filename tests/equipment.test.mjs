@@ -4,7 +4,7 @@ import {restoreProfile} from '../dist/js/systems/progress.js';
 import {buyRotor,setRotor,rotorWorking,tickRotor} from '../dist/js/systems/equipment.js';
 import {nextAction} from '../dist/js/ui.js';
 import {setLanguage,t} from '../dist/js/i18n.js';
-import {spreadBatter,crackEgg,spreadEgg,completeFold} from './helpers.mjs';
+import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 const tick=(g,n)=>{for(let i=0;i<n;i++)g.tick(.1);};
 
 test('upgrade costs exactly 550 once, rejects insufficient or active service purchases, and saves ownership/switch',()=>{
@@ -29,7 +29,7 @@ test('tutorial always preserves manual spreading even when purchased and enabled
  const base=new Game();base.profile.wallet=550;buyRotor(base);const g=new Game(()=>.2,base.profile,true);g.started=true;g.newCustomer();g.addFood('batter');tick(g,60);assert.equal(g.cooking.spread,0);assert.equal(g.cooking.rotorDeploy,0);assert.equal(rotorWorking(g),false);assert.deepEqual(nextAction(g).focus,['scrape']);spreadBatter(g.cooking);assert.equal(g.cooking.stage,'egg');
 });
 test('machine-assisted whole order still requires actual egg opening, coating, sauce, folds and service',()=>{
- const g=new Game(()=>.8);g.profile.wallet=550;buyRotor(g);g.started=true;g.newCustomer();const p=g.cooking,c=g.target;g.addFood('batter');tick(g,45);assert.equal(p.stage,'egg');for(let n=0;n<c.recipe.egg;n++)crackEgg(p,g.inventory);assert.equal(p.flip(),false);spreadEgg(p);assert.ok(p.flip());for(const [id,n] of Object.entries(c.recipe))if(!['batter','egg'].includes(id))for(let i=0;i<n;i++)g.addFood(id);p.drag(640,502,500);assert.ok(p.fold());completeFold(p);p.tick(.3);assert.ok(p.bag());assert.ok(g.serve());assert.ok(g.money>3);assert.equal(g.profile.wallet,g.money);assert.ok(g.profile.rotorOwned);
+ const g=new Game(()=>.8);g.profile.wallet=550;buyRotor(g);g.started=true;g.newCustomer();const p=g.cooking,c=g.target;g.addFood('batter');tick(g,45);assert.equal(p.stage,'egg');for(let n=0;n<c.recipe.egg;n++)crackEgg(p,g.inventory);assert.equal(p.flip(),false);spreadEgg(p);assert.ok(p.flip());for(const [id,n] of Object.entries(c.recipe))if(!['batter','egg'].includes(id))for(let i=0;i<n;i++)g.addFood(id);brushSauce(p);assert.ok(p.fold());completeFold(p);p.tick(.3);assert.ok(p.bag());assert.ok(g.serve());assert.ok(g.money>3);assert.equal(g.profile.wallet,g.money);assert.ok(g.profile.rotorOwned);
 });
 test('invalid delta cannot corrupt machine state; new equipment guidance is bilingual',()=>{
  const g=new Game();g.profile.wallet=550;buyRotor(g);g.started=true;g.addFood('batter');for(const dt of [NaN,Infinity,-1,0])tickRotor(g,dt);assert.equal(g.cooking.rotorAngle,0);assert.equal(g.cooking.rotorDeploy,0);setLanguage('en');try{for(const key of ['厨具升级屋','自动旋转刮板','旋转刮板工作中','免费试用台 · 只比较摊糊，不扣钱或库存',nextAction(g).detail])assert.doesNotMatch(t(key),/\p{Script=Han}/u);}finally{setLanguage('zh');}

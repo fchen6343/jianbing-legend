@@ -3,7 +3,7 @@ import test from 'node:test';
 import {Game,foods} from '../dist/js/systems/game.js';
 import {buyWarmer,toggleWarmer,warmerCost} from '../dist/js/systems/equipment.js';
 import {restoreProfile} from '../dist/js/systems/progress.js';
-import {spreadBatter,crackEgg,spreadEgg,completeFold} from './helpers.mjs';
+import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 
 function cookOrder(g,recipe=g.target.recipe){
  const p=g.cooking;
@@ -14,7 +14,7 @@ function cookOrder(g,recipe=g.target.recipe){
   if(id==='egg'||id==='batter')continue;
   for(let i=0;i<(recipe[id]||0);i++)g.addFood(id);
  }
- if(recipe.sweet||recipe.chili)p.drag(640,502,500);
+ if(recipe.sweet||recipe.chili)brushSauce(p);
  completeFold(p);p.tick(.23);assert.ok(p.bag());
 }
 

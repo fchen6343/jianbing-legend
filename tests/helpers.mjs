@@ -22,3 +22,10 @@ export function completeFold(p){
  for(let step=1;step<=10&&p.stage==='folding';step++)p.pullFold(h.x,h.y+(h.ty-h.y)*step/10);
  p.releaseFold();
 }
+
+export function brushSauce(p){
+ for(const [y,from,to] of [[458,510,770],[488,813,467],[518,469,811],[548,766,514]]){
+  p.endStroke();p.beginBrush(from,y);p.drag(to,y,Math.abs(to-from));
+ }
+ p.endStroke();
+}
