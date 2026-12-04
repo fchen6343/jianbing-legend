@@ -1,7 +1,7 @@
 import { charm, patienceMultiplier } from '../systems/progress.js';
 import { rotorWorking } from '../systems/equipment.js';
 import { t, getLanguage, foodLabel } from '../i18n.js';
-import { foods, eggAreas } from '../systems/game.js';
+import { foods, eggAreas, customerComment } from '../systems/game.js';
 import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
 const herbStyles = {
     scallion: { width: 5, height: 2.5 },
@@ -56,21 +56,6 @@ export function fillingPieces(id, portion) {
         x: 640 + dx + offset * .52, y: 502 + dy + offset, w, h,
         angle: (i % 2 === 0 ? -.15 : .12) + offset * .009
     }));
-}
-function makeSauceDabs(strokes) {
-    const dabs = [];
-    for (const [i, current] of strokes.entries()) {
-        const previous = i && !current.move ? strokes[i - 1] : current;
-        const dx = current.x - previous.x, dy = current.y - previous.y;
-        const pieces = Math.max(1, Math.min(8, Math.ceil(Math.hypot(dx, dy) / 9)));
-        const angle = Math.atan2(dy, dx);
-        for (let j = 1; j <= pieces; j++) {
-            const u = j / pieces, v = dabs.length;
-            dabs.push({ x: previous.x + dx * u + Math.sin(v * 2.1) * 2.2, y: previous.y + dy * u + Math.cos(v * 1.7) * 1.8,
-                rx: 22 + Math.sin(v * .61) * 5, ry: 16 + Math.cos(v * .82) * 3, angle });
-        }
-    }
-    return dabs;
 }
 export class Scene {
     constructor(canvas) {
@@ -633,6 +618,15 @@ export class Scene {
                     this.focusRing(h);
             }
         }
+        if (g.reaction && !g.ended && !g.paused) {
+            const reaction = g.reaction, x = customerX(reaction.slot, g.profile.shop);
+            c.save();
+            c.globalAlpha = Math.min(1, (2.8 - reaction.age) * 3);
+            this.panel(x - 115, 132, 230, 42, '#fff5df', 13);
+            this.person(reaction.customer.look, x - 93, 134, 31, 36);
+            this.text(customerComment(reaction.customer, reaction.actual), x + 16, 159, 15, '#583b2d', 'center', 185, true);
+            c.restore();
+        }
         if (!g.started || g.ended || g.paused)
             this.overlay(g);
     }
@@ -789,21 +783,21 @@ export class Scene {
         this.text(Math.round(progress * 100) + '%', x + 260, y + 1, 13, '#78422b', 'right', 46, true);
     }
     drawBrushGuide() {
-        const c = this.ctx, u = (this.clock * .54) % 1;
+        const c = this.ctx, u = (this.clock * .42) % 1;
+        const lanes = [[510, 458], [770, 458], [813, 488], [467, 488], [469, 518], [811, 518], [766, 548], [514, 548]];
+        const leg = u * (lanes.length - 1), i = Math.floor(leg), v = leg - i;
+        const [ax, ay] = lanes[i], [bx, by] = lanes[i + 1];
         c.save();
-        c.strokeStyle = '#fff3cfb0';
+        c.strokeStyle = '#fff3cf9c';
         c.lineWidth = 2;
         c.lineCap = 'round';
-        c.setLineDash([7, 8]);
+        c.setLineDash([6, 9]);
         c.beginPath();
-        c.moveTo(573, 484);
-        c.quadraticCurveTo(640, 470, 707, 486);
-        c.quadraticCurveTo(671, 512, 573, 518);
+        lanes.forEach(([x, y], j) => j ? c.lineTo(x, y) : c.moveTo(x, y));
         c.stroke();
         c.setLineDash([]);
-        const x = 575 + 130 * (u < .5 ? u * 2 : (1 - u) * 2), y = 484 + 35 * u;
-        c.globalAlpha = .68;
-        this.drawSauceBrush(x, y, u < .5 ? .34 : -.34, '#a36b42');
+        c.globalAlpha = .65;
+        this.drawSauceBrush(ax + (bx - ax) * v, ay + (by - ay) * v, bx > ax ? .3 : -.3, '#a36b42');
         c.restore();
     }
     drawSauceBrush(x, y, tilt, tip) {
@@ -855,45 +849,92 @@ export class Scene {
                 for (let i = 0; i < 7; i++)
                     this.ellipse(x + Math.sin(i * 2.2) * 11 * spread, y + Math.cos(i * 3) * 3 * spread, 1.5, .8, '#eab349');
         }
-        const last = p.strokes[p.strokes.length - 1];
-        if (last) {
+        if (p.strokes.length) {
+            const flavor = hot ? (p.ingredients.sweet ? 'mixed' : 'hot') : 'sweet';
             let texture = this.sauceTexture.get(p);
-            if (texture?.last !== last) {
-                texture = { last, dabs: makeSauceDabs(p.strokes) };
+            if (!texture || texture.flavor !== flavor) {
+                const surface = document.createElement('canvas');
+                surface.width = 410;
+                surface.height = 184;
+                texture = { surface, painted: 0, flavor };
                 this.sauceTexture.set(p, texture);
             }
-            const mask = (scale) => {
-                c.beginPath();
-                for (const dab of texture.dabs) {
-                    const rx = dab.rx * scale;
-                    c.moveTo(dab.x + Math.cos(dab.angle) * rx, dab.y + Math.sin(dab.angle) * rx);
-                    c.ellipse(dab.x, dab.y, rx, dab.ry * scale, dab.angle, 0, Math.PI * 2);
+            const ink = texture.surface.getContext('2d');
+            for (; texture.painted < p.strokes.length; texture.painted++) {
+                const { x, y, angle, thin } = p.strokes[texture.painted], i = texture.painted;
+                ink.save();
+                ink.translate(x - 435, y - 410);
+                ink.scale(1, .56);
+                ink.rotate(Math.atan2(Math.sin(angle) / .56, Math.cos(angle)));
+                const r = thin ? 31 : 27;
+                ink.beginPath();
+                ink.ellipse(0, 0, r, r * (.96 + .04 * Math.sin(i)), 0, 0, Math.PI * 2);
+                ink.globalCompositeOperation = 'destination-out';
+                ink.fill();
+                ink.globalCompositeOperation = 'source-over';
+                ink.fillStyle = flavor === 'hot' ? '#b64221' : flavor === 'mixed' ? '#963c21' : '#824725';
+                ink.globalAlpha = thin ? .42 : .75;
+                ink.fill();
+                ink.lineCap = 'round';
+                ink.lineWidth = thin ? .9 : 2.1;
+                for (let j = -2; j <= 2; j++) {
+                    const y = j * 7 + Math.sin(i * .4 + j) * 1.6;
+                    ink.beginPath();
+                    ink.moveTo(-15, y);
+                    ink.quadraticCurveTo(-2, y - 1.4, 12, y + .5);
+                    ink.strokeStyle = j % 2 ? '#602815' : '#ffc176';
+                    ink.globalAlpha = thin ? .12 : .39;
+                    ink.stroke();
                 }
-                c.fill();
-            };
-            c.fillStyle = hot ? '#9b452526' : '#74461e28';
-            mask(1.06);
-            const glaze = c.createLinearGradient(565, 450, 728, 563);
-            glaze.addColorStop(0, hot ? '#aa4726ac' : '#8e492790');
-            glaze.addColorStop(.42, hot ? (p.ingredients.sweet ? '#84401baf' : '#c440209f') : '#a15b3077');
-            glaze.addColorStop(1, hot ? '#922e1896' : '#80462188');
-            c.fillStyle = glaze;
-            mask(.88);
-            c.fillStyle = hot ? '#f1a16979' : '#f4c37b69';
-            c.beginPath();
-            for (const [i, dab] of texture.dabs.entries()) {
-                if (i % 5 !== 1)
-                    continue;
-                const x = dab.x + Math.sin(i) * 10, y = dab.y - 4 + Math.cos(i) * 6;
-                c.moveTo(x + 3, y);
-                c.ellipse(x, y, 3.4 + i % 3, 1, dab.angle, 0, Math.PI * 2);
+                if (hot && i % 3 === 0) {
+                    ink.fillStyle = '#f9b344';
+                    ink.globalAlpha = .72;
+                    ink.beginPath();
+                    ink.ellipse(4, -7, 2.2, 1.2, .3, 0, 7);
+                    ink.fill();
+                }
+                ink.restore();
             }
+            c.drawImage(texture.surface, 435, 410);
+        }
+        c.restore();
+    }
+    drawBatterTrail(p) {
+        const c = this.ctx, trail = p.batterTrail;
+        c.save();
+        c.lineCap = 'round';
+        for (let i = 1; i < trail.length; i++) {
+            const a = trail[i - 1], b = trail[i], fade = 1 - (p.heat - b.time) / .65;
+            if (b.start || fade <= 0)
+                continue;
+            c.globalAlpha = fade * .63;
+            for (const offset of [-8, 0, 7]) {
+                c.beginPath();
+                c.moveTo(a.x - a.dy * offset, a.y + a.dx * offset * .6);
+                c.quadraticCurveTo(b.x - b.dx * 4 - b.dy * offset, b.y - b.dy * 4 + b.dx * offset * .6, b.x - b.dy * offset, b.y + b.dx * offset * .6);
+                c.strokeStyle = offset === 0 ? '#b98848' : '#fff0bb';
+                c.lineWidth = offset === 0 ? 2 : 1.6;
+                c.stroke();
+            }
+        }
+        const tip = trail[trail.length - 1];
+        if (tip) {
+            c.globalAlpha = Math.max(0, 1 - (p.heat - tip.time) / .23);
+            c.translate(tip.x + tip.dx * 5, tip.y + tip.dy * 5);
+            c.scale(1, .65);
+            c.rotate(Math.atan2(tip.dy / .65, tip.dx));
+            const dough = c.createLinearGradient(-3, 0, 9, 0);
+            dough.addColorStop(0, '#b17d3f');
+            dough.addColorStop(.38, '#f0c982');
+            dough.addColorStop(.68, '#fff1c5');
+            dough.addColorStop(1, '#dfb36a');
+            c.beginPath();
+            c.moveTo(-3, -22);
+            c.bezierCurveTo(9, -21, 12, -9, 10, 1);
+            c.bezierCurveTo(10, 13, 4, 20, -4, 23);
+            c.bezierCurveTo(2, 10, 4, -8, -3, -22);
+            c.fillStyle = dough;
             c.fill();
-            if (hot)
-                for (let i = 2; i < texture.dabs.length; i += 4) {
-                    const dab = texture.dabs[i];
-                    this.ellipse(dab.x + 8 * Math.sin(i), dab.y + 7 * Math.cos(i), 1.3 + i % 2, .85, i % 3 ? '#ad3219aa' : '#eab951bf');
-                }
         }
         c.restore();
     }
@@ -921,15 +962,11 @@ export class Scene {
         else {
             c.save();
             c.clip();
-            c.lineWidth = 1.6;
-            for (let i = 0; i < 4; i++) {
-                c.beginPath();
-                c.ellipse(640, 502, 44 + i * 40, 18 + i * 17, .02, i * .9, i * .9 + 4.8);
-                c.strokeStyle = i % 2 ? '#fff1b779' : '#be92486b';
-                c.stroke();
-            }
+            this.drawBatterTrail(p);
             c.restore();
         }
+        if (p.stage === 'egg' && !p.eggLayers.length)
+            this.drawBatterTrail(p);
         if (showEggSide)
             this.drawEggs(p);
         if (!showEggSide && (p.ingredients.sweet || p.ingredients.chili))
@@ -1559,6 +1596,8 @@ export class Scene {
             this.sprite(15, 766, 306, 155, 135);
             this.sprite(19, 874, 408, 36, 36);
         }
+        if (g.ended && g.tutorial && g.reaction)
+            this.text(customerComment(g.reaction.customer, g.reaction.actual), 640, 437, 17, '#71482f', 'center', 560, true);
         const primary = g.paused ? '继续营业' : g.ended ? (g.tutorial ? '进入正式营业' : '再开一天') : '开始营业';
         this.panel(326, 456, 628, 65, '#b85e39', 15);
         this.text(primary, 640, 497, 23, '#fff4d9');
