@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.14.4
+
+- Redraw the pancake fold with curling edges, surface shading and toasted texture.
+- Render brushed sauce as a glossy, irregular glaze and place solid fillings by shape, from spaced ham slices to a centered strip of youtiao.
+
 ## 0.14.3
 
 - Teach sauce in the practice order. Place readable instructions and brush progress in the upper-left tutorial card.

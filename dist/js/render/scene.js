@@ -20,6 +20,40 @@ export function herbScatter(id, portion) {
     }));
 }
 const herbPortions = Object.fromEntries(herbs.map(id => [id, Array.from({ length: 5 }, (_, i) => herbScatter(id, i))]));
+const fillingLanes = {
+    ham: { points: [[-96, -24], [0, -18], [96, -22]], w: 55, h: 31 },
+    pork: { points: [[-81, 21], [14, 26], [98, 16]], w: 53, h: 30 },
+    sausage: { points: [[-107, 2], [-28, 9], [57, 5]], w: 49, h: 29 },
+    chicken: { points: [[-81, -35], [17, -32], [104, -26]], w: 53, h: 32 },
+    lettuce: { points: [[-99, 15], [-37, 17], [40, 14], [104, 17]], w: 49, h: 28 },
+    crisp: { points: [[-59, 4], [12, 5], [79, 3]], w: 51, h: 39 },
+};
+const portionOffsets = [0, -8, 8, -15, 15];
+export function fillingPieces(id, portion) {
+    const offset = portionOffsets[portion] ?? 0;
+    if (id === 'youtiao')
+        return [{ x: 640 + offset * .6, y: 502 + offset * 1.2, w: 165, h: 22, angle: offset * .006 }];
+    const { points, w, h } = fillingLanes[id];
+    return points.map(([dx, dy], i) => ({
+        x: 640 + dx + offset * .52, y: 502 + dy + offset, w, h,
+        angle: (i % 2 === 0 ? -.15 : .12) + offset * .009
+    }));
+}
+function makeSauceDabs(strokes) {
+    const dabs = [];
+    for (const [i, current] of strokes.entries()) {
+        const previous = i && !current.move ? strokes[i - 1] : current;
+        const dx = current.x - previous.x, dy = current.y - previous.y;
+        const pieces = Math.max(1, Math.min(8, Math.ceil(Math.hypot(dx, dy) / 9)));
+        const angle = Math.atan2(dy, dx);
+        for (let j = 1; j <= pieces; j++) {
+            const u = j / pieces, v = dabs.length;
+            dabs.push({ x: previous.x + dx * u + Math.sin(v * 2.1) * 2.2, y: previous.y + dy * u + Math.cos(v * 1.7) * 1.8,
+                rx: 22 + Math.sin(v * .61) * 5, ry: 16 + Math.cos(v * .82) * 3, angle });
+        }
+    }
+    return dabs;
+}
 export class Scene {
     constructor(canvas) {
         this.canvas = canvas;
@@ -47,6 +81,7 @@ export class Scene {
         this.crackedEgg = null;
         this.crackTime = -1;
         this.eggPullDirection = new WeakMap();
+        this.sauceTexture = new WeakMap();
         this.ingredientArrivals = new WeakMap();
         this.arrivals = new Map();
         this.departures = [];
@@ -118,7 +153,7 @@ export class Scene {
             this.flipAge = 0;
         if (id.startsWith('food:')) {
             const food = id.slice(5);
-            if (g && !['batter', 'sweet', 'chili'].includes(food)) {
+            if (g && food !== 'batter') {
                 const portions = this.ingredientArrivals.get(g.cooking) ?? new Map();
                 const times = portions.get(food) ?? [];
                 times[(g.cooking.ingredients[food] || 1) - 1] = this.clock;
@@ -768,26 +803,59 @@ export class Scene {
         const c = this.ctx, hot = !!p.ingredients.chili;
         c.save();
         c.beginPath();
-        c.ellipse(640, 502, 199, 85, 0, 0, Math.PI * 2);
+        c.ellipse(640, 502, 199, 85, 0, 0, 7);
         c.clip();
         const pool = 1 - p.sauce;
         if (pool > 0) {
-            this.ellipse(640, 505, 13 + 17 * pool, 4 + 9 * pool, hot ? '#a63e26' : '#795032');
-            this.ellipse(633, 502, 6 + 10 * pool, 2 + 3 * pool, hot ? '#de795255' : '#d08a4b77');
-        }
-        c.lineCap = 'round';
-        c.lineJoin = 'round';
-        for (const [width, color] of [[41, hot ? '#c15c3958' : '#ad74424f'], [29, hot ? '#972e20b0' : '#633419ae'], [11, hot ? '#d77b4e79' : '#ce8d5183']]) {
-            c.lineWidth = width;
-            c.strokeStyle = color;
+            const kind = hot ? 'chili' : 'sweet', drops = this.ingredientArrivals.get(p)?.get(kind);
+            const lastArrival = drops?.[drops.length - 1] ?? -1;
+            const age = this.clock - lastArrival, fall = Math.min(1, age / .26);
+            const x = 640 + (hot ? 12 : -9), y = 503 - 38 * (1 - fall * fall);
+            const spread = .54 + .46 * Math.min(1, Math.max(0, (age - .25) / .18));
+            const tint = c.createRadialGradient(x - 8, y - 5, 1, x, y, 34);
+            tint.addColorStop(0, hot ? '#bd633b' : '#a2633d');
+            tint.addColorStop(.50, hot ? '#943521' : '#6a341e');
+            tint.addColorStop(1, hot ? '#5a2219' : '#3f2418');
+            c.fillStyle = tint;
             c.beginPath();
-            p.strokes.forEach((v, i) => { if (!i || v.move) {
-                c.moveTo(v.x - .4, v.y);
-                c.lineTo(v.x, v.y);
+            c.ellipse(x, y, (13 + 20 * pool) * spread, (5 + 9 * pool) * spread, -.09, 0, Math.PI * 2);
+            c.fill();
+            this.ellipse(x - 6, y - 3, 7 * spread, 1.5 * spread, '#ffcf8f62');
+        }
+        const last = p.strokes[p.strokes.length - 1];
+        if (last) {
+            let texture = this.sauceTexture.get(p);
+            if (texture?.last !== last) {
+                texture = { last, dabs: makeSauceDabs(p.strokes) };
+                this.sauceTexture.set(p, texture);
             }
-            else
-                c.lineTo(v.x, v.y); });
-            c.stroke();
+            const mask = (scale) => {
+                c.beginPath();
+                for (const dab of texture.dabs) {
+                    const rx = dab.rx * scale;
+                    c.moveTo(dab.x + Math.cos(dab.angle) * rx, dab.y + Math.sin(dab.angle) * rx);
+                    c.ellipse(dab.x, dab.y, rx, dab.ry * scale, dab.angle, 0, Math.PI * 2);
+                }
+                c.fill();
+            };
+            c.fillStyle = hot ? '#7e332467' : '#57361d57';
+            mask(1.06);
+            const glaze = c.createLinearGradient(565, 450, 728, 563);
+            glaze.addColorStop(0, hot ? '#9d4b2ed6' : '#734323d6');
+            glaze.addColorStop(.42, hot ? '#b25b32d0' : '#92592ed0');
+            glaze.addColorStop(1, hot ? '#82331ecf' : '#63391fcf');
+            c.fillStyle = glaze;
+            mask(.88);
+            c.fillStyle = hot ? '#f1a16979' : '#f4c37b69';
+            c.beginPath();
+            for (const [i, dab] of texture.dabs.entries()) {
+                if (i % 5 !== 1)
+                    continue;
+                const x = dab.x + Math.sin(i) * 10, y = dab.y - 4 + Math.cos(i) * 6;
+                c.moveTo(x + 3, y);
+                c.ellipse(x, y, 3.4 + i % 3, 1, dab.angle, 0, Math.PI * 2);
+            }
+            c.fill();
         }
         c.restore();
     }
@@ -820,54 +888,78 @@ export class Scene {
         if (!showEggSide && (p.ingredients.sweet || p.ingredients.chili))
             this.drawSauce(p);
         this.drawHerbs(p, showEggSide);
-        const arrivals = this.ingredientArrivals.get(p);
-        foods.filter(([id]) => !isHerb(id) && !['batter', 'egg', 'sweet', 'chili'].includes(id)).forEach(([id], j) => {
-            const under = p.underside[id] || 0;
-            const count = showEggSide ? under : (p.ingredients[id] || 0) - under;
-            const pack = ['folding', 'folded', 'bagged'].includes(p.stage) ? p.stage === 'folding' ? p.foldProgress : 1 : 0;
-            for (let n = 0; n < count; n++) {
-                const x = 530 + (n % 3) * 76 + Math.sin(j * 3) * 14, y = 462 + Math.floor(n / 3) * 40 + Math.cos(j * 4) * 12;
-                const fx = x + (600 + n % 2 * 35 + Math.sin(j * 3) * 8 - x) * pack, fy = y + (435 + Math.floor(n / 2) * 12 + Math.cos(j * 4) * 5 - y) * pack;
-                const arrival = arrivals?.get(id)?.[n + (showEggSide ? 0 : under)] ?? -1;
-                const age = this.clock - arrival, duration = id === 'crisp' ? .34 : .27;
-                if (age < duration) {
-                    const u = age / duration, fromRight = foods.findIndex(f => f[0] === id) >= 7;
-                    const rise = 42 * Math.sin(Math.PI * u) + 23 * (1 - u);
-                    this.ellipse(fx + 36, fy + 35, 19, 4, '#54392429');
+        this.drawFillings(p, showEggSide);
+    }
+    drawFillings(p, showEggSide) {
+        const c = this.ctx, arrivals = this.ingredientArrivals.get(p);
+        for (const [id] of foods) {
+            if (isHerb(id) || id === 'batter' || id === 'egg' || id === 'sweet' || id === 'chili')
+                continue;
+            const under = p.underside[id] || 0, total = p.ingredients[id] || 0;
+            const from = showEggSide ? 0 : under, to = showEggSide ? under : total;
+            for (let n = from; n < to; n++) {
+                const start = arrivals?.get(id)?.[n] ?? -1;
+                const pieces = fillingPieces(id, n - from);
+                for (const [i, piece] of pieces.entries()) {
+                    const age = this.clock - start - i * .047;
+                    if (age < 0)
+                        continue;
+                    const u = Math.min(1, age / .29), settled = u * u * (3 - 2 * u);
+                    const rise = 53 * Math.sin(Math.PI * u) + 22 * (1 - u);
+                    this.ellipse(piece.x, piece.y + 4, piece.w * .4, piece.h * .29, '#50311b28');
                     c.save();
-                    c.translate(fx + (fromRight ? 44 : -44) * (1 - u), fy - rise);
-                    c.rotate((fromRight ? .22 : -.22) * (1 - u));
-                    this.foodArt(id, 0, 0, 72, 44);
-                    c.restore();
-                    continue;
-                }
-                if (id !== 'crisp') {
-                    this.foodArt(id, fx, fy, 72, 44);
-                    continue;
-                }
-                for (let k = 0; k < 3; k++) {
-                    c.save();
-                    c.translate(fx + k * 28, fy + k % 2 * 13);
-                    c.rotate((k - 1) * .3);
-                    c.beginPath();
-                    c.moveTo(0, 0);
-                    c.lineTo(32, 4);
-                    c.lineTo(9, 28);
-                    c.closePath();
-                    c.clip();
-                    this.foodArt('crisp', -2, -1, 36, 32);
-                    c.restore();
-                }
-                if (age < .60) {
-                    const u = (age - .34) / .26;
-                    c.save();
-                    c.globalAlpha = 1 - u;
-                    for (let k = 0; k < 8; k++)
-                        this.ellipse(fx + 30 + Math.sin(k * 3) * u * 56, fy + 20 + Math.cos(k) * u * 23 - 20 * Math.sin(u * Math.PI), 2, 1, '#ecc375');
+                    c.translate(piece.x + ((i % 2 ? -1 : 1) * 20) * (1 - settled), piece.y - rise);
+                    c.rotate(piece.angle + .34 * (1 - settled));
+                    const { w, h } = piece;
+                    if (id === 'youtiao')
+                        this.drawYoutiao(w, h);
+                    else if (id === 'ham')
+                        this.drawHamSlice(w, h);
+                    else
+                        this.foodArt(id, -w / 2, -h / 2, w, h);
                     c.restore();
                 }
             }
-        });
+        }
+    }
+    drawHamSlice(w, h) {
+        const c = this.ctx, shade = c.createLinearGradient(0, -h / 2, 0, h / 2);
+        shade.addColorStop(0, '#e88d74');
+        shade.addColorStop(.58, '#d27361');
+        shade.addColorStop(1, '#b34f41');
+        this.box(-w / 2, -h / 2, w, h, shade, h * .28);
+        c.strokeStyle = '#a35747';
+        c.lineWidth = 1.4;
+        c.stroke();
+        this.box(-w * .40, -h * .35, w * .68, h * .16, '#ffc3a78f', 3);
+        for (let i = 0; i < 4; i++)
+            this.ellipse(-w * .32 + i * w * .2, Math.sin(i * 3) * h * .18, 1.5, 1, '#f8ac94');
+    }
+    drawYoutiao(w, h) {
+        const c = this.ctx, half = w / 2;
+        for (const lane of [-1, 1]) {
+            const y = lane * h * .20, shade = c.createLinearGradient(0, y - h * .55, 0, y + h * .55);
+            shade.addColorStop(0, '#ffcf70');
+            shade.addColorStop(.34, '#e7a544');
+            shade.addColorStop(1, '#a75824');
+            c.beginPath();
+            c.moveTo(-half, y + 1);
+            c.bezierCurveTo(-half + 5, y - h * .55, -half + 32, y - h * .42, -half + 46, y - h * .36);
+            c.bezierCurveTo(-6, y - h * .6, half - 37, y - h * .16, half - 22, y - h * .39);
+            c.bezierCurveTo(half + 8, y - h * .43, half + 6, y + h * .49, half - 20, y + h * .44);
+            c.bezierCurveTo(26, y + h * .6, -half + 20, y + h * .58, -half, y + 1);
+            c.closePath();
+            c.fillStyle = shade;
+            c.fill();
+            c.strokeStyle = '#ad6228';
+            c.lineWidth = 1.25;
+            c.stroke();
+            c.save();
+            c.clip();
+            for (let i = 0; i < 19; i++)
+                this.ellipse(-half + 7 + i * 8.5, y + Math.sin(i * 2.3) * 5, 2.3 + i % 3, .9, '#fff0ac60');
+            c.restore();
+        }
     }
     drawHerbs(p, showEggSide) {
         const c = this.ctx, times = this.ingredientArrivals.get(p);
@@ -897,35 +989,94 @@ export class Scene {
         }
     }
     drawWrapped(p) {
-        const c = this.ctx;
-        const drag = p.stage === 'folding' ? p.foldProgress : 1;
+        const c = this.ctx, drag = p.stage === 'folding' ? p.foldProgress : 1;
+        if (drag < .002) {
+            this.drawPancake(p);
+            return;
+        }
         const ease = (n) => { const u = Math.max(0, Math.min(1, n)); return u * u * (3 - 2 * u); };
-        const left = ease(drag / .64), right = ease((drag - .08) / .65), bottom = ease((drag - .27) / .73);
-        const lx = 550 - Math.cos(left * Math.PI) * 115, rx = 730 + Math.cos(right * Math.PI) * 115, by = 535 + Math.cos(bottom * Math.PI) * 55;
+        const left = ease(drag / .60), right = ease((drag - .10) / .60), roll = ease((drag - .32) / .68);
+        const x0 = 435 + (left * 96), x1 = 845 - (right * 96), low = 597 - roll * 54, top = 414 + roll * 29;
         c.save();
         c.beginPath();
-        c.rect(Math.min(550, lx), 410, Math.max(730, rx) - Math.min(550, lx), Math.max(535, by) - 410);
+        c.moveTo(x0, 503);
+        c.bezierCurveTo(x0, 457 + roll * 13, 546, top + 1, 640, top);
+        c.bezierCurveTo(739, top + 1, x1, 456 + roll * 13, x1, 503);
+        c.bezierCurveTo(x1, low - 17, 734, low + 3, 640, low);
+        c.bezierCurveTo(548, low + 3, x0, low - 17, x0, 503);
+        c.closePath();
         c.clip();
         this.drawPancake(p);
-        const flap = (points, t, color) => { c.save(); this.path(points, color, '#ad753b', 2); c.clip(); for (let n = 0; n < 36; n++)
-            this.ellipse(545 + n * 37 % 195, 427 + n * 23 % 145, 1 + n % 3, 1, '#a970383a'); c.restore(); if (t > .5) {
+        c.restore();
+        this.drawFoldWing(550, 488 + roll * 12, -1, left, roll);
+        this.drawFoldWing(730, 488 + roll * 12, 1, right, roll);
+        if (roll > 0) {
+            const lip = 587 - roll * 99;
+            const breadth = 133 - roll * 27;
+            const arch = Math.sin(roll * Math.PI) * 11, depth = 24 + roll * 21;
+            const shade = c.createLinearGradient(0, lip - 13, 0, lip + depth);
+            shade.addColorStop(0, '#a56834');
+            shade.addColorStop(.22, '#e5b366');
+            shade.addColorStop(.51, '#f4d690');
+            shade.addColorStop(.78, '#dba456');
+            shade.addColorStop(1, '#a46939');
+            this.ellipse(640, lip + depth * .83, breadth * .88, 7 + arch, '#5b381e53');
             c.save();
-            c.globalAlpha = (t - .5) * .55;
-            c.strokeStyle = '#7d4b2944';
-            c.lineWidth = 4;
             c.beginPath();
-            c.moveTo(points[0][0], points[0][1]);
-            c.lineTo(points[points.length - 1][0], points[points.length - 1][1]);
+            c.moveTo(640 - breadth, lip + 9);
+            c.bezierCurveTo(640 - breadth + 12, lip - arch - 8, 600, lip - arch - 7, 638, lip - arch);
+            c.bezierCurveTo(682, lip - arch + 4, 731, lip - arch - 8, 640 + breadth, lip + 10);
+            c.bezierCurveTo(640 + breadth + 2, lip + depth, 686, lip + depth + 4, 642, lip + depth);
+            c.bezierCurveTo(592, lip + depth + 3, 640 - breadth - 9, lip + depth - 4, 640 - breadth, lip + 9);
+            c.closePath();
+            c.fillStyle = shade;
+            c.fill();
+            c.strokeStyle = '#9b5d32';
+            c.lineWidth = 1.5;
+            c.stroke();
+            c.clip();
+            this.drawFoldTexture(640 - breadth, lip, breadth * 2, depth);
+            c.beginPath();
+            c.moveTo(650 - breadth, lip + 10);
+            c.bezierCurveTo(584, lip + 3 - arch, 685, lip + 5 - arch, 629 + breadth, lip + 12);
+            c.strokeStyle = '#fff1bc8c';
+            c.lineWidth = 2.3;
             c.stroke();
             c.restore();
-        } };
-        if (left > 0)
-            flap([[550, 430], [lx, 478], [lx, 524], [550, 574]], left, left > .5 ? '#f2d294' : '#e6b969');
-        if (right > 0)
-            flap([[730, 430], [rx, 478], [rx, 524], [730, 574]], right, right > .5 ? '#eac57f' : '#e4b466');
-        if (bottom > 0)
-            flap([[550, 535], [568, by], [712, by], [730, 535]], bottom, '#f2d294');
+        }
+    }
+    drawFoldWing(hinge, y, side, amount, roll) {
+        if (amount < .004)
+            return;
+        const c = this.ctx, leafX = side * (96 * Math.cos(amount * Math.PI));
+        const lift = 22 * Math.sin(amount * Math.PI);
+        c.save();
+        c.translate(hinge, y);
+        const shade = c.createLinearGradient(0, 0, leafX || 1, -lift + 17);
+        shade.addColorStop(0, '#a86f3c');
+        shade.addColorStop(.33, '#d8a561');
+        shade.addColorStop(.72, '#f5d698');
+        shade.addColorStop(1, '#cf9553');
+        c.beginPath();
+        c.moveTo(0, -57);
+        c.bezierCurveTo(leafX * .30, -59 - lift * .7, leafX * .88, -34 - lift, leafX, -4 - lift);
+        c.bezierCurveTo(leafX * .98, 26 - lift, leafX * .55, 55 - lift * .5, 0, 67 - roll * 20);
+        c.quadraticCurveTo(side * -8, 5, 0, -57);
+        c.closePath();
+        c.fillStyle = shade;
+        c.fill();
+        c.strokeStyle = '#b07642';
+        c.lineWidth = 1;
+        c.stroke();
+        c.clip();
+        this.drawFoldTexture(Math.min(0, leafX), -48 - lift, Math.abs(leafX), 102);
         c.restore();
+    }
+    drawFoldTexture(x, y, w, h) {
+        for (let i = 0; i < 31; i++) {
+            const px = x + (i * 31 % 101) / 101 * w, py = y + (i * 23 % 97) / 97 * h;
+            this.ellipse(px, py, 1.2 + i % 4 * .55, .8 + i % 3 * .35, i % 4 === 0 ? '#80512548' : '#b9824b5c');
+        }
     }
     drawFilledBag(p) {
         const c = this.ctx, u = Math.min(1, p.foldTime / .45), top = 475 + (1 - u) * 90;

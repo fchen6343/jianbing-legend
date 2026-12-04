@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.14.3 · 刷酱与教程 / Sauce brushing and tutorial**.
+当前版本 / Current version: **v0.14.4 · 饼皮卷曲与配料铺放 / Pancake curl and filling placement**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 

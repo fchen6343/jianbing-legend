@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Scene,herbScatter} from '../dist/js/render/scene.js';
+import {Scene,herbScatter,fillingPieces} from '../dist/js/render/scene.js';
 import {Game} from '../dist/js/systems/game.js';
 import {spreadBatter,crackEgg,spreadEgg} from './helpers.mjs';
 
@@ -44,4 +44,19 @@ test('herbs settle per portion and follow the visible side through flipping',()=
  scene.clock=1.2;scene.drawHerbs(p,false);
  assert.deepEqual(points,herbScatter('cilantro',1).map(({x,y})=>[x,y]));
  assert.equal(p.ingredients.cilantro,2);
+});
+
+test('ham is placed across the pancake and each youtiao follows the center line',()=>{
+ const ham=fillingPieces('ham',0),youtiao=fillingPieces('youtiao',0);
+ assert.equal(ham.length,3);
+ assert.ok(ham[0].x<565&&ham[1].x===640&&ham[2].x>715);
+ assert.equal(youtiao.length,1);
+ assert.equal(youtiao[0].x,640);
+ assert.equal(youtiao[0].y,502);
+ assert.ok(youtiao[0].w>youtiao[0].h*6);
+ for(const food of ['ham','pork','sausage','chicken','lettuce','crisp','youtiao']){
+  const placements=Array.from({length:5},(_,i)=>fillingPieces(food,i));
+  assert.equal(new Set(placements.map(pieces=>JSON.stringify(pieces))).size,5);
+  assert.ok(placements.flat().every(({x,y,w,h})=>x-w/2>443&&x+w/2<837&&y-h/2>419&&y+h/2<585));
+ }
 });
