@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.13.1 · 第一单引导 / First-order onboarding**.
+当前版本 / Current version: **v0.13.2 · 轻量加载 / Smaller download**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -48,7 +48,7 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 | `src/ui.ts` | 可测试的引导、状态和几何 / Testable guidance, readiness and geometry |
 | `src/main.ts` | 单指输入、捕获/释放、暂停、帧循环、存储 / Single-pointer input, capture/release, pause, loop and storage |
 | `src/i18n.ts` | 中英文文字和动态消息 / Bilingual UI and dynamic messages |
-| `assets/*-toon.png` | 原创卡通街景、四人、食材与短手工具图集 / Original street, four-character, food and short-hand atlases |
+| `assets/*.webp` | 原创卡通街景、四人、食材与短手工具图集 / Original street, four-character, food and short-hand atlases |
 | `tools/build.mjs` | 具名导入 TS 产物的离线打包 / Offline packaging of compiled named-import modules |
 
 实际运行时为 TypeScript 5.8 + Canvas 2D，无付费 API、广告或第三方运行时。Pages 使用 main 分支 `/docs`。当前核心资源内嵌单文件，尚未懒加载所有资源或完成性能/真机验收。

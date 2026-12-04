@@ -35,11 +35,11 @@ export class Scene {
         this.departures = [];
         this.previousCustomers = [];
         this.ctx = canvas.getContext('2d');
-        this.background.src = './assets/street-toon.png';
-        this.neighbors.src = './assets/neighbors-toon.png';
-        this.foodAtlas.src = './assets/food-toon.png';
-        this.hands.src = './assets/hands-toon.png';
-        this.kitchen.src = './assets/kitchen-v2.png';
+        this.background.src = './assets/street-toon.webp';
+        this.neighbors.src = './assets/neighbors-toon.webp';
+        this.foodAtlas.src = './assets/food-toon.webp';
+        this.hands.src = './assets/hands-toon.webp';
+        this.kitchen.src = './assets/kitchen-v2.webp';
     }
     box(x, y, w, h, color, r = 12) { const c = this.ctx; c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
     panel(x, y, w, h, color = '#fff3d9', r = 16) { const c = this.ctx; c.save(); c.shadowColor = '#2e170d55'; c.shadowBlur = 16; c.shadowOffsetY = 5; this.box(x, y, w, h, color, r); c.restore(); c.strokeStyle = '#fff9e955'; c.lineWidth = 1; c.beginPath(); c.roundRect(x + .5, y + .5, w - 1, h - 1, r); c.stroke(); }

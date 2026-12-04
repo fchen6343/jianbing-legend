@@ -10,7 +10,7 @@ export class Scene {
  hits:Hit[]=[];upgradeAge=0;clock=0;pointer={x:-100,y:-100};dragging=false;toolAngle=0;muted=false;tutorialDone=false;
  refillPrevious=0;refillFlash=0;flipAge=1;eggAge=2;crispAge=2;eggCount=0;crispCount=0;toast='';toastAge=0;touchFocus='';touchAge=0;effects:Effect[]=[];
  arrivals=new Map<number,number>();departures:{look:number;x:number;age:number}[]=[];previousCustomers:{id:number;look:number;x:number}[]=[];
- constructor(public canvas:HTMLCanvasElement){this.ctx=canvas.getContext('2d')!;this.background.src='./assets/street-toon.png';this.neighbors.src='./assets/neighbors-toon.png';this.foodAtlas.src='./assets/food-toon.png';this.hands.src='./assets/hands-toon.png';this.kitchen.src='./assets/kitchen-v2.png';}
+ constructor(public canvas:HTMLCanvasElement){this.ctx=canvas.getContext('2d')!;this.background.src='./assets/street-toon.webp';this.neighbors.src='./assets/neighbors-toon.webp';this.foodAtlas.src='./assets/food-toon.webp';this.hands.src='./assets/hands-toon.webp';this.kitchen.src='./assets/kitchen-v2.webp';}
  box(x:number,y:number,w:number,h:number,color:string,r=12){const c=this.ctx;c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
  panel(x:number,y:number,w:number,h:number,color='#fff3d9',r=16){const c=this.ctx;c.save();c.shadowColor='#2e170d55';c.shadowBlur=16;c.shadowOffsetY=5;this.box(x,y,w,h,color,r);c.restore();c.strokeStyle='#fff9e955';c.lineWidth=1;c.beginPath();c.roundRect(x+.5,y+.5,w-1,h-1,r);c.stroke();}
  text(s:string,x:number,y:number,size=18,color='#452e25',align:CanvasTextAlign='center',maxWidth=1180,bold=false){const c=this.ctx;c.font=`${bold||size>=22?'600 ':''}${size}px system-ui,-apple-system,sans-serif`;c.fillStyle=color;c.textAlign=align;c.fillText(t(s),x,y,maxWidth);}

@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 0.13.2
+
+- Use compact WebP versions of the five in-game atlases for the browser and offline builds, preserving atlas layout and transparency.
+
 ## 0.13.1
 
 - Start with a nine-step, untimed single-egg guobier order. Add sweet sauce and then scallions in the first paid service.

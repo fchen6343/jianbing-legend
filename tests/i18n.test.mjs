@@ -31,7 +31,13 @@ test('Pages output matches the offline game and has an independent bilingual ent
  const html=fs.readFileSync('docs/index.html','utf8');
  assert.equal(html,fs.readFileSync('play.html','utf8'));
  assert.match(html,/id="language"/);
- assert.match(html,/data:image\/png;base64,/);
+ const images=Array.from(html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g));
+ assert.equal(images.length,5);
+ for(const [,base64] of images){
+  const bytes=Buffer.from(base64,'base64');
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ }
+ assert.ok(Buffer.byteLength(html)<1_250_000,'The self-contained build must stay below 1.25 MB');
  assert.doesNotMatch(html,/<script[^>]+src=/);
  assert.doesNotMatch(html,/^import .+from /m);
  assert.ok(fs.existsSync('docs/.nojekyll'));
