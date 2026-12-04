@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 
 const entry='<script type="module" src="./js/main.js"></script>';
 const template=fs.readFileSync('index.html','utf8');
@@ -16,7 +17,11 @@ for(const [,name] of bundle.matchAll(/'\.\/assets\/([^']+\.webp)'/g)){
 }
 fs.writeFileSync('docs/.nojekyll','');
 fs.writeFileSync('dist/index.html',template);
-const html=template.replace(entry,()=>`<script>(()=>{${offline}})();</script>`);
-fs.writeFileSync('docs/index.html',html);
-fs.writeFileSync('play.html',html);
-console.log('Built matching self-contained Pages and offline games');
+const startup=`(()=>{${offline}})();`;
+const version=createHash('sha256').update(startup).digest('hex').slice(0,12);
+const url='./start-'+version+'.js';
+const loader=fs.readFileSync('tools/load-game.js','utf8');
+fs.writeFileSync('docs/'+url,startup);
+fs.writeFileSync('docs/index.html',template.replace(entry,()=>`<script>${loader}loadGame(${JSON.stringify(url)},${Buffer.byteLength(startup)});</script>`));
+fs.writeFileSync('play.html',template.replace(entry,()=>`<script>${startup}</script>`));
+console.log('Built the streaming Pages loader and bundled offline game');

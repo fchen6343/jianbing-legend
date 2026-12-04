@@ -24,8 +24,8 @@ npm run dev
 - [开发日志 / Development log](DEVLOG.md)
 - [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
 
-当前为 v0.14.1 可玩原型，仍在迭代美术、动作与触屏体验。
-v0.14.1 is a playable prototype. Artwork, animation and touch controls are still being refined.
+当前为 v0.14.2 可玩原型，仍在迭代美术、动作与触屏体验。
+v0.14.2 is a playable prototype. Artwork, animation and touch controls are still being refined.
 
 ## v0.13.1 · 第一单 / A shorter first order
 

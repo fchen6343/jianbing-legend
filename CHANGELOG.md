@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 0.14.2
+
+- Stream one smaller startup bundle behind a progress bar that reports received bytes and decoded artwork. Wait for every image before revealing the stall.
+
 ## 0.14.1
 
 - Bundle compressed artwork with the game again. Keep the loading screen visible until all five images decode, then show the complete stall.

@@ -28,21 +28,46 @@ test('switching language translates active messages, all ingredients and a full 
  }finally{setLanguage('zh');}
 });
 
-test('Pages bundles every image in one offline-capable download under 1 MB',()=>{
+test('Pages streams one small bundle with every image and an exact download size',()=>{
  const html=fs.readFileSync('docs/index.html','utf8');
- assert.equal(html,fs.readFileSync('play.html','utf8'));
- assert.match(html,/id="language"/);
- assert.match(html,/id="loading"/);
- assert.doesNotMatch(html,/<script[^>]+src=/);
- const images=Array.from(html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g));
+ const [,filename,size]=html.match(/loadGame\("\.\/(start-[a-f0-9]+\.js)",(\d+)\)/);
+ const bundle=fs.readFileSync('docs/'+filename,'utf8');
+ assert.equal(Buffer.byteLength(bundle),Number(size));
+ assert.ok(Buffer.byteLength(bundle)<750_000);
+ assert.ok(Buffer.byteLength(html)<10_000);
+ assert.match(html,/<progress id="loading-progress"/);
+ assert.doesNotMatch(html,/data:image/);
+ const offline=fs.readFileSync('play.html','utf8');
+ assert.ok(offline.includes(bundle));
+ const images=Array.from(bundle.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g));
  assert.equal(images.length,5);
  for(const [,data] of images)assert.equal(Buffer.from(data,'base64').toString('ascii',8,12),'WEBP');
- assert.ok(Buffer.byteLength(html)<1_000_000);
  assert.ok(fs.existsSync('docs/.nojekyll'));
 });
 
+test('loading progress follows bytes and only boots after the last chunk',async()=>{
+ const html=fs.readFileSync('docs/index.html','utf8');
+ const code=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+ const source='console.log("摊位");';
+ const bytes=new TextEncoder().encode(source),split=14;
+ const samples=[],scripts=[];
+ let read=0;
+ const progress={set value(v){samples.push(v);}};
+ const labels=new Map([['#loading-progress',progress],['#loading-percent',{}],['#loading-status',{}]]);
+ const document={querySelector:id=>labels.get(id),createElement:()=>({}),head:{append:s=>scripts.push(s.textContent)}};
+ const response={ok:true,body:{getReader:()=>({async read(){
+  if(read++===0)return {value:bytes.slice(0,split)};
+  assert.equal(scripts.length,0);
+  if(read===2)return {value:bytes.slice(split)};
+  return {done:true};
+ }})}};
+ const codeForTest=code.replace(/loadGame\("\.\/start-[a-f0-9]+\.js",\d+\);\s*$/,`loadGame("./test.js",${bytes.length});`);
+ await runInNewContext(codeForTest,{document,fetch:async()=>response,TextDecoder});
+ assert.deepEqual(samples,[Math.floor(90*split/bytes.length),90]);
+ assert.deepEqual(scripts,[source]);
+});
 test('first paint waits until all five startup images decode',async()=>{
- const markup=fs.readFileSync('docs/index.html','utf8');
+ const markup=fs.readFileSync('play.html','utf8');
  const code=markup.match(/<script>([\s\S]*?)<\/script>/)[1];
  const elements=new Map(),decode=[],frames=[];
  const noop=()=>{};
@@ -57,7 +82,9 @@ test('first paint waits until all five startup images decode',async()=>{
  await flush();
  assert.equal(frames.length,0);
  assert.equal(elements.get('#loading').hidden,false);
+ assert.equal(elements.get('#loading-progress').value,98);
  decode[4]();
  await flush();
  assert.equal(frames.length,1);
+ assert.equal(elements.get('#loading-progress').value,100);
 });

@@ -430,4 +430,17 @@ function frame(now) { const dt = Math.min(.1, (now - previous) / 1000); previous
     }
 } requestAnimationFrame(frame); }
 const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands];
-Promise.all(artwork.map(image => image.decode())).then(() => { previous = performance.now(); requestAnimationFrame(frame); }, () => { loading.textContent = bi('美术加载失败，请刷新页面重试。', 'Artwork failed to load. Refresh to try again.'); });
+const loadingBar = document.querySelector('#loading-progress');
+const loadingPercent = document.querySelector('#loading-percent');
+const loadingStatus = document.querySelector('#loading-status');
+function showLoadingProgress(value) {
+    loadingBar.value = value;
+    loadingPercent.textContent = value + '%';
+}
+let decoded = 0;
+loadingStatus.textContent = bi('正在摆好摊位…', 'Setting up the stall…');
+showLoadingProgress(90);
+Promise.all(artwork.map(async (image) => {
+    await image.decode();
+    showLoadingProgress(90 + ++decoded * 2);
+})).then(() => { previous = performance.now(); requestAnimationFrame(frame); }, () => { loadingStatus.textContent = bi('美术加载失败，请刷新页面重试。', 'Artwork failed to load. Refresh to try again.'); });

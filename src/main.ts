@@ -133,7 +133,20 @@ let previous=performance.now();
 function frame(now:number){const dt=Math.min(.1,(now-previous)/1000);previous=now;if(!document.hidden){if(equipmentDialog.open&&benchGame&&benchScene){if(!benchPaused&&benchScene.upgradeAge<=0){tickRotor(benchGame,dt);benchGame.cooking.tick(dt);}benchScene.drawWorkshop(benchGame,benchPaused?0:dt);updateBenchStatus();}const wasRefilling=game.inventory.refill>0;game.tick(dt);if(wasRefilling&&!game.inventory.refill)sound.play('sprinkle');saveProgress();if(game.started&&!game.ended&&!game.paused)sound.tick(dt,!['empty','bagged','folded'].includes(game.cooking.stage),dragging,game.cooking.stage==='flipped');else sound.activity(false);sound.motorActivity(equipmentDialog.open?!!benchGame&&!benchPaused&&rotorWorking(benchGame):game.started&&!game.ended&&!game.paused&&rotorWorking(game));scene.dragging=dragging;scene.muted=sound.muted;scene.draw(game,game.paused?0:dt);if(!loading.hidden)loading.hidden=true;if(game.ended&&!saved){stopGesture();if(!game.tutorial){profile.days++;saveProgress();}try{localStorage.setItem('jianbing-legend:last-day',JSON.stringify({version:2,money:game.money,served:game.served,satisfaction:game.satisfaction,date:new Date().toISOString()}));}catch{}saved=true;toolbar();}}requestAnimationFrame(frame);}
 
 const artwork=[scene.background,scene.neighbors,scene.kitchen,scene.foodAtlas,scene.hands];
-Promise.all(artwork.map(image=>image.decode())).then(
+const loadingBar=document.querySelector<HTMLProgressElement>('#loading-progress')!;
+const loadingPercent=document.querySelector<HTMLElement>('#loading-percent')!;
+const loadingStatus=document.querySelector<HTMLElement>('#loading-status')!;
+function showLoadingProgress(value:number){
+ loadingBar.value=value;
+ loadingPercent.textContent=value+'%';
+}
+let decoded=0;
+loadingStatus.textContent=bi('正在摆好摊位…','Setting up the stall…');
+showLoadingProgress(90);
+Promise.all(artwork.map(async image=>{
+ await image.decode();
+ showLoadingProgress(90+ ++decoded*2);
+})).then(
  ()=>{previous=performance.now();requestAnimationFrame(frame);},
- ()=>{loading.textContent=bi('美术加载失败，请刷新页面重试。','Artwork failed to load. Refresh to try again.');}
+ ()=>{loadingStatus.textContent=bi('美术加载失败，请刷新页面重试。','Artwork failed to load. Refresh to try again.');}
 );
