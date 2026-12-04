@@ -122,11 +122,11 @@ canvas.addEventListener('pointerdown',e=>{
   else if(id.startsWith('order:')){scene.touchFocus=id;scene.touchAge=2;return;}
   if(!id.startsWith('order:')){scene.notify(game.message,effect,game);if(!effect&&(id.startsWith('food:')||['scrape','flip','fold','bag','discard'].includes(id))){scene.touchFocus=id;scene.touchAge=1.5;}if(!success)sound.play('error');else if(id.startsWith('food:')&&id!=='food:egg')sound.play(id==='food:crisp'?'crisp':id==='food:batter'||id==='food:sweet'||id==='food:chili'?'pour':'sprinkle');else if(id==='flip'||id==='bag')sound.play(id);}
  }
- if(!game.cooking.heldEgg&&game.cooking.stage!=='folding'&&insideGriddle(p.x,p.y)&&tutorialAllows(game,'scrape')){game.cooking.endStroke();dragging=true;activePointer=e.pointerId;canvas.setPointerCapture(e.pointerId);}
+ if(!game.cooking.heldEgg&&game.cooking.stage!=='folding'&&insideGriddle(p.x,p.y)&&tutorialAllows(game,'scrape')){game.cooking.endStroke();game.cooking.beginBrush(p.x,p.y);dragging=true;activePointer=e.pointerId;canvas.setPointerCapture(e.pointerId);}
 });
 canvas.addEventListener('pointermove',e=>{const p=position(e);if(activePointer!==null&&activePointer!==e.pointerId)return;scene.pointer=p;const canCook=game.started&&!game.ended&&!game.paused;if(foldDragging&&canCook&&game.cooking.pullFold(p.x,p.y)){foldDragging=false;game.message='折好了，装进纸袋吧';scene.notify(game.message);sound.play('fold');}const eggPull=p.x-(game.cooking.eggGrabX??p.x);if(eggDragging&&canCook&&game.cooking.pullEgg(p.x,p.y,game.inventory)){eggDragging=false;scene.dropEgg(game.cooking,eggPull);game.message='鸡蛋落到饼上了，从蛋黄开始摊匀';scene.notify(game.message);sound.play('eggDrop');}if(dragging&&canCook){
  if(insideGriddle(p.x,p.y))game.cooking.drag(p.x,p.y,Math.min(65,Math.hypot(p.x-last.x,p.y-last.y)));
- else if(game.cooking.stage==='flipped')game.cooking.endStroke();
+ else game.cooking.endStroke();
 }if(dragging)scene.toolAngle+=((Math.max(-.5,Math.min(.5,(p.x-last.x)*.04)))-scene.toolAngle)*.25;last=p;canvas.style.cursor=scene.hits.some(h=>p.x>=h.x&&p.x<h.x+h.w&&p.y>=h.y&&p.y<h.y+h.h)?'pointer':insideGriddle(p.x,p.y)?'crosshair':'default';});
 canvas.addEventListener('pointerleave',()=>{if(!dragging&&!eggDragging&&!foldDragging)scene.pointer={x:-100,y:-100};});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,(e)=>{if(activePointer===null||activePointer===(e as PointerEvent).pointerId)stopGesture();});

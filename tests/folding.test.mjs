@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Cooking,Game,foldTarget,foods} from '../dist/js/systems/game.js';
 import {tutorialAction,tutorialAllows,toolEnabled} from '../dist/js/ui.js';
 import {t,setLanguage} from '../dist/js/i18n.js';
-import {spreadBatter,crackEgg,spreadEgg,completeFold} from './helpers.mjs';
+import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 
 const h=foldTarget;
 function ready(){
@@ -11,7 +11,7 @@ function ready(){
  g.started=true;g.newCustomer();
  const p=g.cooking;
  g.addFood('batter');spreadBatter(p);crackEgg(p,g.inventory);spreadEgg(p);
- assert.ok(p.flip());g.addFood('sweet');p.drag(640,502,300);g.addFood('crisp');
+ assert.ok(p.flip());g.addFood('sweet');brushSauce(p);g.addFood('crisp');
  return {g,p};
 }
 
@@ -69,6 +69,6 @@ test('normal and Tianjin recipes finish in one fold, for both single and double 
   for(let i=0;i<recipe.egg;i++)crackEgg(p,g.inventory);
   spreadEgg(p);assert.ok(p.flip());
   for(const [id] of foods)if(!['batter','egg'].includes(id))for(let i=0;i<(recipe[id]||0);i++)g.addFood(id);
-  p.drag(640,502,500);completeFold(p);p.tick(.23);assert.ok(p.bag());assert.ok(g.serve());
+  brushSauce(p);completeFold(p);p.tick(.23);assert.ok(p.bag());assert.ok(g.serve());
  }
 });

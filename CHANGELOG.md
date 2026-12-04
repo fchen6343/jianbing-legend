@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.14.7
+
+- Brush across the pancake to cover 65% of the surface. Return strokes spread a thinner glaze. The spreader pushes a wet ridge ahead and leaves fading tracks.
+- Customers comment on the plate they received, including double eggs, excluded cilantro and missing or extra portions.
+
 ## 0.14.6
 
 - Tuck the edges and fold the pancake into a wide pocket. Lift it above the painted bag opening, then slide it behind the paper lip.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Game,Inventory,foldTarget} from '../dist/js/systems/game.js';
+import {Cooking,Game,Inventory,foldTarget,customerComment} from '../dist/js/systems/game.js';
 import {setLanguage} from '../dist/js/i18n.js';
 import {spreadBatter} from './helpers.mjs';
 
@@ -54,4 +54,20 @@ test('wrong orders name missing and extra portions in both languages',()=>{
    assert.equal(game.money,3);
   }
  }finally{setLanguage('zh');}
+});
+
+test('the departing customer comments on this plate after the next order appears',()=>{
+ const g=new Game(()=>.2,undefined,false,true);g.started=true;g.newCustomer();
+ const serve=(recipe,actual,correct)=>{
+  g.target.recipe=recipe;g.target.noCilantro=true;
+  g.cooking.stage='bagged';g.cooking.ingredients={...actual};const id=g.target.id;
+  assert.equal(g.serve(),correct);assert.notEqual(g.target.id,id);
+  return customerComment(g.reaction.customer,g.reaction.actual);
+ };
+ const recipe={batter:1,egg:2};
+ assert.match(serve(recipe,recipe,true),/两个蛋/);
+ assert.match(serve(recipe,{...recipe,cilantro:1},false),/不要香菜/);
+ setLanguage('en');try{assert.match(customerComment(g.reaction.customer,g.reaction.actual),/no cilantro/);}
+ finally{setLanguage('zh');}
+ for(let i=0;i<30;i++)g.tick(.1);assert.equal(g.reaction,null);
 });

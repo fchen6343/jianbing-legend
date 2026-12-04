@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.14.6 · 折饼、入袋与原画配料 / Folding, bagging and painted toppings**.
+当前版本 / Current version: **v0.14.7 · 按面积刷酱与交餐反馈 / Sauce coverage and customer feedback**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
