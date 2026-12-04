@@ -28,43 +28,47 @@ test('switching language translates active messages, all ingredients and a full 
  }finally{setLanguage('zh');}
 });
 
-test('Pages streams one small bundle with every image and an exact download size',()=>{
- const html=fs.readFileSync('docs/index.html','utf8');
- const [,filename,size]=html.match(/loadGame\("\.\/(start-[a-f0-9]+\.js)",(\d+)\)/);
- const bundle=fs.readFileSync('docs/'+filename,'utf8');
- assert.equal(Buffer.byteLength(bundle),Number(size));
- assert.ok(Buffer.byteLength(bundle)<750_000);
- assert.ok(Buffer.byteLength(html)<10_000);
- assert.match(html,/<progress id="loading-progress"/);
- assert.doesNotMatch(html,/data:image/);
+const shell=fs.readFileSync('docs/index.html','utf8');
+const manifest=JSON.parse(shell.match(/loadGame\((\{[^;]+\})\);<\/script>/)[1]);
+test('Pages reuses the artwork independently of code and the offline version includes the same images',()=>{
+ const source=fs.readFileSync('docs/'+manifest.code);
+ const atlas=fs.readFileSync('docs/'+manifest.art);
+ assert.equal(source.length,manifest.codeSize);
+ assert.equal(atlas.length,manifest.images.reduce((sum,n)=>sum+n,0));
+ assert.ok(atlas.length<230_000);
+ assert.ok(Buffer.byteLength(shell)<11_000);
  const offline=fs.readFileSync('play.html','utf8');
- assert.ok(offline.includes(bundle));
- const images=Array.from(bundle.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g));
+ const images=Array.from(offline.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g),m=>Buffer.from(m[1],'base64'));
  assert.equal(images.length,5);
- for(const [,data] of images)assert.equal(Buffer.from(data,'base64').toString('ascii',8,12),'WEBP');
+ assert.deepEqual(Buffer.concat(images),atlas);
  assert.ok(fs.existsSync('docs/.nojekyll'));
 });
 
-test('loading progress follows bytes and only boots after the last chunk',async()=>{
- const html=fs.readFileSync('docs/index.html','utf8');
- const code=html.match(/<script>([\s\S]*?)<\/script>/)[1];
- const source='console.log("摊位");';
- const bytes=new TextEncoder().encode(source),split=14;
- const samples=[],scripts=[];
- let read=0;
- const progress={set value(v){samples.push(v);}};
- const labels=new Map([['#loading-progress',progress],['#loading-percent',{}],['#loading-status',{}]]);
- const document={querySelector:id=>labels.get(id),createElement:()=>({}),head:{append:s=>scripts.push(s.textContent)}};
- const response={ok:true,body:{getReader:()=>({async read(){
-  if(read++===0)return {value:bytes.slice(0,split)};
-  assert.equal(scripts.length,0);
-  if(read===2)return {value:bytes.slice(split)};
-  return {done:true};
- }})}};
- const codeForTest=code.replace(/loadGame\("\.\/start-[a-f0-9]+\.js",\d+\);\s*$/,`loadGame("./test.js",${bytes.length});`);
- await runInNewContext(codeForTest,{document,fetch:async()=>response,TextDecoder});
- assert.deepEqual(samples,[Math.floor(90*split/bytes.length),90]);
- assert.deepEqual(scripts,[source]);
+test('both downloads start together and boot only after all verified bytes arrive',async()=>{
+ const loader=fs.readFileSync('tools/load-game.js','utf8');
+ const source='console.log("摊位");',bytes=new TextEncoder().encode(source);
+ for(const truncated of [false,true]){
+  const samples=[],scripts=[],calls=[];
+  const status={},progress={set value(v){samples.push(v);}};
+  const labels=new Map([['#loading-progress',progress],['#loading-percent',{}],['#loading-status',status]]);
+  const document={querySelector:id=>labels.get(id),createElement:()=>({}),head:{append:s=>scripts.push(s)}};
+  let resume;
+  const gate=new Promise(resolve=>{resume=resolve;});
+  const fetch=async url=>{
+   calls.push(url);
+   if(url==='art')await gate;
+   return new Response(url==='code'?bytes:new Uint8Array(truncated?3:4));
+  };
+  const task=runInNewContext(loader+`loadGame({code:'code',art:'art',codeSize:${bytes.length},images:[2,2]})`,{document,fetch,TextDecoder,URL,Blob});
+  await new Promise(setImmediate);
+  assert.deepEqual(calls,['code','art']);assert.equal(scripts.length,0);
+  resume();await task;
+  if(truncated){assert.equal(scripts.length,0);assert.match(status.textContent,/失败/);continue;}
+  assert.equal(samples.at(-1),90);
+  assert.equal(scripts[0].textContent,source);
+  assert.equal(scripts[0].stallArt.length,2);
+  for(const url of scripts[0].stallArt)URL.revokeObjectURL(url);
+ }
 });
 test('first paint waits until all five startup images decode',async()=>{
  const markup=fs.readFileSync('play.html','utf8');

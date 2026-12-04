@@ -1,5 +1,9 @@
 # 开发日志 / Development log
 
+## 2026-12-04 · v0.14.5
+
+Reviewed rendered frames at open, half rolled and fully rolled with lettuce, ham and crisp. Tested staggered leaf placement, parallel transfer, incomplete downloads, decode gating and complete recipe flows. Physical touch review remains pending. Compressed program plus WebP payload measured locally at 253,708 bytes versus 423,103 bytes in v0.14.4.
+
 ## 2026-10-27 · v0.4.0 · 全 A 界面改造 / All-A UI redesign
 
 ### 实现 / Implementation

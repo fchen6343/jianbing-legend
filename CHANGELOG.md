@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.14.5
+
+- Roll one continuous toasted sheet around the filling. Layer whole lettuce leaves across the pancake and draw sliced meats and blistered crisps at serving size.
+- Slim the five startup atlases and fetch the reusable artwork in parallel with the program. Keep byte progress, complete-scene reveal and offline play.
+
 ## 0.14.4
 
 - Redraw the pancake fold with curling edges, surface shading and toasted texture.

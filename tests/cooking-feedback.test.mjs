@@ -60,3 +60,19 @@ test('ham is placed across the pancake and each youtiao follows the center line'
   assert.ok(placements.flat().every(({x,y,w,h})=>x-w/2>443&&x+w/2<837&&y-h/2>419&&y+h/2<585));
  }
 });
+
+test('five individual lettuce leaves land from left to right before the roll closes',()=>{
+ const scene=Object.create(Scene.prototype);
+ const noop=()=>{},leaves=[];
+ scene.ctx={save:noop,restore:noop,rotate:noop,translate:noop,scale:noop};scene.ellipse=noop;
+ scene.drawLettuce=(_w,_h,i)=>leaves.push(i);
+ const p=new Game().cooking;p.ingredients={lettuce:1};
+ scene.ingredientArrivals=new WeakMap([[p,new Map([['lettuce',[0]]])]]);
+ for(const [t,count] of [[0,1],[.26,3],[.8,5]]){
+  leaves.length=0;scene.clock=t;scene.drawFillings(p,false);
+  assert.deepEqual(leaves,Array.from({length:count},(_,i)=>i));
+ }
+ const row=fillingPieces('lettuce',0);
+ assert.ok(row.slice(1).every((leaf,i)=>leaf.x>row[i].x && leaf.x-row[i].x<leaf.w));
+ assert.ok(Math.max(...row.map(leaf=>leaf.y))-Math.min(...row.map(leaf=>leaf.y))<8);
+});
