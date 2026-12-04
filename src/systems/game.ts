@@ -152,18 +152,25 @@ function recipeFeedback(expected:Recipe,actual:Recipe){
 }
 export class Game {
  inventory=new Inventory(); cooking=new Cooking(); customers:Customer[]=[]; time=180; money=0; served=0; streak=0; lost=0; ratings:number[]=[]; ended=false; started=false; paused=false; next=0; serial=0; spawn=0; theftIn=15; theft:{customer:number;food:Food;remaining:number;slapped:boolean;reach?:number}|null=null; message='开摊啦！点击顾客接单，照着订单做一张热煎饼。';
- constructor(public random=Math.random,public profile:Profile=freshProfile(),public tutorial=false){}
+ constructor(public random=Math.random,public profile:Profile=freshProfile(),public tutorial=false,private openingService=false){}
  get availableFoods(){return foods.filter(([id])=>this.profile.mode!=='tianjin'||['batter','egg','scallion','cilantro','sweet','chili','crisp','youtiao'].includes(id));}
  addFood(id:Food){if(!this.availableFoods.some(f=>f[0]===id))return '天津模式不提供这种配料';const message=this.cooking.add(id,this.inventory);return this.profile.mode==='tianjin'?message.replace('薄脆','果篦儿'):message;}
- makeRecipe():Recipe{const egg=this.random()<.3?2:1;const recipe:Recipe={batter:1,egg,sweet:1};
+ makeRecipe(orderNumber=this.serial+1):Recipe{
+ if(this.tutorial)return {batter:1,egg:1,crisp:1};
+ if(this.openingService&&orderNumber<=2){
+  const recipe:Recipe={batter:1,egg:1,sweet:1,crisp:1};
+  if(orderNumber===2)recipe.scallion=1;
+  return recipe;
+ }
+ const egg=this.random()<.3?2:1;const recipe:Recipe={batter:1,egg,sweet:1};
  if(this.profile.mode==='tianjin'){recipe[this.random()<.5?'youtiao':'crisp']=this.random()<.3?2:1;for(const id of ['scallion','cilantro','chili'] as Food[])if(this.random()<.4)recipe[id]=1;}
  else{const protein=(['ham','pork','sausage','chicken'] as Food[])[Math.floor(this.random()*4)];recipe[protein]=this.random()<.2?2:1;for(const id of ['scallion','sesame','crisp','lettuce','chili','cilantro'] as Food[])if(this.random()<.35)recipe[id]=this.random()<.15?3:1;}
- return this.tutorial?{batter:1,egg:2,scallion:1,sweet:1,crisp:1}:recipe;}
+ return recipe;}
  newCustomer(){const recipe=this.makeRecipe();
  const max=100*patienceMultiplier(this.profile);const c={id:++this.serial,look:this.serial%3,recipe,patience:max,max,noCilantro:!recipe.cilantro};if(this.tutorial)c.noCilantro=true;this.customers.push(c);if(!this.next)this.next=c.id;}
 
  canSwitchMode(){return !this.started||this.ended||(this.cooking.stage==='empty'&&!this.theft);}
- switchMode(mode:Mode){if(mode===this.profile.mode)return true;if(!this.canSwitchMode()){this.message='请先交餐或清空铁板，再切换模式';return false;}this.profile.mode=mode;for(const c of this.customers){c.recipe=this.makeRecipe();c.noCilantro=!c.recipe.cilantro;}this.message='模式已切换，顾客已重新点单';return true;}
+ switchMode(mode:Mode){if(mode===this.profile.mode)return true;if(!this.canSwitchMode()){this.message='请先交餐或清空铁板，再切换模式';return false;}this.profile.mode=mode;for(const c of this.customers){c.recipe=this.makeRecipe(c.id);c.noCilantro=!c.recipe.cilantro;}this.message='模式已切换，顾客已重新点单';return true;}
  get target(){return this.customers.find(c=>c.id===this.next)||this.customers[0];}
  serve(){if(this.cooking.stage!=='bagged'||!this.target){this.message='先折叠装袋，再点顾客交餐';return false;}const c=this.target;const correct=foods.every(([id])=>(c.recipe[id]||0)===(this.cooking.ingredients[id]||0));const quality=Math.max(0,1-Math.max(0,this.cooking.heat-65)/70);const rating=correct?Math.round(65+25*c.patience/c.max+10*quality):20;const base=8+Object.values(c.recipe).reduce((a,b)=>a+(b||0),0);this.streak=correct&&this.cooking.heat<40?this.streak+1:0;const tip=correct&&!this.tutorial?Math.min(5,Math.max(0,this.streak-1)):0;const earned=correct?Math.round(base*(.8+.2*quality))+tip:3;if(!this.tutorial){this.money+=earned;rewardService(this.profile,earned,correct);}else if(correct)this.profile.tutorial=true;this.served++;this.ratings.push(rating);this.message=this.tutorial?(correct?'完成练习，准备正式开摊！':recipeFeedback(c.recipe,this.cooking.ingredients)):correct?`真香！收到 ¥${earned}，满意度 ${rating}`:`¥3 · ${recipeFeedback(c.recipe,this.cooking.ingredients)}`;this.customers=this.customers.filter(v=>v.id!==c.id);this.next=this.customers[0]?.id||0;this.cooking=new Cooking();return correct;}
  slap(){if(!this.theft||this.theft.slapped)return false;this.theft.reach=theftReach(this.theft.remaining);this.theft.slapped=true;this.theft.remaining=.65;this.message='叮！夹子收回去，想吃得先点单！';return true;}

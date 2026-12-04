@@ -24,7 +24,7 @@ let previewItem='';
 let resumeAfterShop=false,lastProgress='',storageFailed=false;
 function saveProgress(){const raw=JSON.stringify(profile);if(raw===lastProgress)return;try{localStorage.setItem('jianbing-legend:progress',raw);lastProgress=raw;storageFailed=false;}catch{storageFailed=true;document.querySelector('#save-status')!.textContent=t('浏览器无法保存，进度仅在本次打开期间保留');}}
 function stopGesture(){dragging=false;eggDragging=false;foldDragging=false;game.cooking.releaseFold();game.cooking.releaseEgg();activePointer=null;game.cooking.endStroke();}
-function begin(tutorial=false){stopGesture();game=new Game(Math.random,profile,tutorial);game.started=true;game.newCustomer();game.spawn=9;saved=false;scene.effects=[];scene.eggAge=2;scene.crispAge=2;scene.flipAge=1;scene.toastAge=0;scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;sound.start();toolbar();}
+function begin(tutorial=false){stopGesture();game=new Game(Math.random,profile,tutorial,!tutorial&&profile.tutorial&&profile.days===0);game.started=true;game.newCustomer();game.spawn=9;saved=false;scene.effects=[];scene.eggAge=2;scene.crispAge=2;scene.flipAge=1;scene.toastAge=0;scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;sound.start();toolbar();}
 const bi=(zh:string,en:string)=>getLanguage()==='zh'?zh:en;
 function renderShop(){
  const active=game.started&&!game.ended;const title=bi('装饰与经营','Decorate & grow');const body=document.querySelector('#shop-body')!;
@@ -109,7 +109,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(id.startsWith('food:')){const food=id.slice(5) as Food,before=game.inventory.stock[food],held=game.cooking.heldEgg;game.message=game.addFood(food);success=food==='egg'?held!==game.cooking.heldEgg:game.inventory.stock[food]<before;effect=success&&food!=='egg'?id:'';scene.touchFocus=id;scene.touchAge=1.5;}
   else if(id.startsWith('customer:')){game.next=Number(id.split(':')[1]);if(game.cooking.stage==='bagged'){success=game.serve();effect=success?'serve':'';sound.play(success?'coin':'error');if(success&&game.tutorial){game.ended=true;scene.tutorialDone=true;toolbar();}saveProgress();}else game.message='已接单，请看铁板上方的完整订单';}
   else if(id==='boss'){success=game.inventory.request();game.message=success?'老板：来了来了，五秒补齐！':'老板：库存还满着，或正在路上！';if(success)sound.play('fold');}
-  else if(id==='flip'){success=game.cooking.flip();game.message=success?'翻面完成，开始刷酱加配料':nextAction(game).detail;effect=success?id:'';}
+  else if(id==='flip'){success=game.cooking.flip();game.message=success&&!game.tutorial?'翻面完成，开始刷酱加配料':nextAction(game).detail;effect=success?id:'';}
   else if(id==='fold'){const undo=['folding','folded'].includes(game.cooking.stage);success=undo?game.cooking.undoFold():game.cooking.fold();game.message=success?(undo?'已退回上一折，可以重新拖折':'按住发光的饼边，沿箭头拖到圆点'):nextAction(game).detail;}
   else if(id==='bag'){success=game.cooking.bag();effect=success?'bag':'';game.message=success?'装袋完成，点击顾客交餐':nextAction(game).detail;}
   else if(id==='discard'){stopGesture();game.cooking=new Cooking();game.message='清空铁板，已用食材不会退回';}

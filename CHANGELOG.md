@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.13.1
+
+- Start with a nine-step, untimed single-egg guobier order. Add sweet sauce and then scallions in the first paid service.
+- Make tutorial instructions easier to distinguish from the current step. Keep the hand gestures, refund rules and save format.
+
 ## 0.13.0
 
 - 独立厨具屋、免费手动/自动试用台、¥550 旋转刮板、营业前开关、保存与收回。\

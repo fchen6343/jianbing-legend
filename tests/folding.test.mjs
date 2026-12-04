@@ -4,7 +4,7 @@ import {Cooking,Game,foldTargets,foods} from '../dist/js/systems/game.js';
 import {tutorialAction,tutorialAllows,toolEnabled} from '../dist/js/ui.js';
 import {t,setLanguage} from '../dist/js/i18n.js';
 import {spreadBatter,crackEgg,spreadEgg,completeFold} from './helpers.mjs';
-function ready(){const g=new Game(()=>.2,undefined,true);g.started=true;g.newCustomer();const p=g.cooking;g.addFood('batter');spreadBatter(p);crackEgg(p,g.inventory);crackEgg(p,g.inventory);spreadEgg(p);g.addFood('scallion');p.flip();g.addFood('sweet');p.drag(640,502,500);g.addFood('crisp');return {g,p};}
+function ready(){const g=new Game(()=>.2,undefined,true);g.started=true;g.newCustomer();const p=g.cooking;g.addFood('batter');spreadBatter(p);crackEgg(p,g.inventory);spreadEgg(p);p.flip();g.addFood('crisp');return {g,p};}
 const dragEdge=(p,index)=>{const h=foldTargets[index];assert.ok(p.beginFold(h.x,h.y));return p.pullFold(h.tx,h.ty);};
 
 test('starting folding and waiting never substitutes for three manual folds',()=>{
@@ -32,7 +32,7 @@ test('pause freezes a partly dragged flap and return motion; discard removes fol
  const {g,p}=ready();p.fold();p.beginFold(470,502);p.pullFold(535,502);p.releaseFold();g.paused=true;const before=JSON.stringify(g);for(let n=0;n<20;n++)g.tick(.1);assert.equal(JSON.stringify(g),before);g.paused=false;g.tick(.1);assert.ok(p.foldProgress<.44);g.cooking=new Cooking();assert.equal(g.cooking.foldStep,0);assert.equal(g.cooking.foldProgress,0);assert.equal(g.cooking.stage,'empty');
 });
 test('tutorial stays on folding until all edges are done, with working undo and bilingual directions',()=>{
- const {g,p}=ready();assert.equal(tutorialAction(g).step,10);p.fold();assert.equal(tutorialAction(g).step,10);assert.deepEqual(tutorialAction(g).focus,['fold:edge']);assert.equal(toolEnabled(g,'bag'),false);dragEdge(p,0);assert.ok(toolEnabled(g,'fold'));assert.ok(tutorialAllows(g,'fold'));assert.equal(tutorialAction(g).key,'折起右边');completeFold(p);p.tick(.23);assert.equal(tutorialAction(g).step,11);assert.ok(toolEnabled(g,'bag'));
+ const {g,p}=ready();assert.equal(tutorialAction(g).step,7);p.fold();assert.equal(tutorialAction(g).step,7);assert.deepEqual(tutorialAction(g).focus,['fold:edge']);assert.equal(toolEnabled(g,'bag'),false);dragEdge(p,0);assert.ok(toolEnabled(g,'fold'));assert.ok(tutorialAllows(g,'fold'));assert.equal(tutorialAction(g).key,'折起右边');completeFold(p);p.tick(.23);assert.equal(tutorialAction(g).step,8);assert.ok(toolEnabled(g,'bag'));
  setLanguage('en');try{for(const key of ['折起左边','折起右边','托起下边','从左边拖向中间，包住馅料','从右边拖向中间，盖好饼边','从下边向上托起，完成最后一折','退回上一折','三折完成，装进纸袋吧'])assert.doesNotMatch(t(key),/\p{Script=Han}/u);}finally{setLanguage('zh');}
 });
 

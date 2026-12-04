@@ -24,8 +24,14 @@ npm run dev
 - [开发日志 / Development log](DEVLOG.md)
 - [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
 
-当前为 v0.13.0 可玩原型，仍在迭代美术、动作与触屏体验。
-v0.13.0 is a playable prototype. Artwork, animation and touch controls are still being refined.
+当前为 v0.13.1 可玩原型，仍在迭代美术、动作与触屏体验。
+v0.13.1 is a playable prototype. Artwork, animation and touch controls are still being refined.
+
+## v0.13.1 · 第一单 / A shorter first order
+
+不限时练习先做单蛋果篦儿煎饼。完成练习后，首日头两位顾客先加甜面酱，再加葱花；之后恢复随机订单。新手卡片显示当前步骤，铁板下方提示实际操作。
+
+Start with an untimed one-egg guobier pancake. After practice, the first two customers of day one add sweet sauce, then scallions. Regular orders follow. The tutorial card shows the current step, with the action prompt below the griddle.
 
 ## v0.4.0 · 暖色手作摊位 / Warm illustrated stall
 

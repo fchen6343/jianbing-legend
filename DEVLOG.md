@@ -343,3 +343,9 @@ Still pending: seven other devices, full hub, three saves, purchasing/costs, fre
   After resuming, the browser connection repeatedly timed out, including the troubleshooting-document request. Therefore **automatic-trial completion, manual comparison, browser purchase persistence and a subsequent live whole order remain unverified**. Passing code tests is not reported as passing these browser actions.
 - 代码层已通过价格/重复购买/旧档恢复/开关/暂停/收回/设备辅助整单等 51 项测试；A3 双蛋整单、回落与撤回已有上述独立线上记录。真人十单、实体触屏及完整五十天需求仍待完成。恢复浏览器连接后应先补 A4 验收再推进 B。
   The 51 passing code tests cover cost, duplicates, legacy restore, switches, pause, retraction and machine-assisted whole orders. A3 has its separate live record above. Human ten-order feel, physical touch and the full fifty-day scope remain pending. Finish A4 browser review before stage B once the connection returns.
+
+## v0.13.1 · 第一单引导 / First-order onboarding
+
+现有练习第一单是 12 步双蛋单。此次改为 9 步的单蛋果篦儿练习，保留摊糊、敲壳、摊蛋、三次拖折和装袋。首日前两张正式订单分别加入甜面酱和葱花。选择先减少配料与重复动作，以便保留直接制作的练习。教程卡保留当前步骤与跳过按钮，操作说明移至铁板下方单独显示。代码检查了教程、订单栏和底部提示的布局，未完成实机画面检查。
+
+The prior practice order took 12 steps and used two eggs. The new nine-step guobier order uses one egg while preserving the manual cooking and folds. The first two paid orders add sweet sauce and then scallions. Tests cover the guided order, first-day recipes and the existing normal/commercial-day routes. Chrome stopped during verification, so browser visuals, physical touch, human play and ten-order feel are pending. In desktop Chrome, the new page loaded with original art, showed the single-egg order at step 1/9, and advanced to 2/9 on pouring batter. Real pointer drags spread most of the batter. The signpost at the center competed with the ring, so the ring now carries the tutorial guidance. Full browser service is still pending.

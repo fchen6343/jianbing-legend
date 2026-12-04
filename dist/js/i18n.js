@@ -2,6 +2,9 @@ let language = 'zh';
 export function getLanguage() { return language; }
 export function setLanguage(value) { language = value; }
 const english = {
+    "沿铁板上的环形轨道拖动，补齐亮点附近的缺口": "Drag around the ring and fill the gaps by the dot",
+    "拿一颗鸡蛋": "Pick up an egg",
+    "点击蛋盘拿一颗鸡蛋": "Tap the egg tray to pick up one egg",
     "旋转刮板工作中": "SPREADER RUNNING",
     "厨具升级屋": "EQUIPMENT WORKSHOP",
     "免费试用台 · 只比较摊糊，不扣钱或库存": "FREE TRIAL \u00b7 BATTER ONLY \u00b7 NO COINS OR STOCK USED",

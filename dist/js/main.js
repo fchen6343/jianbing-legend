@@ -44,8 +44,8 @@ catch {
     storageFailed = true;
     document.querySelector('#save-status').textContent = t('浏览器无法保存，进度仅在本次打开期间保留');
 } }
-function stopGesture() { dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); activePointer = null; game.cooking.endStroke(); }
-function begin(tutorial = false) { stopGesture(); game = new Game(Math.random, profile, tutorial); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.eggAge = 2; scene.crispAge = 2; scene.flipAge = 1; scene.toastAge = 0; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
+function stopGesture() { dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
+function begin(tutorial = false) { stopGesture(); game = new Game(Math.random, profile, tutorial, !tutorial && profile.tutorial && profile.days === 0); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.eggAge = 2; scene.crispAge = 2; scene.flipAge = 1; scene.toastAge = 0; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
 const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
 function renderShop() {
     const active = game.started && !game.ended;
@@ -220,7 +220,7 @@ canvas.addEventListener('pointerdown', e => {
         return;
     }
     sound.start();
-    if (game.cooking.heldEgg && insideGriddle(p.x, p.y)) {
+    if (game.cooking.heldEgg && (insideGriddle(p.x, p.y) || game.cooking.heldEgg.phase === 'cracked' && Math.abs(p.x - game.cooking.heldEgg.x) <= 85 && Math.abs(p.y - (game.cooking.heldEgg.y - 20)) <= 65)) {
         const held = game.cooking.heldEgg, focus = held.phase === 'held' ? 'egg:crack' : 'egg:open';
         if (!tutorialAllows(game, focus))
             return;
@@ -237,7 +237,7 @@ canvas.addEventListener('pointerdown', e => {
             scene.notify(held.phase === 'held' ? '点饼面中央敲蛋，边缘容易滑落' : '按住蛋壳，向左或右拉开');
         return;
     }
-    if (game.cooking.stage === 'folding' && insideGriddle(p.x, p.y)) {
+    if (game.cooking.stage === 'folding' && (hit?.id === 'fold:edge' || insideGriddle(p.x, p.y))) {
         if (game.cooking.beginFold(p.x, p.y)) {
             foldDragging = true;
             activePointer = e.pointerId;
@@ -286,7 +286,7 @@ canvas.addEventListener('pointerdown', e => {
         }
         else if (id === 'flip') {
             success = game.cooking.flip();
-            game.message = success ? '翻面完成，开始刷酱加配料' : nextAction(game).detail;
+            game.message = success && !game.tutorial ? '翻面完成，开始刷酱加配料' : nextAction(game).detail;
             effect = success ? id : '';
         }
         else if (id === 'fold') {

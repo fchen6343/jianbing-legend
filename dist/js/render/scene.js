@@ -2,7 +2,7 @@ import { charm, patienceMultiplier } from '../systems/progress.js';
 import { rotorWorking } from '../systems/equipment.js';
 import { t, getLanguage, foodLabel } from '../i18n.js';
 import { foods, eggAreas } from '../systems/game.js';
-import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget } from '../ui.js';
+import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount } from '../ui.js';
 export class Scene {
     constructor(canvas) {
         this.canvas = canvas;
@@ -323,7 +323,7 @@ export class Scene {
         if (g.target && g.started && !g.ended) {
             this.panel(353, 335, 574, 70, '#fff4dbf8', 13);
             this.text('当前订单', 370, 354, 11, '#94714b', 'left', 130);
-            if (g.target.noCilantro) {
+            if (g.target.noCilantro && !g.tutorial) {
                 this.box(815, 342, 96, 17, '#f0ddd0', 5);
                 this.text('不要香菜', 863, 355, 10, '#a44b36', 'center', 89);
             }
@@ -410,11 +410,14 @@ export class Scene {
                 c.ellipse(640, 505, 146, 65, 0, i / 16 * Math.PI * 2 + .035, (i + 1) / 16 * Math.PI * 2 - .035);
                 c.stroke();
             }
-            const a = rotorWorking(g) ? p.rotorAngle : this.clock * .9;
+            const a = rotorWorking(g) ? p.rotorAngle : ((p.batterSectors.indexOf(false) + .5) / 16) * Math.PI * 2;
             c.fillStyle = '#fff5c1';
             c.beginPath();
-            c.arc(640 + Math.cos(a) * 146, 505 + Math.sin(a) * 65, 5, 0, Math.PI * 2);
+            c.arc(640 + Math.cos(a) * 146, 505 + Math.sin(a) * 65, 6, 0, Math.PI * 2);
             c.fill();
+            c.strokeStyle = '#795339';
+            c.lineWidth = 2;
+            c.stroke();
             c.restore();
         }
         this.drawRotor(g);
@@ -454,7 +457,7 @@ export class Scene {
         this.panel(351, 686, 578, 29, '#3c3028ef', 10);
         this.ellipse(370, 700, 8, 8, '#c38345');
         this.text(String(action.step), 370, 704, 10, '#fff4d9');
-        this.text(this.tutorialDone ? action.key : action.detail, 389, 705, 12, '#ffedce', 'left', 522);
+        this.text(this.tutorialDone ? action.key : action.detail, 389, 705, 14, '#ffedce', 'left', 522);
         if (action.progress > 0 && action.progress < 1)
             this.box(389, 711, 510 * action.progress, 2, '#e6bd78', 1);
         this.text(`出餐 ${g.served}  ·  离开 ${g.lost}`, 29, 699, 12, '#ffedcc', 'left', 280);
@@ -478,15 +481,15 @@ export class Scene {
             }
         }
         if (g.tutorial && g.started && !g.paused && !g.ended) {
-            this.panel(20, 110, 305, 230, '#fff5dfef', 16);
-            this.text('实操新手教程', 40, 143, 21, '#6a432b', 'left', 265);
-            this.text(`${action.step} / 12`, 40, 173, 14, '#b15a35', 'left', 265);
-            this.text(action.key, 40, 207, 20, '#b15a35', 'left', 265);
-            this.text(action.detail, 40, 239, 12, '#785c44', 'left', 265);
-            this.text('练习不限时，可丢弃重来', 40, 275, 12, '#785c44', 'left', 265);
-            this.text('跳过教程', 170, 312, 14, '#9f512f');
-            this.hit('skip', 40, 288, 265, 40);
-            const focus = action.focus[0], h = focus === 'egg:crack' ? { x: 585, y: 464, w: 110, h: 65 } : focus === 'egg:open' && p.heldEgg ? { x: p.heldEgg.x - 55, y: p.heldEgg.y - 60, w: 110, h: 65 } : focus === 'scrape' ? { x: 575, y: 460, w: 130, h: 60 } : this.hits.find(v => v.id === focus);
+            this.panel(20, 110, 305, 171, '#fff5dfef', 16);
+            this.text('实操新手教程', 40, 143, 18, '#6a432b', 'left', 205);
+            this.text(`${action.step} / ${tutorialStepCount}`, 304, 143, 14, '#a24a31', 'right', 58);
+            this.text(action.key, 40, 185, 21, '#a24a31', 'left', 265);
+            this.text('练习不限时，可丢弃重来', 40, 219, 14, '#785c44', 'left', 265);
+            this.box(40, 232, 265, 36, '#f1dfbe', 7);
+            this.text('跳过教程', 172, 255, 15, '#803b25');
+            this.hit('skip', 40, 230, 265, 40);
+            const focus = action.focus[0], h = focus === 'egg:crack' ? { x: 585, y: 464, w: 110, h: 65 } : focus === 'egg:open' && p.heldEgg ? { x: p.heldEgg.x - 55, y: p.heldEgg.y - 60, w: 110, h: 65 } : focus === 'scrape' ? (p.stage === 'batter' ? undefined : { x: 575, y: 460, w: 130, h: 60 }) : this.hits.find(v => v.id === focus);
             if (h) {
                 const x = h.x + h.w / 2, y = h.y - 12 - Math.sin(this.clock * 4) * 4;
                 this.path([[x - 10, y - 15], [x + 10, y - 15], [x, y]], '#fff1b5', '#a8662f');
