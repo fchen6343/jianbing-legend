@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.13.3
+
+- Rework egg contact, shell opening and liquid landing. Scatter herbs across the whole pancake with distinct, lasting pieces.
+- Make solid fillings land before they settle, reveal the new side midway through the flip, and retime physical sound cues.
+
 ## 0.13.2
 
 - Use compact WebP versions of the five in-game atlases for the browser and offline builds, preserving atlas layout and transparency.

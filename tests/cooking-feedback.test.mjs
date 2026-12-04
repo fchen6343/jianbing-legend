@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {Scene,herbScatter} from '../dist/js/render/scene.js';
+import {Game} from '../dist/js/systems/game.js';
+import {spreadBatter,crackEgg,spreadEgg} from './helpers.mjs';
+
+test('each portion covers center, middle and rim in all quadrants with stable positions',()=>{
+ for(const herb of ['cilantro','scallion','sesame']){
+  const pieces=herbScatter(herb,0);
+  assert.equal(pieces.length,25);
+  assert.deepEqual(pieces,herbScatter(herb,0));
+  assert.notDeepEqual(pieces,herbScatter(herb,1));
+  const radii=pieces.map(({x,y})=>Math.hypot((x-640)/190,(y-502)/79));
+  assert.ok(radii.some(r=>r<.15));
+  assert.ok(radii.some(r=>r>.85));
+  assert.ok(radii.every(r=>r<1));
+  for(const sx of [-1,1])for(const sy of [-1,1]){
+   assert.ok(pieces.filter(({x,y})=>Math.sign(x-640)===sx&&Math.sign(y-502)===sy).length>=4);
+  }
+ }
+});
+
+test('herbs settle per portion and follow the visible side through flipping',()=>{
+ const originalImage=globalThis.Image;
+ const points=[];
+ const context={save(){},restore(){},translate(x,y){points.push([x,y]);},rotate(){}};
+ let scene;
+ try{globalThis.Image=class {};scene=new Scene({getContext:()=>context});}
+ finally{if(originalImage)globalThis.Image=originalImage;else delete globalThis.Image;}
+ scene.ellipse=()=>{};
+ const g=new Game(),p=g.cooking;
+ g.addFood('batter');spreadBatter(p);crackEgg(p,g.inventory);spreadEgg(p);
+ g.addFood('cilantro');scene.notify('','food:cilantro',g);
+ scene.drawHerbs(p,true);
+ assert.ok(points.length<25);
+ points.length=0;
+ scene.clock=.6;scene.drawHerbs(p,true);
+ assert.deepEqual(points,herbScatter('cilantro',0).map(({x,y})=>[x,y]));
+ points.length=0;
+ assert.ok(p.flip());
+ scene.drawHerbs(p,false);
+ assert.equal(points.length,0);
+ g.addFood('cilantro');scene.notify('','food:cilantro',g);
+ scene.clock=1.2;scene.drawHerbs(p,false);
+ assert.deepEqual(points,herbScatter('cilantro',1).map(({x,y})=>[x,y]));
+ assert.equal(p.ingredients.cilantro,2);
+});

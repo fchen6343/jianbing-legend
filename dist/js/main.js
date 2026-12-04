@@ -45,7 +45,7 @@ catch {
     document.querySelector('#save-status').textContent = t('浏览器无法保存，进度仅在本次打开期间保留');
 } }
 function stopGesture() { dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
-function begin(tutorial = false) { stopGesture(); game = new Game(Math.random, profile, tutorial, !tutorial && profile.tutorial && profile.days === 0); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.eggAge = 2; scene.crispAge = 2; scene.flipAge = 1; scene.toastAge = 0; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
+function begin(tutorial = false) { stopGesture(); game = new Game(Math.random, profile, tutorial, !tutorial && profile.tutorial && profile.days === 0); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.flipAge = 1; scene.toastAge = 0; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
 const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
 function renderShop() {
     const active = game.started && !game.ended;
@@ -225,8 +225,10 @@ canvas.addEventListener('pointerdown', e => {
         if (!tutorialAllows(game, focus))
             return;
         if (game.cooking.beginEgg(p.x, p.y)) {
-            if (focus === 'egg:crack')
+            if (focus === 'egg:crack') {
+                scene.crackEgg(game.cooking);
                 sound.play('egg');
+            }
             game.message = '按住蛋壳，向左或右拉开';
             scene.notify(game.message);
             eggDragging = true;
@@ -343,11 +345,12 @@ canvas.addEventListener('pointermove', e => { const p = position(e); if (activeP
     game.message = game.cooking.stage === 'folded' ? '三折完成，装进纸袋吧' : '这一边折好了，接着拖下一边';
     scene.notify(game.message);
     sound.play('fold');
-} if (eggDragging && canCook && game.cooking.pullEgg(p.x, p.y, game.inventory)) {
+} const eggPull = p.x - (game.cooking.eggGrabX ?? p.x); if (eggDragging && canCook && game.cooking.pullEgg(p.x, p.y, game.inventory)) {
     eggDragging = false;
+    scene.dropEgg(game.cooking, eggPull);
     game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
     scene.notify(game.message);
-    sound.play('pour');
+    sound.play('eggDrop');
 } if (dragging && canCook && insideGriddle(p.x, p.y))
     game.cooking.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y))); if (dragging)
     scene.toolAngle += ((Math.max(-.5, Math.min(.5, (p.x - last.x) * .04))) - scene.toolAngle) * .25; last = p; canvas.style.cursor = scene.hits.some(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h) ? 'pointer' : insideGriddle(p.x, p.y) ? 'crosshair' : 'default'; });

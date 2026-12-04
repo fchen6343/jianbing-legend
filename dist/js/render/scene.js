@@ -3,6 +3,23 @@ import { rotorWorking } from '../systems/equipment.js';
 import { t, getLanguage, foodLabel } from '../i18n.js';
 import { foods, eggAreas } from '../systems/game.js';
 import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount } from '../ui.js';
+const herbStyles = {
+    scallion: { color: '#4e7c30', light: '#a1bd57', width: 5, height: 2.5 },
+    cilantro: { color: '#286841', light: '#6c9b49', width: 6, height: 3.2 },
+    sesame: { color: '#b07838', light: '#fff0b5', width: 3, height: 1.4 },
+};
+const herbs = Object.keys(herbStyles);
+function isHerb(id) { return Object.prototype.hasOwnProperty.call(herbStyles, id); }
+export function herbScatter(id, portion) {
+    const rotation = herbs.indexOf(id) * .96 + portion * 2.4;
+    const bands = [{ count: 1, radius: .06 }, { count: 4, radius: .25 }, { count: 8, radius: .59 }, { count: 12, radius: .91 }];
+    return bands.flatMap(({ count, radius }, band) => Array.from({ length: count }, (_, i) => {
+        const angle = rotation + (i + .42 * Math.sin(i * 3 + portion) + band * .5) * 2 * Math.PI / count;
+        const r = radius + .045 * Math.sin(i * 6 + portion + band);
+        return { x: 640 + Math.cos(angle) * 190 * r, y: 502 + Math.sin(angle) * 79 * r, angle, size: .72 + .4 * (1 + Math.sin(i * 5 + portion)) / 2, delay: (i % 6) * .022 };
+    }));
+}
+const herbPortions = Object.fromEntries(herbs.map(id => [id, Array.from({ length: 5 }, (_, i) => herbScatter(id, i))]));
 export class Scene {
     constructor(canvas) {
         this.canvas = canvas;
@@ -22,15 +39,15 @@ export class Scene {
         this.refillPrevious = 0;
         this.refillFlash = 0;
         this.flipAge = 1;
-        this.eggAge = 2;
-        this.crispAge = 2;
-        this.eggCount = 0;
-        this.crispCount = 0;
         this.toast = '';
         this.toastAge = 0;
         this.touchFocus = '';
         this.touchAge = 0;
         this.effects = [];
+        this.crackedEgg = null;
+        this.crackTime = -1;
+        this.eggPullDirection = new WeakMap();
+        this.ingredientArrivals = new WeakMap();
         this.arrivals = new Map();
         this.departures = [];
         this.previousCustomers = [];
@@ -86,28 +103,44 @@ export class Scene {
         this.box(x - w * .27, y + h * .4, w * .54, h * .6, ['#68846a', '#ca8864', '#42756f', '#ca693c'][look]);
     } }
     focusRing(r, color = '#ffe29a') { const c = this.ctx; c.save(); c.shadowColor = color; c.shadowBlur = 10; c.strokeStyle = color; c.lineWidth = 2.2; c.beginPath(); c.roundRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 12); c.stroke(); c.restore(); }
-    notify(message, id = '', g) { this.toast = message; this.toastAge = 3; this.touchFocus = id; this.touchAge = 1.5; if (id === 'flip')
-        this.flipAge = 0; if (id === 'food:egg') {
-        this.eggAge = 0;
-        this.eggCount = g?.cooking.ingredients.egg || 1;
-    } if (id === 'food:crisp') {
-        this.crispAge = 0;
-        this.crispCount = g?.cooking.ingredients.crisp || 1;
-    } if (id.startsWith('food:')) {
-        const index = foods.findIndex(f => f[0] === id.slice(5)), r = stationRect(index);
-        this.effects.push({ kind: 'food', age: 0, life: id === 'food:egg' ? .72 : id === 'food:crisp' ? .6 : .44, x: r.x + 44, y: r.y + 32, tx: id === 'food:egg' ? 585 + (((g?.cooking.ingredients.egg || 1) - 1) % 3) * 55 : 630 + Math.sin(this.clock) * 62, ty: id === 'food:egg' ? 487 : 497, index: index === 13 ? 20 : index });
-    } if (id === 'serve' && g) {
-        for (let n = 0; n < 5; n++)
-            this.effects.push({ kind: 'coin', age: -n * .07, life: .9, x: 640 + n * 13, y: 295, tx: 654, ty: 49, index: 19 });
-        this.effects.push({ kind: 'text', age: 0, life: 1.3, x: 640, y: 440, tx: 640, ty: 412, index: 0, label: message, color: '#fce4a6' });
-    } }
+    crackEgg(p) { this.crackedEgg = p.heldEgg; this.crackTime = this.clock; }
+    dropEgg(p, direction) {
+        const layer = p.eggLayers[p.eggLayers.length - 1];
+        if (layer)
+            this.eggPullDirection.set(layer, Math.sign(direction) || 1);
+    }
+    notify(message, id = '', g) {
+        this.toast = message;
+        this.toastAge = 3;
+        this.touchFocus = id;
+        this.touchAge = 1.5;
+        if (id === 'flip')
+            this.flipAge = 0;
+        if (id.startsWith('food:')) {
+            const food = id.slice(5);
+            if (g && !['batter', 'sweet', 'chili'].includes(food)) {
+                const portions = this.ingredientArrivals.get(g.cooking) ?? new Map();
+                const times = portions.get(food) ?? [];
+                times[(g.cooking.ingredients[food] || 1) - 1] = this.clock;
+                portions.set(food, times);
+                this.ingredientArrivals.set(g.cooking, portions);
+            }
+            else {
+                const index = foods.findIndex(f => f[0] === food), r = stationRect(index);
+                this.effects.push({ kind: 'food', age: 0, life: .37, x: r.x + 44, y: r.y + 32, tx: 630 + Math.sin(this.clock) * 62, ty: 497, index: index === 13 ? 20 : index });
+            }
+        }
+        if (id === 'serve' && g) {
+            for (let n = 0; n < 5; n++)
+                this.effects.push({ kind: 'coin', age: -n * .07, life: .9, x: 640 + n * 13, y: 295, tx: 654, ty: 49, index: 19 });
+            this.effects.push({ kind: 'text', age: 0, life: 1.3, x: 640, y: 440, tx: 640, ty: 412, index: 0, label: message, color: '#fce4a6' });
+        }
+    }
     draw(g, dt) {
         const c = this.ctx;
         this.clock += dt;
         this.hits = [];
         this.flipAge += dt;
-        this.eggAge += dt;
-        this.crispAge += dt;
         this.toastAge = Math.max(0, this.toastAge - dt);
         this.touchAge = Math.max(0, this.touchAge - dt);
         c.clearRect(0, 0, 1280, 720);
@@ -270,16 +303,19 @@ export class Scene {
         const p = g.cooking;
         if (p.stage !== 'empty') {
             c.save();
-            let flip = this.flipAge < .46 ? Math.sin(this.flipAge / .46 * Math.PI) : 0;
-            c.translate(640, 505 - flip * 44);
-            c.scale(1, Math.max(.08, Math.abs(Math.cos(Math.min(1, this.flipAge / .46) * Math.PI))));
+            const turn = p.stage === 'flipped' ? Math.min(1, this.flipAge / .38) : 1;
+            const lift = 4 * turn * (1 - turn);
+            const settle = p.stage === 'flipped' && turn === 1 ? 1 - Math.min(1, (this.flipAge - .38) / .10) : 0;
+            c.translate(640 + 12 * lift, 505 - lift * 51);
+            c.rotate(-.075 * lift);
+            c.scale(1 + .025 * settle, Math.max(.08, Math.abs(Math.cos(turn * Math.PI))) - .08 * settle);
             c.translate(-640, -505);
             if (p.stage === 'bagged')
                 this.drawFilledBag(p);
             else if (p.stage === 'folding' || p.stage === 'folded')
                 this.drawWrapped(p);
             else
-                this.drawPancake(p);
+                this.drawPancake(p, p.stage === 'egg' || turn < .5);
             c.restore();
             if (p.stage !== 'bagged')
                 for (let n = 0; n < 4; n++) {
@@ -297,8 +333,8 @@ export class Scene {
         }
         if (p.stage === 'egg')
             this.drawEggOpening(p);
-        if (this.flipAge < .46) {
-            const u = this.flipAge / .46;
+        if (this.flipAge < .42) {
+            const u = this.flipAge / .42;
             c.save();
             c.translate(700 - u * 65, 555 - Math.sin(u * Math.PI) * 65);
             c.rotate(-.5 - u * .7);
@@ -629,7 +665,7 @@ export class Scene {
             this.text('安装完成，下一局就能用！', 644, 179, 19, '#fff0b9', 'center', 380);
         }
     }
-    drawPancake(p) {
+    drawPancake(p, showEggSide = p.stage === 'egg') {
         const c = this.ctx;
         const rx = p.stage === 'batter' ? 58 + 147 * p.spread : 205;
         if (p.stage === 'batter') {
@@ -653,7 +689,7 @@ export class Scene {
             if (x * x / (rx * rx) + y * y / (rx * rx * .2) < .9)
                 this.ellipse(640 + x, 502 + y, 1 + n % 3, 1, '#b4773e44');
         }
-        if (p.stage === 'egg')
+        if (showEggSide)
             this.drawEggs(p);
         // Bounded sauce strokes avoid an unbounded draw loop during long gestures.
         c.save();
@@ -671,11 +707,32 @@ export class Scene {
             c.lineTo(v.x, v.y); });
         c.stroke();
         c.restore();
-        foods.filter(([id]) => !['batter', 'egg', 'sweet', 'chili'].includes(id) && (p.ingredients[id] || 0) - (p.stage !== 'egg' ? (p.underside[id] || 0) : 0) > 0).forEach(([id], j) => { const index = id === 'youtiao' ? 20 : foods.findIndex(f => f[0] === id); for (let n = 0; n < Math.min(5, (p.ingredients[id] || 0) - (p.stage !== 'egg' ? (p.underside[id] || 0) : 0)); n++) {
-            const pack = ['folding', 'folded', 'bagged'].includes(p.stage) ? Math.min(1, p.foldStep + p.foldProgress) : 0, ox = 530 + (n % 3) * 76 + Math.sin(j * 3) * 14, oy = 462 + Math.floor(n / 3) * 40 + Math.cos(j * 4) * 12, fx = ox + (600 + n % 2 * 35 + Math.sin(j * 3) * 8 - ox) * pack, fy = oy + (435 + Math.floor(n / 2) * 12 + Math.cos(j * 4) * 5 - oy) * pack;
-            if (id === 'crisp') {
-                if (n === this.crispCount - 1 && this.crispAge < .48)
+        this.drawHerbs(p, showEggSide);
+        const arrivals = this.ingredientArrivals.get(p);
+        foods.filter(([id]) => !isHerb(id) && !['batter', 'egg', 'sweet', 'chili'].includes(id)).forEach(([id], j) => {
+            const under = p.underside[id] || 0;
+            const count = showEggSide ? under : (p.ingredients[id] || 0) - under;
+            const pack = ['folding', 'folded', 'bagged'].includes(p.stage) ? Math.min(1, p.foldStep + p.foldProgress) : 0;
+            for (let n = 0; n < count; n++) {
+                const x = 530 + (n % 3) * 76 + Math.sin(j * 3) * 14, y = 462 + Math.floor(n / 3) * 40 + Math.cos(j * 4) * 12;
+                const fx = x + (600 + n % 2 * 35 + Math.sin(j * 3) * 8 - x) * pack, fy = y + (435 + Math.floor(n / 2) * 12 + Math.cos(j * 4) * 5 - y) * pack;
+                const arrival = arrivals?.get(id)?.[n + (showEggSide ? 0 : under)] ?? -1;
+                const age = this.clock - arrival, duration = id === 'crisp' ? .34 : .27;
+                if (age < duration) {
+                    const u = age / duration, fromRight = foods.findIndex(f => f[0] === id) >= 7;
+                    const rise = 42 * Math.sin(Math.PI * u) + 23 * (1 - u);
+                    this.ellipse(fx + 36, fy + 35, 19, 4, '#54392429');
+                    c.save();
+                    c.translate(fx + (fromRight ? 44 : -44) * (1 - u), fy - rise);
+                    c.rotate((fromRight ? .22 : -.22) * (1 - u));
+                    this.foodArt(id, 0, 0, 72, 44);
+                    c.restore();
                     continue;
+                }
+                if (id !== 'crisp') {
+                    this.foodArt(id, fx, fy, 72, 44);
+                    continue;
+                }
                 for (let k = 0; k < 3; k++) {
                     c.save();
                     c.translate(fx + k * 28, fy + k % 2 * 13);
@@ -689,13 +746,43 @@ export class Scene {
                     this.foodArt('crisp', -2, -1, 36, 32);
                     c.restore();
                 }
-                if (this.crispAge < .9)
-                    for (let k = 0; k < 9; k++)
-                        this.ellipse(fx + 30 + Math.sin(k * 3) * this.crispAge * 60, fy + 20 + Math.cos(k) * this.crispAge * 20, 2, 1, '#ecc375');
+                if (age < .60) {
+                    const u = (age - .34) / .26;
+                    c.save();
+                    c.globalAlpha = 1 - u;
+                    for (let k = 0; k < 8; k++)
+                        this.ellipse(fx + 30 + Math.sin(k * 3) * u * 56, fy + 20 + Math.cos(k) * u * 23 - 20 * Math.sin(u * Math.PI), 2, 1, '#ecc375');
+                    c.restore();
+                }
             }
-            else
-                this.foodArt(id, fx, fy, 72, 44);
-        } ; });
+        });
+    }
+    drawHerbs(p, showEggSide) {
+        const c = this.ctx, times = this.ingredientArrivals.get(p);
+        for (const id of herbs) {
+            const total = p.ingredients[id] || 0, under = p.underside[id] || 0;
+            const from = showEggSide ? 0 : under, to = showEggSide ? under : total;
+            const style = herbStyles[id];
+            for (let n = from; n < to; n++) {
+                const age = this.clock - (times?.get(id)?.[n] ?? -1), pieces = herbPortions[id][n];
+                for (const piece of pieces) {
+                    if (age < piece.delay)
+                        continue;
+                    const drop = Math.min(1, (age - piece.delay) / .26);
+                    const height = (1 - drop * drop) * 48;
+                    const x = piece.x + (1 - drop) * (640 - piece.x) * .43;
+                    const w = style.width * piece.size, h = style.height * piece.size;
+                    if (height > 0)
+                        this.ellipse(piece.x, piece.y, w * .65, h * .6, '#49372128');
+                    c.save();
+                    c.translate(x, piece.y - height);
+                    c.rotate(piece.angle + (1 - drop) * 2);
+                    this.ellipse(0, 0, w, h, style.color);
+                    this.ellipse(id === 'cilantro' ? w * .45 : 0, -h * .24, w * .64, h * .52, style.light);
+                    c.restore();
+                }
+            }
+        }
     }
     drawWrapped(p) {
         const c = this.ctx;
@@ -855,28 +942,33 @@ export class Scene {
                     this.ellipse(area.x, area.y, 3, 1.5, '#fff3bd99');
         }
     }
-    eggShell(x, y, open) {
+    eggShell(x, y, open, direction = 0, contact = 0) {
         const c = this.ctx;
         c.save();
         c.translate(x, y);
-        for (const sign of [-1, 1]) {
+        c.scale(1 + contact * .08, 1 - contact * .15);
+        for (const side of [-1, 1]) {
+            const travel = side === direction ? 35 : direction ? 22 : 29;
             c.save();
-            c.translate(sign * open * 34, -open * 6);
-            c.rotate(sign * open * .4);
+            c.translate(side * open * travel, -open * 6);
+            c.rotate(side * open * .46);
             c.beginPath();
             c.moveTo(0, -22);
-            c.bezierCurveTo(sign * 23, -21, sign * 25, 15, sign * 10, 21);
-            c.quadraticCurveTo(sign * 4, 24, 0, 21);
-            c.lineTo(sign * 4, 12);
-            c.lineTo(-sign * 2, 6);
-            c.lineTo(sign * 4, -1);
-            c.lineTo(-sign * 2, -9);
-            c.lineTo(sign * 3, -15);
+            c.bezierCurveTo(side * 24, -20, side * 26, 14, side * 10, 21);
+            c.quadraticCurveTo(side * 4, 24, 0, 21);
+            c.lineTo(side * 4, 12);
+            c.lineTo(-side * 2, 6);
+            c.lineTo(side * 4, -1);
+            c.lineTo(-side * 2, -9);
+            c.lineTo(side * 3, -15);
             c.closePath();
-            c.fillStyle = sign < 0 ? '#fff0cc' : '#e7c497';
+            const shell = c.createLinearGradient(0, -22, side * 18, 22);
+            shell.addColorStop(0, '#fff6dc');
+            shell.addColorStop(1, side < 0 ? '#e4b17c' : '#ce9968');
+            c.fillStyle = shell;
             c.fill();
-            c.strokeStyle = '#9d7047';
-            c.lineWidth = 1.8;
+            c.strokeStyle = '#97623e';
+            c.lineWidth = 1.6;
             c.stroke();
             c.restore();
         }
@@ -884,18 +976,38 @@ export class Scene {
     }
     drawEggOpening(p) {
         const c = this.ctx, held = p.heldEgg;
-        for (const egg of p.eggLayers)
-            if (egg.age < .55) {
-                const u = egg.age / .55;
+        for (const egg of p.eggLayers) {
+            const age = egg.age;
+            if (age >= .47)
+                continue;
+            const direction = this.eggPullDirection.get(egg) ?? 1;
+            const recoil = Math.min(1, age / .22);
+            c.save();
+            c.globalAlpha = 1 - Math.max(0, (age - .16) / .31);
+            this.eggShell(egg.x + direction * 9 * recoil, egg.y - 32 - 21 * recoil, 1 + .33 * recoil, direction);
+            c.restore();
+            if (age < .16) {
+                const fall = age / .16, dropY = egg.y - 27 * (1 - fall * fall);
+                c.strokeStyle = '#fff1c8cf';
+                c.lineWidth = 4;
+                c.lineCap = 'round';
+                c.beginPath();
+                c.moveTo(egg.x, dropY - 10);
+                c.lineTo(egg.x + 2, dropY);
+                c.stroke();
+                this.ellipse(egg.x + 2, dropY, 7 + fall * 3, 10 - fall * 3, '#ffc641');
+            }
+            else if (age < .29) {
+                const splash = (age - .16) / .13;
                 c.save();
-                c.globalAlpha = 1 - u;
-                this.eggShell(egg.x, egg.y - 32 - u * 30, .8 + u);
-                if (egg.age < .28) {
-                    const fall = egg.age / .28;
-                    this.ellipse(egg.x, egg.y - 23 + fall * 23, 4 * (1 - fall) + 2, 12 * (1 - fall) + 2, '#ffd260');
+                c.globalAlpha = 1 - splash;
+                for (let i = 0; i < 6; i++) {
+                    const angle = i * Math.PI / 3;
+                    this.ellipse(egg.x + Math.cos(angle) * (11 + splash * 25), egg.y + Math.sin(angle) * (5 + splash * 9) - 5 * Math.sin(Math.PI * splash), 2.1, 1.3, '#fff3c4');
                 }
                 c.restore();
             }
+        }
         if (!held)
             return;
         if (held.phase === 'held') {
@@ -907,22 +1019,40 @@ export class Scene {
             c.ellipse(640, 502, 164, 68, 0, 0, Math.PI * 2);
             c.stroke();
             c.restore();
-            const x = this.pointer.x >= 340 && this.pointer.x <= 940 ? this.pointer.x : 640, y = this.pointer.y >= 420 && this.pointer.y < 600 ? this.pointer.y - 30 : 465;
+            const x = this.pointer.x >= 340 && this.pointer.x <= 940 ? this.pointer.x : 640;
+            const y = this.pointer.y >= 420 && this.pointer.y < 600 ? this.pointer.y - 30 : 465;
             this.ellipse(x, y + 28, 16, 4, '#3d2a2940');
             c.save();
             c.translate(x, y);
             c.rotate(-.18);
-            this.ellipse(0, 0, 17, 23, '#fff0ce');
+            const shell = c.createRadialGradient(-6, -8, 1, 0, 0, 25);
+            shell.addColorStop(0, '#fff8dc');
+            shell.addColorStop(1, '#d9a56e');
+            this.ellipse(0, 0, 17, 23, shell);
             c.strokeStyle = '#a6774d';
             c.lineWidth = 1.5;
             c.stroke();
-            this.ellipse(-5, -7, 4, 9, '#fff9e5');
+            this.ellipse(-5, -7, 4, 8, '#fff9e5');
             c.restore();
             this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
             this.text('点饼面中央敲一下 · 再点蛋盘可放回', 640, 590, 11, '#fff1c9', 'center', 318);
+            return;
         }
-        else {
-            this.eggShell(held.x, held.y - 29, held.open);
+        const age = held === this.crackedEgg ? this.clock - this.crackTime : 1;
+        const recoil = age < .16 ? Math.sin(Math.PI * Math.min(1, age / .16)) * 7 : 0;
+        const direction = p.eggGrabX === null ? 0 : Math.sign(this.pointer.x - p.eggGrabX);
+        this.eggShell(held.x, held.y - 29 - recoil, held.open, direction, Math.max(0, 1 - age / .075));
+        if (held.open > .14)
+            this.ellipse(held.x, held.y - 10, 5 * held.open, 4 * held.open, '#ffc957');
+        if (age < .12) {
+            c.save();
+            c.globalAlpha = 1 - age / .12;
+            for (const side of [-1, 1])
+                for (let i = 0; i < 3; i++)
+                    this.ellipse(held.x + side * (16 + age * 120 + i * 4), held.y - 18 - i * 5, 2, 1.4, '#fff4d8');
+            c.restore();
+        }
+        if (held.open < .08)
             for (const sign of [-1, 1]) {
                 const x = held.x + sign * (54 + Math.sin(this.clock * 4) * 4);
                 c.strokeStyle = '#ffe9aa';
@@ -935,9 +1065,8 @@ export class Scene {
                 c.lineTo(x - sign * 8, held.y - 19);
                 c.stroke();
             }
-            this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
-            this.text('按住蛋壳，向左或右拉开', 640, 590, 12, '#fff1c9', 'center', 318);
-        }
+        this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
+        this.text('按住蛋壳，向左或右拉开', 640, 590, 12, '#fff1c9', 'center', 318);
     }
     drawRestock(g, dt, bossX) {
         const remaining = g.inventory.refill, c = this.ctx;

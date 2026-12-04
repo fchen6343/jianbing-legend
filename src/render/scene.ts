@@ -1,14 +1,38 @@
 import {charm,patienceMultiplier} from '../systems/progress.js';
 import {rotorWorking} from '../systems/equipment.js';
 import {t,getLanguage,foodLabel} from '../i18n.js';
-import {Game,foods,Food,Cooking,eggAreas} from '../systems/game.js';
+import {Game,foods,Food,Cooking,EggLayer,eggAreas} from '../systems/game.js';
 import {stationRect,toolRect,toolIds,nextAction,ingredientStatus,toolEnabled,griddle,customerX,restockPhase,clawGeometry,foldTarget,tutorialStepCount} from '../ui.js';
 export interface Hit {id:string;x:number;y:number;w:number;h:number;}
 interface Effect {kind:'food'|'coin'|'text';age:number;life:number;x:number;y:number;tx:number;ty:number;index:number;label?:string;color?:string;}
+const herbStyles={
+ scallion:{color:'#4e7c30',light:'#a1bd57',width:5,height:2.5},
+ cilantro:{color:'#286841',light:'#6c9b49',width:6,height:3.2},
+ sesame:{color:'#b07838',light:'#fff0b5',width:3,height:1.4},
+} as const;
+type Herb=keyof typeof herbStyles;
+const herbs=Object.keys(herbStyles) as Herb[];
+function isHerb(id:string):id is Herb{return Object.prototype.hasOwnProperty.call(herbStyles,id);}
+
+export function herbScatter(id:Herb,portion:number){
+ const rotation=herbs.indexOf(id)*.96+portion*2.4;
+ const bands=[{count:1,radius:.06},{count:4,radius:.25},{count:8,radius:.59},{count:12,radius:.91}];
+ return bands.flatMap(({count,radius},band)=>Array.from({length:count},(_,i)=>{
+  const angle=rotation+(i+.42*Math.sin(i*3+portion)+band*.5)*2*Math.PI/count;
+  const r=radius+.045*Math.sin(i*6+portion+band);
+  return {x:640+Math.cos(angle)*190*r,y:502+Math.sin(angle)*79*r,angle,size:.72+.4*(1+Math.sin(i*5+portion))/2,delay:(i%6)*.022};
+ }));
+}
+const herbPortions=Object.fromEntries(herbs.map(id=>[id,Array.from({length:5},(_,i)=>herbScatter(id,i))])) as Record<Herb,ReturnType<typeof herbScatter>[]>;
+
 export class Scene {
  ctx:CanvasRenderingContext2D; background=new Image();neighbors=new Image();kitchen=new Image();foodAtlas=new Image();hands=new Image();
  hits:Hit[]=[];upgradeAge=0;clock=0;pointer={x:-100,y:-100};dragging=false;toolAngle=0;muted=false;tutorialDone=false;
- refillPrevious=0;refillFlash=0;flipAge=1;eggAge=2;crispAge=2;eggCount=0;crispCount=0;toast='';toastAge=0;touchFocus='';touchAge=0;effects:Effect[]=[];
+ refillPrevious=0;refillFlash=0;flipAge=1;toast='';toastAge=0;touchFocus='';touchAge=0;effects:Effect[]=[];
+ private crackedEgg:Cooking['heldEgg']=null;
+ private crackTime=-1;
+ private eggPullDirection=new WeakMap<EggLayer,number>();
+ private ingredientArrivals=new WeakMap<Cooking,Map<Food,number[]>>();
  arrivals=new Map<number,number>();departures:{look:number;x:number;age:number}[]=[];previousCustomers:{id:number;look:number;x:number}[]=[];
  constructor(public canvas:HTMLCanvasElement){this.ctx=canvas.getContext('2d')!;this.background.src='./assets/street-toon.webp';this.neighbors.src='./assets/neighbors-toon.webp';this.foodAtlas.src='./assets/food-toon.webp';this.hands.src='./assets/hands-toon.webp';this.kitchen.src='./assets/kitchen-v2.webp';}
  box(x:number,y:number,w:number,h:number,color:string,r=12){const c=this.ctx;c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
@@ -24,8 +48,33 @@ export class Scene {
  handArt(index:number,x:number,y:number,w:number,h:number){const im=this.hands;if(!im.complete||!im.naturalWidth)return;const ranges=[[0,.36],[.36,.32],[.715,.285]],r=ranges[index];this.ctx.drawImage(im,r[0]*im.naturalWidth,0,r[1]*im.naturalWidth,im.naturalHeight,x,y,w,h);}
  person(look:number,x:number,y:number,w=182,h=208){const im=this.neighbors,c=this.ctx;if(im.complete&&im.naturalWidth){const cw=im.naturalWidth/2,ch=im.naturalHeight/2;c.drawImage(im,look%2*cw,Math.floor(look/2)*ch,cw,ch,x-w/2,y,w,h);}else{this.ellipse(x,y+h*.25,w*.18,h*.2,'#e7b580');this.box(x-w*.27,y+h*.4,w*.54,h*.6,['#68846a','#ca8864','#42756f','#ca693c'][look]);}}
  focusRing(r:{x:number;y:number;w:number;h:number},color='#ffe29a'){const c=this.ctx;c.save();c.shadowColor=color;c.shadowBlur=10;c.strokeStyle=color;c.lineWidth=2.2;c.beginPath();c.roundRect(r.x-3,r.y-3,r.w+6,r.h+6,12);c.stroke();c.restore();}
- notify(message:string,id='',g?:Game){this.toast=message;this.toastAge=3;this.touchFocus=id;this.touchAge=1.5;if(id==='flip')this.flipAge=0;if(id==='food:egg'){this.eggAge=0;this.eggCount=g?.cooking.ingredients.egg||1;}if(id==='food:crisp'){this.crispAge=0;this.crispCount=g?.cooking.ingredients.crisp||1;}if(id.startsWith('food:')){const index=foods.findIndex(f=>f[0]===id.slice(5)),r=stationRect(index);this.effects.push({kind:'food',age:0,life:id==='food:egg'?.72:id==='food:crisp'?.6:.44,x:r.x+44,y:r.y+32,tx:id==='food:egg'?585+(((g?.cooking.ingredients.egg||1)-1)%3)*55:630+Math.sin(this.clock)*62,ty:id==='food:egg'?487:497,index:index===13?20:index});}if(id==='serve'&&g){for(let n=0;n<5;n++)this.effects.push({kind:'coin',age:-n*.07,life:.9,x:640+n*13,y:295,tx:654,ty:49,index:19});this.effects.push({kind:'text',age:0,life:1.3,x:640,y:440,tx:640,ty:412,index:0,label:message,color:'#fce4a6'});}}
- draw(g:Game,dt:number){const c=this.ctx;this.clock+=dt;this.hits=[];this.flipAge+=dt;this.eggAge+=dt;this.crispAge+=dt;this.toastAge=Math.max(0,this.toastAge-dt);this.touchAge=Math.max(0,this.touchAge-dt);
+ crackEgg(p:Cooking){this.crackedEgg=p.heldEgg;this.crackTime=this.clock;}
+ dropEgg(p:Cooking,direction:number){
+  const layer=p.eggLayers[p.eggLayers.length-1];
+  if(layer)this.eggPullDirection.set(layer,Math.sign(direction)||1);
+ }
+ notify(message:string,id='',g?:Game){
+  this.toast=message;this.toastAge=3;this.touchFocus=id;this.touchAge=1.5;
+  if(id==='flip')this.flipAge=0;
+  if(id.startsWith('food:')){
+   const food=id.slice(5) as Food;
+   if(g&&!['batter','sweet','chili'].includes(food)){
+    const portions=this.ingredientArrivals.get(g.cooking)??new Map<Food,number[]>();
+    const times=portions.get(food)??[];
+    times[(g.cooking.ingredients[food]||1)-1]=this.clock;
+    portions.set(food,times);
+    this.ingredientArrivals.set(g.cooking,portions);
+   }else{
+    const index=foods.findIndex(f=>f[0]===food),r=stationRect(index);
+    this.effects.push({kind:'food',age:0,life:.37,x:r.x+44,y:r.y+32,tx:630+Math.sin(this.clock)*62,ty:497,index:index===13?20:index});
+   }
+  }
+  if(id==='serve'&&g){
+   for(let n=0;n<5;n++)this.effects.push({kind:'coin',age:-n*.07,life:.9,x:640+n*13,y:295,tx:654,ty:49,index:19});
+   this.effects.push({kind:'text',age:0,life:1.3,x:640,y:440,tx:640,ty:412,index:0,label:message,color:'#fce4a6'});
+  }
+ }
+ draw(g:Game,dt:number){const c=this.ctx;this.clock+=dt;this.hits=[];this.flipAge+=dt;this.toastAge=Math.max(0,this.toastAge-dt);this.touchAge=Math.max(0,this.touchAge-dt);
  c.clearRect(0,0,1280,720);if(this.background.complete&&this.background.naturalWidth){const im=this.background;c.drawImage(im,0,0,im.naturalWidth,im.naturalHeight*.595,0,0,1280,335);c.drawImage(im,0,im.naturalHeight*.595,im.naturalWidth,im.naturalHeight*.405,0,335,1280,385);}else this.box(0,0,1280,720,'#8e724a',0);
  const shade=c.createLinearGradient(0,0,0,400);shade.addColorStop(0,'#35251b55');shade.addColorStop(1,'#6c432000');c.fillStyle=shade;c.fillRect(0,0,1280,400);
  this.panel(20,17,310,65,'#452d24ed',15);this.text('煎饼摊传奇',42,49,25,'#ffe4b2','left',268);this.text((getLanguage()==='zh'?`第 ${g.profile.days} 天 · `:`DAY ${g.profile.days} · `)+(g.profile.mode==='tianjin'?t('纯血天津人模式'):t(g.profile.shop?'街角小店':'街角煎饼摊')),43,69,11,'#c7b197','left',260);
@@ -56,15 +105,22 @@ export class Scene {
 
  if(need&&g.started)this.ellipse(r.x+10,r.y+11,3,3,'#ffe7a0');}
  // Actual pancake layers stay on the griddle; use generated food sprites for toppings.
- const p=g.cooking;if(p.stage!=='empty'){c.save();let flip=this.flipAge<.46?Math.sin(this.flipAge/.46*Math.PI):0;c.translate(640,505-flip*44);c.scale(1,Math.max(.08,Math.abs(Math.cos(Math.min(1,this.flipAge/.46)*Math.PI))));c.translate(-640,-505);
+ const p=g.cooking;if(p.stage!=='empty'){c.save();
+ const turn=p.stage==='flipped'?Math.min(1,this.flipAge/.38):1;
+ const lift=4*turn*(1-turn);
+ const settle=p.stage==='flipped'&&turn===1?1-Math.min(1,(this.flipAge-.38)/.10):0;
+ c.translate(640+12*lift,505-lift*51);
+ c.rotate(-.075*lift);
+ c.scale(1+.025*settle,Math.max(.08,Math.abs(Math.cos(turn*Math.PI)))-.08*settle);
+ c.translate(-640,-505);
  if(p.stage==='bagged')this.drawFilledBag(p);
  else if(p.stage==='folding'||p.stage==='folded')this.drawWrapped(p);
- else this.drawPancake(p);c.restore();
+ else this.drawPancake(p,p.stage==='egg'||turn<.5);c.restore();
  if(p.stage!=='bagged')for(let n=0;n<4;n++){const f=(this.clock*.35+n*.25)%1;c.save();c.globalAlpha=(1-f)*.22;c.strokeStyle='#fff7df';c.lineWidth=3;c.beginPath();c.moveTo(555+n*56,446-f*45);c.bezierCurveTo(530+n*56,427-f*45,578+n*56,416-f*45,555+n*56,395-f*45);c.stroke();c.restore();}}
 
  if(p.stage==='egg')this.drawEggOpening(p);
 
- if(this.flipAge<.46){const u=this.flipAge/.46;c.save();c.translate(700-u*65,555-Math.sin(u*Math.PI)*65);c.rotate(-.5-u*.7);this.sprite(14,-15,-55,90,80);c.restore();}
+ if(this.flipAge<.42){const u=this.flipAge/.42;c.save();c.translate(700-u*65,555-Math.sin(u*Math.PI)*65);c.rotate(-.5-u*.7);this.sprite(14,-15,-55,90,80);c.restore();}
  // Tools sit in a single physical rail and reveal names on hover/touch.
  this.panel(349,614,582,66,'#563c2bea',14);toolIds.forEach((id,i)=>{const r=toolRect(i),enabled=toolEnabled(g,id);this.hit(id,r.x,r.y,r.w,r.h);const hover=this.hovered(id);this.ellipse(r.x+52,r.y+49,31,4,'#25180f66');c.save();c.globalAlpha=(enabled||!g.started) ? .98 : .47;if(id==='bag')this.atlasFood(15,r.x+18,r.y-2,68,58);else if(id==='fold'){this.path([[r.x+26,r.y+7],[r.x+76,r.y+7],[r.x+68,r.y+44],[r.x+32,r.y+44]],'#ecc985','#a47242',1.5);this.path([[r.x+26,r.y+7],[r.x+53,r.y+26],[r.x+76,r.y+7]],'#f7dba2','#a47242',1.5);if(['folding','folded'].includes(p.stage)&&p.foldStep>0)this.text('↶',r.x+52,r.y+34,27,'#80532e');}else this.sprite([13,14,15,16,17][i],r.x+20,r.y-2,65,58);c.restore();if(hover)this.focusRing(r);if(action.focus.includes(id)&&g.started&&!g.ended)this.focusRing(r,'#e9c780');});
  // The selected recipe is a single icon checklist, with the no-cilantro exception explicit.
@@ -118,12 +174,67 @@ export class Scene {
  if(this.dragging&&!g.profile.rotorOn&&g.cooking.stage==='batter'){c.save();c.beginPath();c.rect(350,405,595,205);c.clip();this.handArt(0,this.pointer.x-55,this.pointer.y-37,205,187);c.restore();}
  if(this.upgradeAge>0){const u=1-this.upgradeAge/1.2;for(let i=0;i<12;i++){const a=i/12*Math.PI*2;this.text('✦',902+Math.cos(a)*(25+u*70),453+Math.sin(a)*(20+u*50),19,'#fff1a7');}this.panel(444,153,400,40,'#527a4a',12);this.text('安装完成，下一局就能用！',644,179,19,'#fff0b9','center',380);}
  }
- drawPancake(p:Cooking){const c=this.ctx;
+ drawPancake(p:Cooking,showEggSide=p.stage==='egg'){const c=this.ctx;
 const rx=p.stage==='batter'?58+147*p.spread:205;if(p.stage==='batter'){const points=Array.from({length:32},(_,j)=>{const a=j/32*Math.PI*2,sector=Math.floor(j/2),coverage=(p.batterSectors[sector]?.5:0)+(p.batterSectors[(sector+15)%16]?.25:0)+(p.batterSectors[(sector+1)%16]?.25:0),radius=58+144*coverage;return {x:640+Math.cos(a)*radius,y:502+Math.sin(a)*radius*.435};});c.beginPath();c.moveTo((points[31].x+points[0].x)/2,(points[31].y+points[0].y)/2);points.forEach((v,i)=>{const next=points[(i+1)%points.length];c.quadraticCurveTo(v.x,v.y,(v.x+next.x)/2,(v.y+next.y)/2);});c.closePath();c.fillStyle='#edca7c';c.fill();c.strokeStyle='#b77f3b';c.lineWidth=2;c.stroke();}else{this.ellipse(640,505,rx,rx*.445,'#b77f3b');this.ellipse(640,502,rx-3,rx*.435,'#edca7c');}for(let n=0;n<(p.stage==='batter'?0:90);n++){const x=Math.sin(n*13.3)*rx*.94,y=Math.cos(n*7.1)*rx*.4;if(x*x/(rx*rx)+y*y/(rx*rx*.2)<.9)this.ellipse(640+x,502+y,1+n%3,1,'#b4773e44');}
- if(p.stage==='egg')this.drawEggs(p);
+ if(showEggSide)this.drawEggs(p);
  // Bounded sauce strokes avoid an unbounded draw loop during long gestures.
  c.save();c.beginPath();c.ellipse(640,502,199,85,0,0,7);c.clip();c.strokeStyle=p.ingredients.chili?'#a43e2390':'#73402090';c.lineWidth=27;c.lineCap='round';c.lineJoin='round';c.beginPath();p.strokes.forEach((v,i)=>{if(!i||v.move)c.moveTo(v.x,v.y);else c.lineTo(v.x,v.y);});c.stroke();c.restore();
- foods.filter(([id])=>!['batter','egg','sweet','chili'].includes(id)&&(p.ingredients[id]||0)-(p.stage!=='egg'?(p.underside[id]||0):0)>0).forEach(([id],j)=>{const index=id==='youtiao'?20:foods.findIndex(f=>f[0]===id);for(let n=0;n<Math.min(5,(p.ingredients[id]||0)-(p.stage!=='egg'?(p.underside[id]||0):0));n++){const pack=['folding','folded','bagged'].includes(p.stage)?Math.min(1,p.foldStep+p.foldProgress):0,ox=530+(n%3)*76+Math.sin(j*3)*14,oy=462+Math.floor(n/3)*40+Math.cos(j*4)*12,fx=ox+(600+n%2*35+Math.sin(j*3)*8-ox)*pack,fy=oy+(435+Math.floor(n/2)*12+Math.cos(j*4)*5-oy)*pack;if(id==='crisp'){if(n===this.crispCount-1&&this.crispAge<.48)continue;for(let k=0;k<3;k++){c.save();c.translate(fx+k*28,fy+k%2*13);c.rotate((k-1)*.3);c.beginPath();c.moveTo(0,0);c.lineTo(32,4);c.lineTo(9,28);c.closePath();c.clip();this.foodArt('crisp',-2,-1,36,32);c.restore();}if(this.crispAge<.9)for(let k=0;k<9;k++)this.ellipse(fx+30+Math.sin(k*3)*this.crispAge*60,fy+20+Math.cos(k)*this.crispAge*20,2,1,'#ecc375');}else this.foodArt(id,fx,fy,72,44);};});
+ this.drawHerbs(p,showEggSide);
+ const arrivals=this.ingredientArrivals.get(p);
+ foods.filter(([id])=>!isHerb(id)&&!['batter','egg','sweet','chili'].includes(id)).forEach(([id],j)=>{
+  const under=p.underside[id]||0;
+  const count=showEggSide?under:(p.ingredients[id]||0)-under;
+  const pack=['folding','folded','bagged'].includes(p.stage)?Math.min(1,p.foldStep+p.foldProgress):0;
+  for(let n=0;n<count;n++){
+   const x=530+(n%3)*76+Math.sin(j*3)*14,y=462+Math.floor(n/3)*40+Math.cos(j*4)*12;
+   const fx=x+(600+n%2*35+Math.sin(j*3)*8-x)*pack,fy=y+(435+Math.floor(n/2)*12+Math.cos(j*4)*5-y)*pack;
+   const arrival=arrivals?.get(id)?.[n+(showEggSide?0:under)]??-1;
+   const age=this.clock-arrival,duration=id==='crisp'?.34:.27;
+   if(age<duration){
+    const u=age/duration,fromRight=foods.findIndex(f=>f[0]===id)>=7;
+    const rise=42*Math.sin(Math.PI*u)+23*(1-u);
+    this.ellipse(fx+36,fy+35,19,4,'#54392429');
+    c.save();c.translate(fx+(fromRight?44:-44)*(1-u),fy-rise);c.rotate((fromRight?.22:-.22)*(1-u));
+    this.foodArt(id,0,0,72,44);c.restore();
+    continue;
+   }
+   if(id!=='crisp'){this.foodArt(id,fx,fy,72,44);continue;}
+   for(let k=0;k<3;k++){
+    c.save();c.translate(fx+k*28,fy+k%2*13);c.rotate((k-1)*.3);
+    c.beginPath();c.moveTo(0,0);c.lineTo(32,4);c.lineTo(9,28);c.closePath();c.clip();
+    this.foodArt('crisp',-2,-1,36,32);c.restore();
+   }
+   if(age<.60){
+    const u=(age-.34)/.26;
+    c.save();c.globalAlpha=1-u;
+    for(let k=0;k<8;k++)this.ellipse(fx+30+Math.sin(k*3)*u*56,fy+20+Math.cos(k)*u*23-20*Math.sin(u*Math.PI),2,1,'#ecc375');
+    c.restore();
+   }
+  }
+ });
+ }
+ drawHerbs(p:Cooking,showEggSide:boolean){
+  const c=this.ctx,times=this.ingredientArrivals.get(p);
+  for(const id of herbs){
+   const total=p.ingredients[id]||0,under=p.underside[id]||0;
+   const from=showEggSide?0:under,to=showEggSide?under:total;
+   const style=herbStyles[id];
+   for(let n=from;n<to;n++){
+    const age=this.clock-(times?.get(id)?.[n]??-1),pieces=herbPortions[id][n];
+    for(const piece of pieces){
+     if(age<piece.delay)continue;
+     const drop=Math.min(1,(age-piece.delay)/.26);
+     const height=(1-drop*drop)*48;
+     const x=piece.x+(1-drop)*(640-piece.x)*.43;
+     const w=style.width*piece.size,h=style.height*piece.size;
+     if(height>0)this.ellipse(piece.x,piece.y,w*.65,h*.6,'#49372128');
+     c.save();c.translate(x,piece.y-height);c.rotate(piece.angle+(1-drop)*2);
+     this.ellipse(0,0,w,h,style.color);
+     this.ellipse(id==='cilantro'?w*.45:0,-h*.24,w*.64,h*.52,style.light);
+     c.restore();
+    }
+   }
+  }
  }
  drawWrapped(p:Cooking){const c=this.ctx;
  const left=p.foldStep>0?1:p.foldProgress,right=p.foldStep>1?1:p.foldStep===1?p.foldProgress:0,bottom=p.foldStep>2?1:p.foldStep===2?p.foldProgress:0;
@@ -166,22 +277,83 @@ const rx=p.stage==='batter'?58+147*p.spread:205;if(p.stage==='batter'){const poi
  const current=p.eggLayers.find(e=>e.broken&&e.spread<1);
  if(current&&!p.heldEgg){for(const [i,area] of eggAreas.entries())if(!current.covered[i])this.ellipse(area.x,area.y,3,1.5,'#fff3bd99');}
  }
- eggShell(x:number,y:number,open:number){const c=this.ctx;c.save();c.translate(x,y);
- for(const sign of [-1,1]){c.save();c.translate(sign*open*34,-open*6);c.rotate(sign*open*.4);c.beginPath();c.moveTo(0,-22);c.bezierCurveTo(sign*23,-21,sign*25,15,sign*10,21);c.quadraticCurveTo(sign*4,24,0,21);c.lineTo(sign*4,12);c.lineTo(-sign*2,6);c.lineTo(sign*4,-1);c.lineTo(-sign*2,-9);c.lineTo(sign*3,-15);c.closePath();c.fillStyle=sign<0?'#fff0cc':'#e7c497';c.fill();c.strokeStyle='#9d7047';c.lineWidth=1.8;c.stroke();c.restore();}
- c.restore();}
- drawEggOpening(p:Cooking){const c=this.ctx,held=p.heldEgg;
- for(const egg of p.eggLayers)if(egg.age<.55){const u=egg.age/.55;c.save();c.globalAlpha=1-u;this.eggShell(egg.x,egg.y-32-u*30,.8+u);if(egg.age<.28){const fall=egg.age/.28;this.ellipse(egg.x,egg.y-23+fall*23,4*(1-fall)+2,12*(1-fall)+2,'#ffd260');}c.restore();}
- if(!held)return;
- if(held.phase==='held'){
-  c.save();c.setLineDash([7,8]);c.lineWidth=2;c.strokeStyle='#fff0b6b0';c.beginPath();c.ellipse(640,502,164,68,0,0,Math.PI*2);c.stroke();c.restore();
-  const x=this.pointer.x>=340&&this.pointer.x<=940?this.pointer.x:640,y=this.pointer.y>=420&&this.pointer.y<600?this.pointer.y-30:465;
-  this.ellipse(x,y+28,16,4,'#3d2a2940');c.save();c.translate(x,y);c.rotate(-.18);this.ellipse(0,0,17,23,'#fff0ce');c.strokeStyle='#a6774d';c.lineWidth=1.5;c.stroke();this.ellipse(-5,-7,4,9,'#fff9e5');c.restore();
-  this.panel(474,573,332,25,'#4c3a2af0',8);this.text('点饼面中央敲一下 · 再点蛋盘可放回',640,590,11,'#fff1c9','center',318);
- }else{
-  this.eggShell(held.x,held.y-29,held.open);
-  for(const sign of [-1,1]){const x=held.x+sign*(54+Math.sin(this.clock*4)*4);c.strokeStyle='#ffe9aa';c.lineWidth=3;c.beginPath();c.moveTo(held.x+sign*28,held.y-25);c.lineTo(x,held.y-25);c.lineTo(x-sign*8,held.y-31);c.moveTo(x,held.y-25);c.lineTo(x-sign*8,held.y-19);c.stroke();}
-  this.panel(474,573,332,25,'#4c3a2af0',8);this.text('按住蛋壳，向左或右拉开',640,590,12,'#fff1c9','center',318);
+ eggShell(x:number,y:number,open:number,direction=0,contact=0){
+  const c=this.ctx;
+  c.save();c.translate(x,y);c.scale(1+contact*.08,1-contact*.15);
+  for(const side of [-1,1]){
+   const travel=side===direction?35:direction?22:29;
+   c.save();c.translate(side*open*travel,-open*6);c.rotate(side*open*.46);
+   c.beginPath();c.moveTo(0,-22);
+   c.bezierCurveTo(side*24,-20,side*26,14,side*10,21);
+   c.quadraticCurveTo(side*4,24,0,21);
+   c.lineTo(side*4,12);c.lineTo(-side*2,6);c.lineTo(side*4,-1);
+   c.lineTo(-side*2,-9);c.lineTo(side*3,-15);c.closePath();
+   const shell=c.createLinearGradient(0,-22,side*18,22);
+   shell.addColorStop(0,'#fff6dc');shell.addColorStop(1,side<0?'#e4b17c':'#ce9968');
+   c.fillStyle=shell;c.fill();c.strokeStyle='#97623e';c.lineWidth=1.6;c.stroke();
+   c.restore();
+  }
+  c.restore();
  }
+ drawEggOpening(p:Cooking){
+  const c=this.ctx,held=p.heldEgg;
+  for(const egg of p.eggLayers){
+   const age=egg.age;
+   if(age>=.47)continue;
+   const direction=this.eggPullDirection.get(egg)??1;
+   const recoil=Math.min(1,age/.22);
+   c.save();c.globalAlpha=1-Math.max(0,(age-.16)/.31);
+   this.eggShell(egg.x+direction*9*recoil,egg.y-32-21*recoil,1+.33*recoil,direction);
+   c.restore();
+   if(age<.16){
+    const fall=age/.16,dropY=egg.y-27*(1-fall*fall);
+    c.strokeStyle='#fff1c8cf';c.lineWidth=4;c.lineCap='round';
+    c.beginPath();c.moveTo(egg.x,dropY-10);c.lineTo(egg.x+2,dropY);c.stroke();
+    this.ellipse(egg.x+2,dropY,7+fall*3,10-fall*3,'#ffc641');
+   }else if(age<.29){
+    const splash=(age-.16)/.13;
+    c.save();c.globalAlpha=1-splash;
+    for(let i=0;i<6;i++){
+     const angle=i*Math.PI/3;
+     this.ellipse(egg.x+Math.cos(angle)*(11+splash*25),egg.y+Math.sin(angle)*(5+splash*9)-5*Math.sin(Math.PI*splash),2.1,1.3,'#fff3c4');
+    }
+    c.restore();
+   }
+  }
+  if(!held)return;
+  if(held.phase==='held'){
+   c.save();c.setLineDash([7,8]);c.lineWidth=2;c.strokeStyle='#fff0b6b0';
+   c.beginPath();c.ellipse(640,502,164,68,0,0,Math.PI*2);c.stroke();c.restore();
+   const x=this.pointer.x>=340&&this.pointer.x<=940?this.pointer.x:640;
+   const y=this.pointer.y>=420&&this.pointer.y<600?this.pointer.y-30:465;
+   this.ellipse(x,y+28,16,4,'#3d2a2940');c.save();c.translate(x,y);c.rotate(-.18);
+   const shell=c.createRadialGradient(-6,-8,1,0,0,25);
+   shell.addColorStop(0,'#fff8dc');shell.addColorStop(1,'#d9a56e');
+   this.ellipse(0,0,17,23,shell as unknown as string);
+   c.strokeStyle='#a6774d';c.lineWidth=1.5;c.stroke();
+   this.ellipse(-5,-7,4,8,'#fff9e5');c.restore();
+   this.panel(474,573,332,25,'#4c3a2af0',8);
+   this.text('点饼面中央敲一下 · 再点蛋盘可放回',640,590,11,'#fff1c9','center',318);
+   return;
+  }
+  const age=held===this.crackedEgg?this.clock-this.crackTime:1;
+  const recoil=age<.16?Math.sin(Math.PI*Math.min(1,age/.16))*7:0;
+  const direction=p.eggGrabX===null?0:Math.sign(this.pointer.x-p.eggGrabX);
+  this.eggShell(held.x,held.y-29-recoil,held.open,direction,Math.max(0,1-age/.075));
+  if(held.open>.14)this.ellipse(held.x,held.y-10,5*held.open,4*held.open,'#ffc957');
+  if(age<.12){
+   c.save();c.globalAlpha=1-age/.12;
+   for(const side of [-1,1])for(let i=0;i<3;i++)this.ellipse(held.x+side*(16+age*120+i*4),held.y-18-i*5,2,1.4,'#fff4d8');
+   c.restore();
+  }
+  if(held.open<.08)for(const sign of [-1,1]){
+   const x=held.x+sign*(54+Math.sin(this.clock*4)*4);
+   c.strokeStyle='#ffe9aa';c.lineWidth=3;c.beginPath();
+   c.moveTo(held.x+sign*28,held.y-25);c.lineTo(x,held.y-25);c.lineTo(x-sign*8,held.y-31);
+   c.moveTo(x,held.y-25);c.lineTo(x-sign*8,held.y-19);c.stroke();
+  }
+  this.panel(474,573,332,25,'#4c3a2af0',8);
+  this.text('按住蛋壳，向左或右拉开',640,590,12,'#fff1c9','center',318);
  }
  drawRestock(g:Game,dt:number,bossX:number){const remaining=g.inventory.refill,c=this.ctx;if(this.refillPrevious>0&&!remaining)this.refillFlash=1;this.refillPrevious=remaining;this.refillFlash=Math.max(0,this.refillFlash-dt);if(remaining){const elapsed=5-remaining,phase=restockPhase(remaining);if(phase!=='fetch'){c.save();c.translate(bossX,279);if(phase==='pour')c.rotate(-Math.sin((elapsed-2.5)/2.5*Math.PI)*.24);this.panel(-51,-14,102,52,'#b87a42',7);this.box(-43,-6,86,8,'#e5bc79',2);this.box(-43,20,86,5,'#80542f',2);for(let j=0;j<3;j++){c.strokeStyle='#80542f';c.lineWidth=3;c.beginPath();c.moveTo(-25+j*25,-10);c.lineTo(-25+j*25,36);c.stroke();}this.text('新鲜食材',0,18,11,'#fff0c0','center',90);c.restore();}
  const items=g.inventory.refillFoods;items.forEach((id,i)=>{const start=3.3+i/Math.max(1,items.length)*.9,u=(elapsed-start)/.65;if(u<0||u>1)return;const r=stationRect(foods.findIndex(f=>f[0]===id)),ease=1-(1-u)**2,x=bossX+(r.x+44-bossX)*ease,y=277+(r.y+24-277)*ease-Math.sin(u*Math.PI)*80;c.save();c.translate(x,y);c.rotate(Math.sin(u*Math.PI)*.2);this.foodArt(id,-22,-20,44,40);c.restore();});}

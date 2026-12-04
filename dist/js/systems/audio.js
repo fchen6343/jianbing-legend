@@ -51,13 +51,17 @@ export class Sound {
             return;
         switch (cue) {
             case 'egg':
-                this.burst(.06, 1900, .075);
-                this.tone(710, .045, .025);
-                this.burst(.23, 550, .055, .08, true);
+                this.burst(.036, 2350, .076);
+                this.tone(540, .048, .021);
+                break;
+            case 'eggDrop':
+                this.burst(.065, 1250, .026);
+                this.burst(.15, 510, .053, .15, true);
+                this.burst(.11, 2650, .018, .18);
                 break;
             case 'crisp':
                 for (let n = 0; n < 4; n++)
-                    this.burst(.045 + n * .015, 2400 + n * 500, .06 - n * .009, .4 + n * .055);
+                    this.burst(.045 + n * .015, 2400 + n * 500, .06 - n * .009, .34 + n * .046);
                 break;
             case 'pour':
                 this.burst(.45, 380, .07, 0, true);
@@ -67,12 +71,12 @@ export class Sound {
                     this.burst(.055, 2700, .025, n * .045);
                 break;
             case 'flip':
-                this.burst(.15, 850, .035, 0, true);
-                this.tone(1800, .07, .018, .1);
+                this.burst(.10, 1850, .026);
+                this.burst(.14, 720, .052, .34, true);
                 break;
             case 'fold':
-                this.burst(.28, 750, .035, 0, true);
-                this.burst(.16, 1050, .025, .2, true);
+                this.burst(.10, 780, .040, 0, true);
+                this.burst(.08, 1350, .021, .06, true);
                 break;
             case 'bag':
                 this.burst(.36, 1700, .055, 0, true);

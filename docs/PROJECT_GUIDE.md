@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.13.2 · 轻量加载 / Smaller download**.
+当前版本 / Current version: **v0.13.3 · 打蛋与撒料反馈 / Cracking and ingredient feedback**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
