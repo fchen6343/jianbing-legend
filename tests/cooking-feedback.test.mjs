@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Scene,herbScatter,fillingPieces} from '../dist/js/render/scene.js';
+import {Scene,herbScatter,fillingPieces,packingPose} from '../dist/js/render/scene.js';
 import {Game} from '../dist/js/systems/game.js';
 import {spreadBatter,crackEgg,spreadEgg} from './helpers.mjs';
 
@@ -61,18 +61,31 @@ test('ham is placed across the pancake and each youtiao follows the center line'
  }
 });
 
-test('five individual lettuce leaves land from left to right before the roll closes',()=>{
+test('five individual lettuce leaves land from left to right before folding',()=>{
  const scene=Object.create(Scene.prototype);
  const noop=()=>{},leaves=[];
  scene.ctx={save:noop,restore:noop,rotate:noop,translate:noop,scale:noop};scene.ellipse=noop;
- scene.drawLettuce=(_w,_h,i)=>leaves.push(i);
+ scene.drawServingPiece=id=>leaves.push(id);
  const p=new Game().cooking;p.ingredients={lettuce:1};
  scene.ingredientArrivals=new WeakMap([[p,new Map([['lettuce',[0]]])]]);
  for(const [t,count] of [[0,1],[.26,3],[.8,5]]){
   leaves.length=0;scene.clock=t;scene.drawFillings(p,false);
-  assert.deepEqual(leaves,Array.from({length:count},(_,i)=>i));
+  assert.deepEqual(leaves,Array(count).fill('lettuce'));
  }
  const row=fillingPieces('lettuce',0);
  assert.ok(row.slice(1).every((leaf,i)=>leaf.x>row[i].x && leaf.x-row[i].x<leaf.w));
  assert.ok(Math.max(...row.map(leaf=>leaf.y))-Math.min(...row.map(leaf=>leaf.y))<8);
+});
+
+test('packing lifts and aligns the whole pancake above the mouth before lowering it inside',()=>{
+ const start=packingPose(0),lift=packingPose(.32),finish=packingPose(1);
+ assert.equal(start.scale,1);assert.equal(start.centerY,502);
+ assert.ok(lift.centerY+50*lift.scale<lift.bagY+10);
+ assert.ok(finish.centerY>lift.centerY);assert.equal(finish.scale,lift.scale);
+ const bounds=110*finish.scale;
+ assert.ok(640-bounds>=573&&640+bounds<=707);
+ const frontLip=finish.bagY+30;
+ assert.ok(finish.centerY-72*finish.scale<frontLip);
+ assert.ok(finish.centerY+50*finish.scale>frontLip);
+ assert.deepEqual(packingPose(5),finish);
 });

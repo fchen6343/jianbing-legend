@@ -1,5 +1,9 @@
 # 开发日志 / Development log
 
+## 2026-12-04 · v0.14.6
+
+Checked canvas-rendered ingredient cutouts, side folds, closing face and the lift/insert motion with a fully loaded pancake. Reused the shipped atlas for portions and both sides of the paper bag. Physical touch review remains pending.
+
 ## 2026-12-04 · v0.14.5
 
 Reviewed rendered frames at open, half rolled and fully rolled with lettuce, ham and crisp. Tested staggered leaf placement, parallel transfer, incomplete downloads, decode gating and complete recipe flows. Physical touch review remains pending. Compressed program plus WebP payload measured locally at 253,708 bytes versus 423,103 bytes in v0.14.4.

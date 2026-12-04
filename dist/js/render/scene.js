@@ -4,9 +4,9 @@ import { t, getLanguage, foodLabel } from '../i18n.js';
 import { foods, eggAreas } from '../systems/game.js';
 import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
 const herbStyles = {
-    scallion: { color: '#4e7c30', light: '#a1bd57', width: 5, height: 2.5 },
-    cilantro: { color: '#286841', light: '#6c9b49', width: 6, height: 3.2 },
-    sesame: { color: '#b07838', light: '#fff0b5', width: 3, height: 1.4 },
+    scallion: { width: 5, height: 2.5 },
+    cilantro: { width: 6, height: 3.2 },
+    sesame: { width: 3, height: 1.4 },
 };
 const herbs = Object.keys(herbStyles);
 export function herbScatter(id, portion) {
@@ -20,13 +20,30 @@ export function herbScatter(id, portion) {
 }
 const herbPortions = Object.fromEntries(herbs.map(id => [id, Array.from({ length: 5 }, (_, i) => herbScatter(id, i))]));
 const fillingLanes = {
-    ham: { points: [[-102, -7], [0, -3], [99, -8]], w: 64, h: 27 },
-    pork: { points: [[-100, 18], [-18, 20], [68, 16]], w: 66, h: 18 },
-    sausage: { points: [[-100, 3], [-27, 6], [62, 2]], w: 53, h: 20 },
-    chicken: { points: [[-86, 27], [0, 28], [83, 23]], w: 63, h: 18 },
-    lettuce: { points: [[-116, -21], [-58, -18], [1, -23], [61, -19], [115, -20]], w: 74, h: 42 },
+    ham: { points: [[-115, -13], [0, -15], [94, -16]], w: 64, h: 27 },
+    pork: { points: [[-113, 25], [-12, 28], [90, 24]], w: 63, h: 23 },
+    sausage: { points: [[-133, 4], [-45, 6], [54, 5]], w: 53, h: 20 },
+    chicken: { points: [[-82, 40], [25, 42], [116, 33]], w: 61, h: 26 },
+    lettuce: { points: [[-115, -34], [-58, -36], [1, -34], [61, -35], [115, -33]], w: 74, h: 42 },
     crisp: { points: [[-69, 8], [8, 6], [78, 4]], w: 65, h: 32 },
 };
+const pieceCuts = {
+    ham: { tilt: .22, edge: [[6, 457], [19, 444], [104, 403], [120, 398], [131, 400], [142, 414], [145, 430], [139, 450], [119, 475], [79, 499], [69, 501], [48, 482], [18, 480], [8, 473]] },
+    pork: { tilt: .38, edge: [[231, 520], [249, 509], [269, 505], [298, 490], [328, 478], [351, 460], [372, 447], [385, 448], [396, 457], [397, 475], [386, 492], [356, 503], [325, 519], [292, 531], [268, 545], [246, 550], [234, 544]] },
+    sausage: { tilt: .66, edge: [[464, 523], [469, 510], [489, 491], [520, 471], [544, 454], [565, 443], [580, 443], [594, 450], [594, 468], [580, 487], [544, 514], [511, 540], [491, 548], [479, 548], [467, 542]] },
+    chicken: { tilt: -.70, edge: [[9, 667], [22, 640], [30, 632], [45, 633], [55, 642], [66, 645], [78, 657], [94, 663], [107, 678], [119, 682], [131, 699], [145, 713], [152, 733], [148, 743], [133, 751], [114, 747], [95, 737], [81, 723], [66, 716], [49, 704], [36, 699], [22, 682]] },
+    lettuce: { tilt: .57, edge: [[658, 541], [669, 523], [681, 493], [697, 467], [714, 447], [730, 432], [744, 425], [749, 419], [759, 424], [765, 416], [776, 420], [778, 431], [785, 433], [789, 443], [786, 453], [794, 460], [789, 469], [793, 480], [785, 487], [785, 497], [773, 504], [763, 503], [758, 516], [742, 522], [728, 524], [710, 538], [694, 541], [684, 555], [673, 555]] },
+    crisp: { tilt: .18, edge: [[603, 245], [755, 201], [769, 204], [794, 306], [784, 317], [764, 322], [750, 333], [744, 350], [624, 384], [613, 367]] },
+    youtiao: { tilt: 1.08, edge: [[207, 750], [207, 690], [307, 543], [326, 531], [348, 534], [360, 549], [374, 542], [390, 550], [391, 578], [305, 767], [289, 776], [250, 770], [247, 760], [225, 762]] },
+    scallion: { tilt: 0, edge: [[474, 161], [477, 155], [484, 151], [493, 151], [501, 155], [505, 163], [505, 174], [502, 179], [494, 183], [482, 182], [476, 178], [474, 172]] },
+    cilantro: { tilt: .3, edge: [[612, 94], [614, 83], [620, 81], [618, 72], [624, 67], [634, 67], [632, 61], [642, 57], [651, 62], [656, 73], [663, 68], [670, 74], [670, 87], [679, 92], [687, 103], [677, 100], [664, 97], [656, 102], [646, 95], [637, 100], [627, 95], [621, 97]] },
+    sesame: { tilt: 0, edge: [[93, 342], [101, 341], [108, 343], [110, 347], [105, 351], [98, 352], [92, 348]] },
+};
+function easeFold(value) { const u = Math.max(0, Math.min(1, value)); return u * u * (3 - 2 * u); }
+export function packingPose(time) {
+    const lift = easeFold(time / .32), insert = easeFold((time - .32) / .38);
+    return { scale: 1 - .41 * lift, centerY: 502 - 82 * lift + 72 * insert, bagY: 567 - 118 * lift, opacity: lift };
+}
 const fillingOrder = ['lettuce', 'ham', 'pork', 'chicken', 'sausage', 'crisp', 'youtiao'];
 const landingDelay = (id) => id === 'lettuce' ? .12 : .073;
 const portionOffsets = [0, -8, 8, -15, 15];
@@ -79,7 +96,8 @@ export class Scene {
         this.touchFocus = '';
         this.touchAge = 0;
         this.effects = [];
-        this.visibleRoll = 0;
+        this.visibleFold = 0;
+        this.pieces = new Map();
         this.crackedEgg = null;
         this.crackTime = -1;
         this.eggPullDirection = new WeakMap();
@@ -346,10 +364,13 @@ export class Scene {
         const p = g.cooking;
         const goal = p.stage === 'folded' ? 1 : p.stage === 'folding' ? p.foldProgress : 0;
         if (p.stage === 'folded' || p.stage === 'folding') {
-            this.visibleRoll += Math.sign(goal - this.visibleRoll) * Math.min(Math.abs(goal - this.visibleRoll), dt * 5.5);
+            this.visibleFold += Math.sign(goal - this.visibleFold) * Math.min(Math.abs(goal - this.visibleFold), dt * 5.5);
         }
-        else
-            this.visibleRoll = 0;
+        else {
+            this.visibleFold = 0;
+            if (p.stage !== 'bagged')
+                this.foldFaces = undefined;
+        }
         if (p.stage !== 'empty') {
             c.save();
             const turn = p.stage === 'flipped' ? Math.min(1, this.flipAge / .38) : 1;
@@ -369,7 +390,7 @@ export class Scene {
                 c.translate(640, 516);
                 c.scale(1 + .045 * spring, 1 - .08 * spring);
                 c.translate(-640, -516);
-                this.drawWrapped(p, this.visibleRoll);
+                this.drawWrapped(p, this.visibleFold);
             }
             else
                 this.drawPancake(p, p.stage === 'egg' || turn < .5);
@@ -813,8 +834,10 @@ export class Scene {
         c.ellipse(640, 502, 199, 85, 0, 0, 7);
         c.clip();
         const pool = 1 - p.sauce;
-        if (pool > 0) {
-            const kind = hot ? 'chili' : 'sweet', drops = this.ingredientArrivals.get(p)?.get(kind);
+        for (const kind of ['sweet', 'chili']) {
+            if (!p.ingredients[kind] || pool <= 0)
+                continue;
+            const hot = kind === 'chili', drops = this.ingredientArrivals.get(p)?.get(kind);
             const lastArrival = drops?.[drops.length - 1] ?? -1;
             const age = this.clock - lastArrival, fall = Math.min(1, age / .26);
             const x = 640 + (hot ? 12 : -9), y = 503 - 38 * (1 - fall * fall);
@@ -828,6 +851,9 @@ export class Scene {
             c.ellipse(x, y, (13 + 20 * pool) * spread, (5 + 9 * pool) * spread, -.09, 0, Math.PI * 2);
             c.fill();
             this.ellipse(x - 6, y - 3, 7 * spread, 1.5 * spread, '#ffcf8f62');
+            if (hot)
+                for (let i = 0; i < 7; i++)
+                    this.ellipse(x + Math.sin(i * 2.2) * 11 * spread, y + Math.cos(i * 3) * 3 * spread, 1.5, .8, '#eab349');
         }
         const last = p.strokes[p.strokes.length - 1];
         if (last) {
@@ -849,7 +875,7 @@ export class Scene {
             mask(1.06);
             const glaze = c.createLinearGradient(565, 450, 728, 563);
             glaze.addColorStop(0, hot ? '#aa4726ac' : '#8e492790');
-            glaze.addColorStop(.42, hot ? '#be542d91' : '#a15b3077');
+            glaze.addColorStop(.42, hot ? (p.ingredients.sweet ? '#84401baf' : '#c440209f') : '#a15b3077');
             glaze.addColorStop(1, hot ? '#922e1896' : '#80462188');
             c.fillStyle = glaze;
             mask(.88);
@@ -863,6 +889,11 @@ export class Scene {
                 c.ellipse(x, y, 3.4 + i % 3, 1, dab.angle, 0, Math.PI * 2);
             }
             c.fill();
+            if (hot)
+                for (let i = 2; i < texture.dabs.length; i += 4) {
+                    const dab = texture.dabs[i];
+                    this.ellipse(dab.x + 8 * Math.sin(i), dab.y + 7 * Math.cos(i), 1.3 + i % 2, .85, i % 3 ? '#ad3219aa' : '#eab951bf');
+                }
         }
         c.restore();
     }
@@ -930,151 +961,33 @@ export class Scene {
                 if (id === 'lettuce')
                     c.scale(1, 1 - .36 * (1 - settled));
                 const { w, h } = piece;
-                if (id === 'youtiao')
-                    this.drawYoutiao(w, h);
-                else if (id === 'ham')
-                    this.drawHamSlice(w, h);
-                else if (id === 'lettuce')
-                    this.drawLettuce(w, h, i + portion);
-                else if (id === 'crisp')
-                    this.drawCrisp(w, h, i + portion);
-                else
-                    this.drawGrilledStrip(id, w, h, i + portion);
+                this.drawServingPiece(id, w, h);
                 c.restore();
             }
         }
     }
-    drawHamSlice(w, h) {
-        const c = this.ctx;
-        this.ellipse(0, 2, w * .5, h * .5, '#a65747');
-        this.ellipse(0, 0, w * .5, h * .5, '#d48472');
-        this.ellipse(0, -1, w * .46, h * .44, '#efad96');
-        for (let i = 0; i < 13; i++) {
-            const a = i * 2.4, r = Math.sqrt((i + .5) / 13);
-            this.ellipse(Math.cos(a) * w * .40 * r, -1 + Math.sin(a) * h * .36 * r, 1.1 + i % 3, .8 + i % 2 * .4, i % 3 ? '#c87f6a' : '#ffe3c4');
-        }
-    }
-    drawLettuce(w, h, seed) {
-        const c = this.ctx;
-        c.save();
-        c.scale(w / 2, h / 2);
-        c.rotate(Math.sin(seed * 1.9) * .14);
-        const green = c.createLinearGradient(0, -1, .2, 1);
-        green.addColorStop(0, seed % 2 ? '#448439' : '#548e38');
-        green.addColorStop(.48, '#85b64b');
-        green.addColorStop(1, '#c6d37c');
-        // Each leaf fans from a narrow heel; alternating lobes form its ruffled edge.
-        const rim = [[-.22, .81], [-.50, .57], [-.69, .47], [-.64, .27], [-.90, .26], [-.79, .04], [-1, -.05], [-.85, -.24], [-.95, -.40], [-.73, -.42], [-.76, -.69], [-.51, -.63], [-.46, -.86], [-.25, -.73], [-.16, -.99], [.03, -.79], [.19, -.92], [.30, -.67], [.52, -.79], [.53, -.55], [.78, -.58], [.70, -.30], [.95, -.30], [.84, -.06], [.96, .02], [.74, .20], [.74, .38], [.44, .48], [.17, .78], [.03, .98]];
-        c.beginPath();
-        c.moveTo(.03, .98);
-        rim.forEach(([x, y], i) => { const next = rim[(i + 1) % rim.length]; c.quadraticCurveTo(x, y + .035 * Math.sin(i * 2 + seed), (x + next[0]) / 2, (y + next[1]) / 2); });
-        c.closePath();
-        c.fillStyle = green;
-        c.fill();
-        c.clip();
-        c.lineCap = 'round';
-        c.strokeStyle = '#deeb9bad';
-        c.lineWidth = .045;
-        for (let i = 0; i < 3; i++)
-            for (const dir of [-1, 1]) {
-                const y = .55 - i * .32;
-                c.beginPath();
-                c.moveTo(.04, y);
-                c.quadraticCurveTo(dir * .33, y - .05, dir * (.68 - i * .11), y - .41);
-                c.stroke();
-            }
-        c.beginPath();
-        c.moveTo(.06, .90);
-        c.quadraticCurveTo(-.04, .35, -.05, -.68);
-        c.quadraticCurveTo(.13, .23, .15, .80);
-        c.closePath();
-        c.fillStyle = '#e3e8a6';
-        c.fill();
-        c.restore();
-    }
-    drawCrisp(w, h, seed) {
-        const c = this.ctx;
-        c.save();
-        c.scale(w / 2, h / 2);
-        c.beginPath();
-        c.moveTo(-.98, -.43);
-        c.lineTo(-.44, -.81);
-        c.lineTo(-.30, -.71);
-        c.lineTo(.32, -.92);
-        c.lineTo(.92, -.46);
-        c.lineTo(.79, .03);
-        c.lineTo(.96, .13);
-        c.lineTo(.65, .68);
-        c.lineTo(.09, .78);
-        c.lineTo(-.1, .59);
-        c.lineTo(-.62, .86);
-        c.closePath();
-        c.fillStyle = '#e4a446';
-        c.fill();
-        c.strokeStyle = '#a86b32';
-        c.lineWidth = .055;
-        c.stroke();
-        c.clip();
-        for (let i = 0; i < 22; i++) {
-            const x = (i * 31 % 43) / 21 - 1, y = ((i + seed * 3) * 17 % 31) / 16 - .9, r = .05 + (i % 3) * .025;
-            this.ellipse(x, y, r, r * 1.3, '#b97b37');
-            this.ellipse(x - .015, y - .035, r * .86, r, '#ffce78');
-        }
-        c.restore();
-    }
-    drawGrilledStrip(id, w, h, seed) {
-        const c = this.ctx, chicken = id === 'chicken', sausage = id === 'sausage';
-        const shade = c.createLinearGradient(0, -h / 2, 0, h / 2);
-        shade.addColorStop(0, chicken ? '#edb56c' : sausage ? '#d98660' : '#d59a6a');
-        shade.addColorStop(.58, chicken ? '#d08b48' : sausage ? '#bc6044' : '#b26e49');
-        shade.addColorStop(1, '#83482d');
-        c.beginPath();
-        c.moveTo(-w * .5, h * .12);
-        c.bezierCurveTo(-w * .46, -h * .47, -w * .16, -h * .28, w * .20, -h * .48);
-        c.bezierCurveTo(w * .51, -h * .62, w * .58, h * .01, w * .39, h * .29);
-        c.bezierCurveTo(w * .19, h * .46, -w * .3, h * .63, -w * .47, h * .35);
-        c.closePath();
-        c.fillStyle = shade;
-        c.fill();
-        c.save();
-        c.clip();
-        c.lineCap = 'round';
-        for (let i = 0; i < (sausage ? 3 : 6); i++) {
-            const x = -w * .32 + i * w * (sausage ? .25 : .12);
-            c.strokeStyle = chicken ? '#ffdb96' : '#79402c';
-            c.lineWidth = sausage ? 2 : 1.4;
+    drawServingPiece(id, w, h) {
+        if (!this.foodAtlas.naturalWidth)
+            return;
+        let sprite = this.pieces.get(id);
+        if (!sprite) {
+            const { edge, tilt } = pieceCuts[id], cos = Math.cos(tilt), sin = Math.sin(tilt);
+            const xs = edge.map(([x, y]) => x * cos - y * sin), ys = edge.map(([x, y]) => x * sin + y * cos);
+            const left = Math.min(...xs) - 1, top = Math.min(...ys) - 1;
+            sprite = document.createElement('canvas');
+            sprite.width = Math.ceil(Math.max(...xs) - left + 1);
+            sprite.height = Math.ceil(Math.max(...ys) - top + 1);
+            const c = sprite.getContext('2d');
+            c.translate(-left, -top);
+            c.rotate(tilt);
             c.beginPath();
-            c.moveTo(x, -h * .3 + Math.sin(i + seed) * 2);
-            c.quadraticCurveTo(x + 2, -1, x + (chicken ? 9 : 5), h * .15);
-            c.stroke();
-        }
-        c.restore();
-    }
-    drawYoutiao(w, h) {
-        const c = this.ctx, half = w / 2;
-        for (const lane of [-1, 1]) {
-            const y = lane * h * .20, shade = c.createLinearGradient(0, y - h * .55, 0, y + h * .55);
-            shade.addColorStop(0, '#ffcf70');
-            shade.addColorStop(.34, '#e7a544');
-            shade.addColorStop(1, '#a75824');
-            c.beginPath();
-            c.moveTo(-half, y + 1);
-            c.bezierCurveTo(-half + 5, y - h * .55, -half + 32, y - h * .42, -half + 46, y - h * .36);
-            c.bezierCurveTo(-6, y - h * .6, half - 37, y - h * .16, half - 22, y - h * .39);
-            c.bezierCurveTo(half + 8, y - h * .43, half + 6, y + h * .49, half - 20, y + h * .44);
-            c.bezierCurveTo(26, y + h * .6, -half + 20, y + h * .58, -half, y + 1);
+            edge.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
             c.closePath();
-            c.fillStyle = shade;
-            c.fill();
-            c.strokeStyle = '#ad6228';
-            c.lineWidth = 1.25;
-            c.stroke();
-            c.save();
             c.clip();
-            for (let i = 0; i < 19; i++)
-                this.ellipse(-half + 7 + i * 8.5, y + Math.sin(i * 2.3) * 5, 2.3 + i % 3, .9, '#fff0ac60');
-            c.restore();
+            c.drawImage(this.foodAtlas, 0, 0, 800, 800);
+            this.pieces.set(id, sprite);
         }
+        this.ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
     }
     drawHerbs(p, showEggSide) {
         const c = this.ctx, times = this.ingredientArrivals.get(p);
@@ -1096,118 +1009,168 @@ export class Scene {
                     c.save();
                     c.translate(x, piece.y - height);
                     c.rotate(piece.angle + (1 - drop) * 2);
-                    this.ellipse(0, 0, w, h, style.color);
-                    this.ellipse(id === 'cilantro' ? w * .45 : 0, -h * .24, w * .64, h * .52, style.light);
+                    this.drawServingPiece(id, w * 2.45, h * 2.9);
                     c.restore();
                 }
             }
         }
     }
+    foldSurfaces(p) {
+        if (this.foldFaces?.dish === p)
+            return this.foldFaces;
+        const makeFace = (eggSide) => {
+            const surface = document.createElement('canvas');
+            surface.width = 420;
+            surface.height = 190;
+            const original = this.ctx, now = this.clock;
+            try {
+                this.ctx = surface.getContext('2d');
+                this.ctx.translate(-430, -407);
+                this.clock += 2;
+                this.drawPancake(p, eggSide);
+                if (eggSide) {
+                    // Use a mottled cooked surface on the outside. Keep the seasonings actually added before the flip.
+                    const ctx = this.ctx;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.ellipse(640, 502, 202, 87, 0, 0, Math.PI * 2);
+                    ctx.clip();
+                    const crust = ctx.createRadialGradient(616, 478, 4, 641, 502, 196);
+                    crust.addColorStop(0, '#f9d991');
+                    crust.addColorStop(.60, '#f5cd7f');
+                    crust.addColorStop(1, '#e0ab65');
+                    ctx.fillStyle = crust;
+                    ctx.fillRect(434, 412, 412, 183);
+                    for (let i = 0; i < 430; i++) {
+                        const x = 438 + ((i * 757) % 405), y = 413 + ((i * i * 17 + i * 13) % 181);
+                        const w = 1 + (i * 7 % 17) * .36, h = .65 + i % 5 * .44;
+                        this.ellipse(x, y, w, h, i % 7 < 2 ? '#bd7e3c70' : i % 7 < 4 ? '#e6a7478c' : '#fff0bb8c');
+                        if (i % 7 === 0)
+                            this.ellipse(x - 1, y - .7, w * .48, h * .45, '#f8d18a');
+                    }
+                    this.drawToastMarks(640, 502, 194, 81, 64);
+                    this.drawHerbs(p, true);
+                    ctx.restore();
+                }
+            }
+            finally {
+                this.ctx = original;
+                this.clock = now;
+            }
+            return surface;
+        };
+        const front = makeFace(false), back = makeFace(true);
+        const strip = document.createElement('canvas');
+        strip.width = 420;
+        strip.height = 190;
+        const c = strip.getContext('2d');
+        c.translate(-430, -407);
+        this.drawTuckedSides(c, front, back, 1, 1);
+        return this.foldFaces = { dish: p, front, back, strip };
+    }
+    drawTuckedSides(c, front, back, left, right) {
+        const x0 = 536, x1 = 744;
+        c.drawImage(front, x0 - 430, 0, x1 - x0, 190, x0, 407, x1 - x0, 190);
+        for (const side of [-1, 1]) {
+            const hinge = side < 0 ? x0 : x1, u = side < 0 ? left : right, theta = Math.PI * u;
+            const start = side < 0 ? 430 : x1, width = side < 0 ? x0 - start : 850 - start;
+            if (Math.abs(Math.cos(theta)) < .001)
+                continue;
+            c.save();
+            c.translate(hinge, 0);
+            c.transform(Math.cos(theta), -side * .29 * Math.sin(theta), 0, 1, 0, 0);
+            c.translate(-hinge, 0);
+            c.drawImage(u < .5 ? front : back, start - 430, 0, width, 190, start, 407, width, 190);
+            c.restore();
+        }
+    }
     drawWrapped(p, t = p.stage === 'folding' ? p.foldProgress : 1) {
-        const c = this.ctx;
         if (t <= 0) {
             this.drawPancake(p);
             return;
         }
-        // The fold line travels from the near rim to the far rim of the same sheet.
-        const peel = 591 - 182 * t, advance = 76 * t * t, compress = 1 - .30 * t;
-        const lip = 413 + (peel - 413) * compress + advance;
-        if (peel > 412) {
+        const c = this.ctx, { front, back, strip } = this.foldSurfaces(p);
+        const left = easeFold(t / .34), right = easeFold((t - .07) / .34), close = easeFold((t - .41) / .59);
+        if (close === 0) {
+            this.drawTuckedSides(c, front, back, left, right);
+            return;
+        }
+        const crease = 502, angle = Math.PI * close;
+        c.save();
+        c.translate(640, crease + 44 * close);
+        c.rotate(-.065 * close);
+        c.scale(1, 1 + .28 * close);
+        c.translate(-640, -crease);
+        // Far half lies still. The near half hinges over it and reveals its actual egg side.
+        if (close > .15) {
             c.save();
-            c.translate(640, 413 + advance);
-            c.scale(1 - .25 * t, compress);
-            c.translate(-640, -413);
-            c.beginPath();
-            c.rect(427, 409, 426, Math.max(0, peel - 409));
-            c.clip();
-            this.drawPancake(p);
+            c.globalAlpha = Math.min(1, (close - .15) * 2);
+            this.ellipse(640, 497, 102, 9, '#5136194a');
             c.restore();
         }
-        const width = Math.min(1, Math.sqrt(t) * 2.5) * (190 - 52 * t);
-        const thickness = (24 + 11 * Math.min(1, fillingOrder.reduce((n, id) => n + (p.ingredients[id] || 0), 0) / 3)) * Math.sin(Math.min(1, t * 2.6) * Math.PI / 2);
-        c.save();
-        c.translate(640, lip);
-        c.rotate(-.075 * t);
-        this.ellipse(0, thickness * .75, width * .97, thickness * .39, '#33291e48');
-        const coat = c.createLinearGradient(0, -thickness, 0, thickness);
-        coat.addColorStop(0, '#cc924c');
-        coat.addColorStop(.23, '#edc17a');
-        coat.addColorStop(.50, '#f5d698');
-        coat.addColorStop(.82, '#dbac6a');
-        coat.addColorStop(1, '#b88346');
-        c.beginPath();
-        c.moveTo(-width, -thickness * .63);
-        c.bezierCurveTo(-width * .72, -thickness * 1.06, -width * .25, -thickness * .83, .15 * width, -thickness * .94);
-        c.bezierCurveTo(.43 * width, -thickness * 1.03, .78 * width, -thickness * .86, width * .95, -thickness * .78);
-        c.bezierCurveTo(width * 1.05, -thickness * .50, width * 1.05, thickness * .51, width * .96, thickness * .73);
-        c.bezierCurveTo(width * .50, thickness * .84, width * .12, thickness * .66, -width * .30, thickness * .93);
-        c.bezierCurveTo(-width * .59, thickness * 1.04, -width * .83, thickness * .84, -width * .96, thickness * .62);
-        c.bezierCurveTo(-width * 1.03, thickness * .36, -width * 1.04, -thickness * .40, -width, -thickness * .63);
-        c.closePath();
-        c.fillStyle = coat;
-        c.fill();
-        c.save();
-        c.clip();
-        if (p.ingredients.egg) {
-            for (let i = 0; i < 9; i++) {
-                const x = width * Math.sin(i * 4.9) * .89, y = thickness * Math.cos(i * 2.5) * .73;
-                c.beginPath();
-                c.moveTo(x - 11, y);
-                c.bezierCurveTo(x - 4, y - 6, x + 7, y - 3, x + 16, y);
-                c.quadraticCurveTo(x + 2, y - 1, x - 4, y + 3);
-                c.closePath();
-                c.fillStyle = i % 3 ? '#eebf6169' : '#fff1be8a';
+        c.drawImage(strip, 0, 0, 420, crease - 407, 430, 407, 420, crease - 407);
+        if (close > .55) {
+            c.save();
+            c.globalAlpha = Math.min(1, (close - .55) * 3);
+            const exposed = fillingOrder.filter(id => p.ingredients[id]);
+            exposed.forEach((id, i) => {
+                const x = 640 + (i - (exposed.length - 1) / 2) * Math.min(34, 151 / Math.max(1, exposed.length - 1)), y = 421 + Math.pow((x - 640) / 100, 2) * 9;
+                c.save();
+                c.translate(x, y);
+                c.rotate(Math.sin(i * 4) * .16);
+                this.drawServingPiece(id, exposed.length === 1 ? 64 : 39, 13);
+                c.restore();
+            });
+            c.restore();
+        }
+        const projection = Math.cos(angle) - .34 * Math.sin(angle);
+        if (Math.abs(projection) > .001) {
+            c.save();
+            c.translate(0, crease);
+            c.transform(1, 0, 0, projection, 0, 0);
+            if (projection > 0)
+                c.drawImage(strip, 0, crease - 407, 420, 597 - crease, 430, 0, 420, 597 - crease);
+            else {
+                const lid = () => {
+                    c.beginPath();
+                    c.moveTo(541, 0);
+                    c.bezierCurveTo(579, -3, 665, 2, 727, -1);
+                    c.quadraticCurveTo(745, -2, 744, 10);
+                    c.lineTo(741, 59);
+                    c.quadraticCurveTo(740, 68, 727, 69);
+                    c.bezierCurveTo(690, 74, 666, 85, 629, 83);
+                    c.bezierCurveTo(589, 84, 572, 75, 545, 71);
+                    c.quadraticCurveTo(536, 70, 537, 56);
+                    c.lineTo(535, 12);
+                    c.quadraticCurveTo(535, 2, 541, 0);
+                    c.closePath();
+                };
+                c.save();
+                c.translate(0, -3);
+                lid();
+                c.fillStyle = '#a57142';
                 c.fill();
-            }
-        }
-        this.drawToastMarks(0, 0, width, thickness, 37);
-        if (p.underside.scallion || p.underside.cilantro) {
-            for (let i = 0; i < 11; i++)
-                this.ellipse(Math.sin(i * 4.1) * width * .89, Math.cos(i * 1.7) * thickness * .7, 2.2, 1.1, '#728641');
-        }
-        // A shallow diagonal lap follows the surface, leaving the body in one piece.
-        c.beginPath();
-        c.moveTo(-width * .88, -thickness);
-        c.bezierCurveTo(-width * .59, -thickness * .20, -width * .28, thickness * .7, width * .42, thickness * .77);
-        c.strokeStyle = '#a96f426b';
-        c.lineWidth = 1.8;
-        c.stroke();
-        c.restore();
-        if (t > .40) {
-            c.save();
-            c.globalAlpha = Math.min(1, (t - .4) * 3);
-            c.translate(width * .965, 0);
-            c.rotate(.08);
-            const rx = thickness * .47, ry = thickness * .76;
-            this.ellipse(0, 0, rx, ry, '#bd8549');
-            this.ellipse(0, -.5, rx * .82, ry * .90, '#f4d69c');
-            this.ellipse(1, 0, rx * .61, ry * .72, '#ac7950');
-            c.save();
-            c.beginPath();
-            c.ellipse(1, 0, rx * .61, ry * .72, 0, 0, Math.PI * 2);
-            c.clip();
-            if (p.ingredients.egg)
-                this.ellipse(0, ry * .3, rx * .6, ry * .23, '#eeb955');
-            if (p.ingredients.crisp || p.ingredients.youtiao)
-                this.ellipse(2, -2, rx * .45, ry * .38, '#e6a047');
-            if (p.ingredients.ham || p.ingredients.sausage || p.ingredients.pork || p.ingredients.chicken)
-                this.ellipse(0, ry * .13, rx * .56, ry * .22, p.ingredients.ham ? '#d68b78' : '#ab6743');
-            if (p.ingredients.lettuce || p.ingredients.cilantro || p.ingredients.scallion) {
-                c.beginPath();
-                c.moveTo(-rx * .55, -ry * .03);
-                c.quadraticCurveTo(0, -ry * .76, rx * .68, -ry * .29);
-                c.strokeStyle = '#7e9f42';
-                c.lineWidth = 3.2;
+                c.restore();
+                lid();
+                c.fillStyle = '#efbc73';
+                c.fill();
+                c.save();
+                c.clip();
+                c.drawImage(back, 106, crease - 407, 208, 597 - crease, 536, 0, 208, 597 - crease);
+                const shade = c.createLinearGradient(0, 0, 0, 83);
+                shade.addColorStop(0, '#9f5c3088');
+                shade.addColorStop(.10, '#d9a05030');
+                shade.addColorStop(.45, '#fff2c020');
+                shade.addColorStop(.88, '#dbac6133');
+                shade.addColorStop(1, '#a6653473');
+                c.fillStyle = shade;
+                c.fillRect(532, -4, 216, 95);
+                c.restore();
+                lid();
+                c.lineWidth = 1.4;
+                c.strokeStyle = '#ab743fc0';
                 c.stroke();
             }
-            c.restore();
-            c.beginPath();
-            c.moveTo(-rx * .44, -ry * .60);
-            c.bezierCurveTo(rx * .83, -ry * .68, rx * .84, ry * .64, 0, ry * .57);
-            c.quadraticCurveTo(-rx * .50, ry * .50, -rx * .29, ry * .13);
-            c.strokeStyle = '#e6be7b';
-            c.lineWidth = 1.8;
-            c.stroke();
             c.restore();
         }
         c.restore();
@@ -1231,34 +1194,34 @@ export class Scene {
         }
     }
     drawFilledBag(p) {
-        const c = this.ctx, u = Math.min(1, p.foldTime / .45), top = 475 + (1 - u) * 90;
-        this.ellipse(640, 561, 69, 9, '#0003');
-        this.ellipse(640, top, 62, 10, '#8b5835');
+        const c = this.ctx, { scale, centerY, bagY, opacity } = packingPose(p.foldTime);
+        // Both passes use the same painted bag. Only the front panel occludes the food.
+        const bag = (front) => {
+            c.save();
+            c.globalAlpha = opacity;
+            c.translate(553, bagY);
+            c.scale(.96, .65);
+            c.translate(-607, -567);
+            if (front) {
+                const rim = [[608, 730], [629, 595], [637, 596], [643, 603], [651, 600], [658, 607], [665, 604], [673, 612], [680, 607], [687, 613], [694, 609], [701, 615], [709, 610], [716, 616], [723, 612], [730, 617], [739, 609], [747, 601], [754, 598], [765, 585], [772, 584], [790, 735], [732, 772]];
+                c.beginPath();
+                rim.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+                c.closePath();
+                c.clip();
+            }
+            const im = this.foodAtlas;
+            c.drawImage(im, 607 / 800 * im.naturalWidth, 567 / 800 * im.naturalHeight, 182 / 800 * im.naturalWidth, 204 / 800 * im.naturalHeight, 607, 567, 182, 204);
+            c.restore();
+        };
+        this.ellipse(640, 574, 86 * opacity, 7 * opacity, '#2b261c48');
+        bag(false);
         c.save();
-        c.translate(640, 500 - u * 13);
-        c.scale(1 - u * .4, 1 - u * .4);
-        c.translate(-640, -500);
-        this.drawWrapped(p);
+        c.translate(640, centerY);
+        c.scale(scale, scale);
+        c.translate(-640, -502);
+        this.drawWrapped(p, 1);
         c.restore();
-        const rim = Array.from({ length: 17 }, (_, i) => [580 + i * 7.5, top + (i % 2 ? 3 : 0)]);
-        this.path([...rim, [704, 556], [578, 556]], '#d69b56', '#8c5b34', 2);
-        this.path([[687, top + 2], [700, top], [704, 556], [684, 547]], '#ba7b40', '#a86d39', 1);
-        c.strokeStyle = '#f7c67f';
-        c.lineWidth = 1.5;
-        c.beginPath();
-        c.moveTo(586, top + 10);
-        c.lineTo(584, 547);
-        c.lineTo(680, 547);
-        c.lineTo(688, top + 9);
-        c.stroke();
-        c.strokeStyle = '#a56f3e66';
-        c.beginPath();
-        c.moveTo(588, top + 14);
-        c.lineTo(642, 541);
-        c.lineTo(682, top + 15);
-        c.stroke();
-        if (u > .65)
-            this.text('热煎饼', 634, 528, 12, '#86522f', 'center', 78);
+        bag(true);
     }
     drawWarmer() {
         this.ellipse(640, 560, 116, 27, '#37271f');

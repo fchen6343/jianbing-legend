@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.14.6
+
+- Tuck the edges and fold the pancake into a wide pocket. Lift it above the painted bag opening, then slide it behind the paper lip.
+- Cut individual toppings from the ingredient tray illustrations. Use the same atlas for herbs, sesame, sliced meats, lettuce, crisp and youtiao. Distinguish sweet sauce and chili oil.
+
 ## 0.14.5
 
 - Roll one continuous toasted sheet around the filling. Layer whole lettuce leaves across the pancake and draw sliced meats and blistered crisps at serving size.
