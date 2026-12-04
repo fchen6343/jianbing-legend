@@ -173,6 +173,7 @@ export class Scene {
             if (!customers.some(v => v.id === old.id))
                 this.departures.push({ look: old.look, x: old.x, age: 0 });
         const action = nextAction(g);
+        const ingredientFocus = g.started && !g.ended && action.focus.some(id => id.startsWith('food:'));
         customers.forEach((v, i) => {
             const x = customerX(i, g.profile.shop);
             let age = this.arrivals.get(v.id) ?? 0;
@@ -267,6 +268,9 @@ export class Scene {
                 this.focusRing(r, `rgba(255,220,144,${.45 + Math.sin(this.clock * 3) * .18})`);
             if (hover)
                 this.focusRing(r, '#fff1c5');
+            c.save();
+            if (ingredientFocus && !need && !hover)
+                c.globalAlpha = .72;
             const bucket = ['scallion', 'cilantro', 'sweet', 'chili'].includes(id);
             const steel = c.createLinearGradient(r.x, 0, r.x + r.w, 0);
             steel.addColorStop(0, '#64736e');
@@ -296,8 +300,11 @@ export class Scene {
             this.text(foodLabel(id, true), r.x + 35, r.y + 68, 10, '#62452d', 'center', 66);
             this.box(r.x + 70, r.y + 55, 18, 18, count < 3 ? '#ad4b35' : '#344a44', 4);
             this.text(String(count), r.x + 79, r.y + 68, 10, '#fff4d6');
-            if (need && g.started)
-                this.ellipse(r.x + 10, r.y + 11, 3, 3, '#ffe7a0');
+            c.restore();
+            if (need && g.started) {
+                this.focusRing(r, '#ffdf91');
+                this.ellipse(r.x + 10, r.y + 11, 4, 4, '#ffe7a0');
+            }
         }
         // Actual pancake layers stay on the griddle; use generated food sprites for toppings.
         const p = g.cooking;
@@ -310,10 +317,18 @@ export class Scene {
             c.rotate(-.075 * lift);
             c.scale(1 + .025 * settle, Math.max(.08, Math.abs(Math.cos(turn * Math.PI))) - .08 * settle);
             c.translate(-640, -505);
-            if (p.stage === 'bagged')
+            if (p.stage === 'bagged') {
+                if (g.warmingActive)
+                    this.drawWarmer();
                 this.drawFilledBag(p);
-            else if (p.stage === 'folding' || p.stage === 'folded')
+            }
+            else if (p.stage === 'folding' || p.stage === 'folded') {
+                const spring = p.stage === 'folded' && p.foldTime < .22 ? Math.sin(p.foldTime / .22 * Math.PI) * (1 - p.foldTime / .22) : 0;
+                c.translate(640, 516);
+                c.scale(1 + .045 * spring, 1 - .08 * spring);
+                c.translate(-640, -516);
                 this.drawWrapped(p);
+            }
             else
                 this.drawPancake(p, p.stage === 'egg' || turn < .5);
             c.restore();
@@ -330,6 +345,11 @@ export class Scene {
                     c.stroke();
                     c.restore();
                 }
+        }
+        if (p.stage === 'bagged' && !g.tutorial) {
+            const temperature = Math.round(g.servingWarmth);
+            this.panel(718, 551, 153, 29, '#4b3427f3', 8);
+            this.text((getLanguage() === 'zh' ? '温度 ' : 'Heat ') + temperature + '%', 794, 570, 14, temperature >= 75 ? '#ffe8ac' : '#ffc6a0');
         }
         if (p.stage === 'egg')
             this.drawEggOpening(p);
@@ -348,7 +368,7 @@ export class Scene {
         else if (id === 'fold') {
             this.path([[r.x + 26, r.y + 7], [r.x + 76, r.y + 7], [r.x + 68, r.y + 44], [r.x + 32, r.y + 44]], '#ecc985', '#a47242', 1.5);
             this.path([[r.x + 26, r.y + 7], [r.x + 53, r.y + 26], [r.x + 76, r.y + 7]], '#f7dba2', '#a47242', 1.5);
-            if (['folding', 'folded'].includes(p.stage) && p.foldStep > 0)
+            if (['folding', 'folded'].includes(p.stage))
                 this.text('↶', r.x + 52, r.y + 34, 27, '#80532e');
         }
         else
@@ -358,14 +378,14 @@ export class Scene {
         // The selected recipe is a single icon checklist, with the no-cilantro exception explicit.
         if (g.target && g.started && !g.ended) {
             this.panel(353, 335, 574, 70, '#fff4dbf8', 13);
-            this.text('当前订单', 370, 354, 11, '#94714b', 'left', 130);
+            this.text('当前订单', 370, 354, 13, '#765336', 'left', 130);
             if (g.target.noCilantro && !g.tutorial) {
                 this.box(815, 342, 96, 17, '#f0ddd0', 5);
-                this.text('不要香菜', 863, 355, 10, '#a44b36', 'center', 89);
+                this.text('不要香菜', 863, 355, 12, '#8a3023', 'center', 89);
             }
             const items = foods.filter(([id]) => id !== 'batter' && (g.target.recipe[id] || p.ingredients[id]));
-            const cell = Math.min(46, 535 / Math.max(1, items.length));
-            items.forEach(([id], i) => { const x = 374 + i * cell, status = ingredientStatus(g, id), index = id === 'youtiao' ? 20 : foods.findIndex(f => f[0] === id); this.hit('order:' + id, x - 4, 359, cell, 39); this.box(x - 1, 361, cell - 5, 35, status === 'done' ? '#e5ebd2' : status === 'extra' ? '#f5d4c6' : '#efe4c9', 8); this.foodArt(id, x + 2, 359, 30, 25); this.text(`${p.ingredients[id] || 0}/${g.target.recipe[id] || 0}`, x + 18, 393, 10, status === 'extra' ? '#b14e33' : '#3f7446'); });
+            const cell = Math.min(62, 535 / Math.max(1, items.length));
+            items.forEach(([id], i) => { const x = 374 + i * cell, status = ingredientStatus(g, id), index = id === 'youtiao' ? 20 : foods.findIndex(f => f[0] === id); this.hit('order:' + id, x - 4, 359, cell, 39); this.box(x - 1, 361, cell - 5, 35, status === 'done' ? '#e5ebd2' : status === 'extra' ? '#f5d4c6' : '#efe4c9', 8); this.foodArt(id, x + Math.max(0, cell / 2 - 17), 358, 34, 25); this.text(`${p.ingredients[id] || 0}/${g.target.recipe[id] || 0}`, x + cell / 2 - 3, 395, 13, status === 'extra' ? '#a53c22' : '#285635'); });
         }
         // A short hand holds telescoping metal sections. Only the tool extends.
         const claw = clawGeometry(g);
@@ -457,7 +477,7 @@ export class Scene {
             c.restore();
         }
         this.drawRotor(g);
-        this.drawFoldGuide(g);
+        this.drawFoldGuide(g, action.focus.includes('fold:edge'));
         if (this.dragging && !p.heldEgg && ['batter', 'egg', 'flipped'].includes(p.stage)) {
             c.save();
             c.beginPath();
@@ -504,9 +524,9 @@ export class Scene {
         }
         const hoverHit = [...this.hits].reverse().find(h => this.pointer.x >= h.x && this.pointer.x < h.x + h.w && this.pointer.y >= h.y && this.pointer.y < h.y + h.h);
         const tip = hoverHit?.id || (this.touchAge ? this.touchFocus : '');
-        if (tip && !(tip === 'fold' && p.stage === 'folding' && !p.foldStep) && (tip.startsWith('food:') || tip.startsWith('order:') || toolIds.includes(tip))) {
+        if (tip && (tip.startsWith('food:') || tip.startsWith('order:') || toolIds.includes(tip))) {
             const h = this.hits.find(v => v.id === tip) || { x: 550, y: 620, w: 180, h: 30 };
-            const label = tip === 'fold' && ['folding', 'folded'].includes(p.stage) && p.foldStep > 0 ? '退回上一折' : tip.includes(':') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') : ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'][toolIds.indexOf(tip)];
+            const label = tip === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : tip.includes(':') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') : ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'][toolIds.indexOf(tip)];
             const x = Math.min(1178, Math.max(102, h.x + h.w / 2));
             this.panel(x - 84, h.y - 32, 168, 25, '#332d25f5', 8);
             this.text(label, x, h.y - 15, 12, '#fff0cf', 'center', 154);
@@ -712,7 +732,7 @@ export class Scene {
         foods.filter(([id]) => !isHerb(id) && !['batter', 'egg', 'sweet', 'chili'].includes(id)).forEach(([id], j) => {
             const under = p.underside[id] || 0;
             const count = showEggSide ? under : (p.ingredients[id] || 0) - under;
-            const pack = ['folding', 'folded', 'bagged'].includes(p.stage) ? Math.min(1, p.foldStep + p.foldProgress) : 0;
+            const pack = ['folding', 'folded', 'bagged'].includes(p.stage) ? p.stage === 'folding' ? p.foldProgress : 1 : 0;
             for (let n = 0; n < count; n++) {
                 const x = 530 + (n % 3) * 76 + Math.sin(j * 3) * 14, y = 462 + Math.floor(n / 3) * 40 + Math.cos(j * 4) * 12;
                 const fx = x + (600 + n % 2 * 35 + Math.sin(j * 3) * 8 - x) * pack, fy = y + (435 + Math.floor(n / 2) * 12 + Math.cos(j * 4) * 5 - y) * pack;
@@ -786,7 +806,9 @@ export class Scene {
     }
     drawWrapped(p) {
         const c = this.ctx;
-        const left = p.foldStep > 0 ? 1 : p.foldProgress, right = p.foldStep > 1 ? 1 : p.foldStep === 1 ? p.foldProgress : 0, bottom = p.foldStep > 2 ? 1 : p.foldStep === 2 ? p.foldProgress : 0;
+        const drag = p.stage === 'folding' ? p.foldProgress : 1;
+        const ease = (n) => { const u = Math.max(0, Math.min(1, n)); return u * u * (3 - 2 * u); };
+        const left = ease(drag / .64), right = ease((drag - .08) / .65), bottom = ease((drag - .27) / .73);
         const lx = 550 - Math.cos(left * Math.PI) * 115, rx = 730 + Math.cos(right * Math.PI) * 115, by = 535 + Math.cos(bottom * Math.PI) * 55;
         c.save();
         c.beginPath();
@@ -843,42 +865,42 @@ export class Scene {
         if (u > .65)
             this.text('热煎饼', 634, 528, 12, '#86522f', 'center', 78);
     }
-    drawFoldGuide(g) {
-        if (g.cooking.stage !== 'folding')
+    drawWarmer() {
+        this.ellipse(640, 560, 116, 27, '#37271f');
+        this.ellipse(640, 554, 108, 24, '#8a5741');
+        this.ellipse(640, 551, 90, 17, '#f5ab56');
+        this.ellipse(640, 550, 78, 13, '#ca693d');
+        this.ellipse(726, 559, 4, 3, '#ffe5a0');
+    }
+    drawFoldGuide(g, show) {
+        const p = g.cooking, h = foldTarget;
+        if (!g.started || g.ended || g.paused || !show)
             return;
-        const c = this.ctx, p = g.cooking, h = foldTarget(g);
-        const r = { x: h.x - h.w / 2, y: h.y - h.h / 2, w: h.w, h: h.h };
-        this.hit('fold:edge', r.x, r.y, r.w, r.h);
-        if (!p.foldDragging)
-            this.focusRing(r, '#fff0ab');
+        this.hit('fold:edge', h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+        if (p.foldDragging)
+            return;
+        const c = this.ctx, y = h.y;
         c.save();
         c.lineCap = 'round';
-        c.lineWidth = 3;
-        c.setLineDash([6, 7]);
-        c.strokeStyle = '#fff0aa';
+        c.strokeStyle = '#81512fe6';
+        c.lineWidth = 9;
         c.beginPath();
-        c.moveTo(h.x, h.y);
-        c.lineTo(h.tx, h.ty);
+        c.moveTo(600, y);
+        c.quadraticCurveTo(640, y + 8, 680, y);
         c.stroke();
-        c.setLineDash([]);
-        const a = Math.atan2(h.ty - h.y, h.tx - h.x);
-        for (const sign of [-1, 1]) {
-            c.beginPath();
-            c.moveTo(h.tx - 13 * Math.cos(a + sign * .5), h.ty - 13 * Math.sin(a + sign * .5));
-            c.lineTo(h.tx, h.ty);
-            c.stroke();
-        }
-        c.strokeStyle = '#fff3c6';
-        c.lineWidth = 2;
+        c.strokeStyle = '#ffebaa';
+        c.lineWidth = 4;
         c.beginPath();
-        c.ellipse(h.tx, h.ty, 12, 8, 0, 0, Math.PI * 2);
+        c.moveTo(600, y - 1);
+        c.quadraticCurveTo(640, y + 7, 680, y - 1);
+        c.stroke();
+        const arrowY = 520 + 3 * Math.sin(this.clock * 5);
+        c.beginPath();
+        c.moveTo(630, arrowY + 6);
+        c.lineTo(640, arrowY - 5);
+        c.lineTo(650, arrowY + 6);
         c.stroke();
         c.restore();
-        const guide = nextAction(g);
-        this.panel(471, 581, 338, 25, '#4c3a2af0', 8);
-        this.text(guide.detail, 640, 598, 11, '#fff1c9', 'center', 322);
-        for (let i = 0; i < 3; i++)
-            this.ellipse(622 + i * 18, 612, 4, 2.5, i < p.foldStep ? '#b4d782' : i === p.foldStep ? '#ffe29a' : '#b6996899');
     }
     drawEggs(p) {
         const c = this.ctx;

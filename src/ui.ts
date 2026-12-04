@@ -1,5 +1,6 @@
 import {rotorWorking} from './systems/equipment.js';
-import {Game,Food,foods,theftReach,foldTargets} from './systems/game.js';
+import {Game,Food,foods,theftReach,foldTarget} from './systems/game.js';
+export {foldTarget};
 export interface Rect {x:number;y:number;w:number;h:number;}
 export const griddle={x:640,y:505,rx:205,ry:94};
 export function insideGriddle(x:number,y:number){return ((x-griddle.x)/griddle.rx)**2+((y-griddle.y)/griddle.ry)**2<=1;}
@@ -20,20 +21,19 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
  if(p.stage==='flipped'){
   const needed=foods.filter(([id])=>id!=='batter'&&(c?.recipe[id]||0)>(p.ingredients[id]||0)).map(([id])=>'food:'+id);
   const brush=Boolean(p.ingredients.sweet||p.ingredients.chili)&&p.sauce<1;
-  return {step:3,key:needed.length?'补齐订单配料':brush?'刷匀酱料':'可以折叠了',detail:needed.length?'发光的食材是这张订单还缺的':brush?'按住饼面拖动，将酱料刷匀':'点击折叠，开始三步拖折',focus:needed.length?needed:brush?['scrape']:['fold'],progress:brush?p.sauce:0};
+  return {step:3,key:needed.length?'补齐订单配料':brush?'刷匀酱料':'向上折饼',detail:needed.length?'发光的食材是这张订单还缺的':brush?'按住饼面拖动，将酱料刷匀':'按住饼的下沿，向上拖拢',focus:needed.length?needed:brush?['scrape']:['fold','fold:edge'],progress:brush?p.sauce:0};
  }
  if(p.stage==='folding')return foldAction(g);
  if(p.stage==='folded')return {step:4,key:p.foldTime<.22?'正在折叠':'装进纸袋',detail:p.foldTime<.22?'稍等一下，热煎饼马上包好':'点击纸袋，准备交给顾客',focus:p.foldTime<.22?[]:['bag'],progress:Math.min(1,p.foldTime/.22)};
  return {step:5,key:'交给这位顾客',detail:'点击正在制作的顾客完成交餐',focus:g.target?['customer:'+g.target.id]:[],progress:1};
 }
 export function ingredientStatus(g:Game,id:Food){const expected=g.target?.recipe[id]||0,actual=g.cooking.ingredients[id]||0;return actual>expected?'extra':actual>=expected&&expected>0?'done':'needed';}
-export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)return id==='discard';return id==='discard'?p.stage!=='empty':id==='scrape'?['batter','egg','flipped'].includes(p.stage):id==='flip'?p.stage==='egg'&&!!p.ingredients.egg&&p.eggSpread>=1:id==='fold'?(['folding','folded'].includes(p.stage)?p.foldStep>0:p.stage==='flipped'&&(!(p.ingredients.sweet||p.ingredients.chili)||p.sauce>=1)):id==='bag'?p.stage==='folded'&&p.foldTime>=.22:true;}
+export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)return id==='discard';return id==='discard'?p.stage!=='empty':id==='scrape'?['batter','egg','flipped'].includes(p.stage):id==='flip'?p.stage==='egg'&&!!p.ingredients.egg&&p.eggSpread>=1:id==='fold'?(['folding','folded'].includes(p.stage)||p.canFold()):id==='bag'?p.stage==='folded'&&p.foldTime>=.22:true;}
 
 export function customerX(index:number,shop:boolean){return shop?373+index*137:445+index*190;}
 
 export function eggAction(g:Game,step:number){const egg=g.cooking.heldEgg!;return {step,key:egg.phase==='held'?'敲开鸡蛋':'拉开蛋壳',detail:egg.phase==='held'?'点饼面中央敲蛋，再按住向两侧拉开':'按住蛋壳，向左或右拉开',focus:[egg.phase==='held'?'egg:crack':'egg:open'],progress:0};}
-export function foldAction(g:Game){const p=g.cooking;return {step:g.tutorial?7:4,key:['折起左边','折起右边','托起下边'][p.foldStep],detail:['从左边拖向中间，包住馅料','从右边拖向中间，盖好饼边','从下边向上托起，完成最后一折'][p.foldStep],focus:['fold:edge'],progress:p.foldProgress};}
-export function foldTarget(g:Game){return foldTargets[g.cooking.foldStep];}
+export function foldAction(g:Game){return {step:g.tutorial?7:4,key:'向上折饼',detail:'按住饼的下沿，向上拖拢',focus:['fold:edge'],progress:g.cooking.foldProgress};}
 const tutorialSteps = [
  ['倒入面糊','点击面糊壶，开始制作','food:batter'],
  ['摊开煎饼','沿铁板上的环形轨道拖动，补齐亮点附近的缺口','scrape'],
@@ -41,7 +41,7 @@ const tutorialSteps = [
  ['抹匀鸡蛋','从蛋黄开始拖动，把蛋液涂到整张饼','scrape'],
  ['可以翻面了','点击铲子，把煎饼翻过来','flip'],
  ['放入果篦儿','点击脆片托盘，加一片果篦儿','food:crisp'],
- ['可以折叠了','点击折叠，开始三步拖折','fold'],
+ ['向上折饼','按住饼的下沿，向上拖拢','fold'],
  ['装进纸袋','点击纸袋，准备交给顾客','bag'],
  ['交给这位顾客','点击正在制作的顾客完成交餐','customer'],
 ] as const;
@@ -62,7 +62,7 @@ export function tutorialAction(g:Game){
  };
  const i=indexByStage[p.stage];
  const [key,detail,target]=tutorialSteps[i];
- const focus=target==='customer'?(g.target?['customer:'+g.target.id]:[]):[target];
+ const focus=target==='customer'?(g.target?['customer:'+g.target.id]:[]):target==='fold'?['fold','fold:edge']:[target];
  const progress=i===1?p.spread:i===3?p.eggSpread:0;
  return {step:i+1,key,detail,focus:p.stage==='folded'&&p.foldTime<.22?[]:focus,progress};
 }

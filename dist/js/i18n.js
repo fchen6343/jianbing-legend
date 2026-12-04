@@ -2,6 +2,11 @@ let language = 'zh';
 export function getLanguage() { return language; }
 export function setLanguage(value) { language = value; }
 const english = {
+    "向上折饼": "Fold upwards",
+    "按住饼的下沿，向上拖拢": "Hold the lower edge and drag up to wrap",
+    "折好了，装进纸袋吧": "Wrapped! Put it in a paper bag.",
+    "已展开，可以重新折饼": "Unwrapped. Fold it again when ready.",
+    "展开煎饼": "Unwrap pancake",
     "沿铁板上的环形轨道拖动，补齐亮点附近的缺口": "Drag around the ring and fill the gaps by the dot",
     "拿一颗鸡蛋": "Pick up an egg",
     "点击蛋盘拿一颗鸡蛋": "Tap the egg tray to pick up one egg",
@@ -155,7 +160,7 @@ const english = {
     "直接按住铁板移动，摊饼或刷酱": "Drag on the griddle to spread batter or brush sauce",
     "不要香菜": "NO cilantro",
     "煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客": "Jianbing Legend: select ingredients, drag to spread, and click tools or customers",
-    "鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，依次拖折左边、右边和下边；折叠工具可退回上一折。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。": "Use a mouse or touchscreen. Circle to spread the batter. Pick up an egg, tap the pancake to crack it, and pull the shell left or right. Start at the yolk and spread it. Tap the egg tray again to return an unopened egg. Then flip, fill and brush. Drag the left, right and bottom edges to fold; the fold tool undoes the last edge. Bag and serve. Click the boss to restock and tap sneaky claws."
+    "鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。": "Use a mouse or touchscreen. Circle to spread the batter. Pick up an egg, tap the pancake to crack it, and pull the shell left or right. Start at the yolk and spread it. Tap the egg tray again to return an unopened egg. Then flip, fill and brush. Drag up once from the lower edge. Tap Fold again to unwrap. Bag and serve. Click the boss to restock and tap sneaky claws."
 };
 const foodEnglish = { batter: 'Batter', egg: 'Egg', scallion: 'Scallions', cilantro: 'Cilantro', sesame: 'Sesame', sweet: 'Sweet sauce', chili: 'Chili sauce', crisp: 'Guobier crisp', ham: 'Ham', pork: 'Pork', sausage: 'Sausage', lettuce: 'Lettuce', chicken: 'Chicken', youtiao: 'Youtiao' };
 const foodChinese = { batter: '面糊', egg: '鸡蛋', scallion: '葱花', cilantro: '香菜', sesame: '芝麻', sweet: '甜面酱', chili: '辣椒酱', crisp: '果篦儿', ham: '火腿', pork: '里脊', sausage: '烤肠', lettuce: '生菜', chicken: '鸡柳', youtiao: '果子' };

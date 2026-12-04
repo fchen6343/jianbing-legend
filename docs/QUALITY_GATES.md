@@ -14,7 +14,7 @@ This changes implementation priority without cancelling scope. The linked Chines
 |---|---|---|
 | Batter / 摊糊 | v0.10.0 introduces angular coverage, local spreading and circular guidance / 改为旋转覆盖、局部铺开、环形引导 | Representative mouse and touch play; user enjoyment / 鼠标触屏代表性试玩、趣味性反馈 |
 | Eggs / 鸡蛋 | v0.11.0: pick, tap, pull shell, settle and spatially spread each egg / 手动拿蛋、敲壳、拉开、落液和逐蛋空间涂抹 | One real double-egg browser order passed; ten-order/human/touch review pending / 一张双蛋浏览器整单通过，十单/真人/触屏待验收 |
-| Folding / 折叠 | v0.12.0: left/right/bottom drag folds, rollback, undo and filling-aware bag / 三边拖折、回落、撤回及按实际馅料装袋 | One double-egg browser order with rollback/undo passed; human/touch review pending / 一张双蛋整单含回落/撤回通过，真人/触屏待验收 |
+| Folding / 折叠 | v0.14.0: one upward drag drives both wings and the bottom flap, with rollback and unwrap / 一次上拖带动两翼与底边，保留回落和展开 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
 | Automation / 设备 | v0.13.0: first working rotor, workshop/trial, ¥550, saved switch / 首台旋转刮板、厨具屋/试用、价格与开关存档 | Workshop/insufficient-funds/pause observed; completion/manual/purchase persistence blocked by browser timeout; seven other devices pending / 厨具屋/余额不足/暂停已观察；继续/手动/购买持久化因浏览器超时待验；另七类设备待做 |
 | Saves / 存档 | One browser profile, no slots/import/export / 单个本机档案，无三槽导入导出 | Three isolated slots, migration and recovery / 三槽隔离、迁移、恢复 |
 | Screens / 场景 | Cooking, decor dialog and first-device workshop / 制作、装饰弹窗和首台设备厨具屋 | Separate hub, full workshop, decor and other screens / 经营中心、完整厨具屋、装修等 |

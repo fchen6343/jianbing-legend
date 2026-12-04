@@ -1,3 +1,4 @@
+import {foldTarget} from '../dist/js/systems/game.js';
 export function spreadBatter(p){for(let i=0;i<=32;i++){const a=i/32*Math.PI*2;p.drag(640+Math.cos(a)*135,505+Math.sin(a)*58,30);}}
 
 export function crackEgg(p,inventory,x=585+(p.ingredients.egg||0)%3*55,y=487){
@@ -16,7 +17,8 @@ export function spreadEgg(p){
 }
 
 export function completeFold(p){
- for(const h of [{x:470,y:502,tx:620,ty:502},{x:810,y:502,tx:660,ty:502},{x:640,y:569,tx:640,ty:494}].slice(p.foldStep)){
-  p.beginFold(h.x,h.y);for(let k=1;k<=10;k++)p.pullFold(h.x+(h.tx-h.x)*k/10,h.y+(h.ty-h.y)*k/10);p.releaseFold();
- }
+ const h=foldTarget;
+ p.beginFold(h.x,h.y);
+ for(let step=1;step<=10&&p.stage==='folding';step++)p.pullFold(h.x,h.y+(h.ty-h.y)*step/10);
+ p.releaseFold();
 }

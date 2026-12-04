@@ -20,7 +20,7 @@ test('coaching follows a real double-egg order through spread, flip, sauce, bag 
  assert.ok(toolEnabled(g,'flip'));assert.ok(g.cooking.flip());
  for(const [id] of foods)if(g.target.recipe[id]&&!g.cooking.ingredients[id])g.cooking.add(id,g.inventory);
  assert.deepEqual(nextAction(g).focus,['scrape']);assert.equal(toolEnabled(g,'fold'),false);
- g.cooking.drag(640,505,550);assert.deepEqual(nextAction(g).focus,['fold']);assert.ok(g.cooking.fold());completeFold(g.cooking);
+ g.cooking.drag(640,505,550);assert.deepEqual(nextAction(g).focus,['fold','fold:edge']);assert.ok(g.cooking.fold());completeFold(g.cooking);
  assert.equal(toolEnabled(g,'bag'),false);g.cooking.tick(.7);assert.deepEqual(nextAction(g).focus,['bag']);assert.ok(g.cooking.bag());
  assert.deepEqual(nextAction(g).focus,['customer:'+g.target.id]);assert.ok(g.serve());
  assert.ok(insideGriddle(640,505));assert.equal(insideGriddle(850,610),false);
@@ -50,17 +50,4 @@ test('single-egg tutorial focus follows the recipe and blocks skipped cooking st
  assert.equal(nextAction(g).step,9);
  assert.deepEqual(nextAction(g).focus,['customer:'+g.target.id]);
  assert.ok(g.serve());
-});
-
-test('first paid service introduces one new ingredient at a time before regular orders',()=>{
- const first=new Game(()=>.2,undefined,false,true);
- for(let i=0;i<3;i++)first.newCustomer();
- const base={batter:1,egg:1,sweet:1,crisp:1};
- assert.deepEqual(first.customers[0].recipe,base);
- assert.deepEqual(first.customers[1].recipe,{...base,scallion:1});
- assert.equal(first.customers[2].recipe.egg,2);
- assert.ok(first.switchMode('tianjin'));
- assert.deepEqual(first.customers[0].recipe,base);
- assert.deepEqual(first.customers[1].recipe,{...base,scallion:1});
- assert.equal(new Game(()=>.2).makeRecipe().egg,2);
 });

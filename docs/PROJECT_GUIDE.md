@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.13.3 · 打蛋与撒料反馈 / Cracking and ingredient feedback**.
+当前版本 / Current version: **v0.14.0 · 一拖折饼与首日经营 / One-drag folding and first-day service**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -14,8 +14,8 @@
 | 摊蛋 / Spread egg | 从落稳的蛋黄开始拖动，将蛋液涂到整张饼；双蛋都要抹匀。松手可接着做。 | Start at a settled yolk and spread it over the pancake; coat both eggs when ordered. Lift and resume as needed. |
 | 翻面 / Flip | 按订单加葱花等，蛋液摊好后点铲子；背面材料不再显示。 | Add ordered herbs, then flip when the eggs are spread. Underside ingredients become hidden. |
 | 刷酱 / Sauce | 加入订单酱料和馅料，按住饼面刷匀。果子和果篦儿使用不同图标。 | Add ordered sauces/fillings and brush the pancake. Youtiao and guobier use distinct art. |
-| 三折 / Folds | 点折叠，按箭头拖左、右、下边；不到位松手会回落。点折叠工具可退回上一折。 | Tap Fold, then drag left/right/bottom edges along the arrows. Short releases roll back; tap Fold again to undo an edge. |
-| 交餐 / Serve | 三折完成后点纸袋，再点目标顾客。 | After all folds, tap Bag, then the selected customer. |
+| 折饼 / Folds | 从发光的饼底边向上连续拖一次。左右两翼和下缘随拖动合拢；半途松手会回落，点折叠工具可以展开。 | Drag the highlighted lower edge up once. The sides and bottom follow the drag; short releases roll back. Tap Fold to unwrap. |
+| 交餐 / Serve | 折好后点击纸袋，再点目标顾客。装袋后显示温度。 | Bag the folded pancake, then tap its customer. The bag shows serving temperature. |
 | 补货 / Restock | 点击右侧老板，五秒搬货补齐；库存不够时可在教程中补货。 | Ask the boss to fetch and refill stock in five seconds; practice also supports restocking. |
 | 偷吃 / Theft | 点击夹头或握柄打断伸缩夹，避免丢失最多两份库存。 | Tap a claw tip or grip to stop theft of up to two portions. |
 | 重做 / Retry | 丢弃清理当前饼，已用食材不退；拿起但未打开的蛋不扣库存。 | Discard clears the pancake without refunding used ingredients; unopened eggs use no stock. |

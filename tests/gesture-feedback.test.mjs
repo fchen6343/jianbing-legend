@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Game,Inventory,foldTargets} from '../dist/js/systems/game.js';
+import {Cooking,Game,Inventory,foldTarget} from '../dist/js/systems/game.js';
 import {setLanguage} from '../dist/js/i18n.js';
 import {spreadBatter} from './helpers.mjs';
 
@@ -31,16 +31,13 @@ test('regrabbing the shell measures travel from the new contact and never spends
  assert.equal(inventory.stock.egg,7);
 });
 
-test('folding accepts an off-center grip and requires travel in the intended direction',()=>{
+test('fold accepts a grab toward either side of the lower edge',()=>{
  const cooking=new Cooking();
  cooking.stage='flipped';
- assert.ok(cooking.fold());
- const edge=foldTargets[0];
- assert.ok(cooking.beginFold(edge.x-25,edge.y+25));
- assert.equal(cooking.pullFold(edge.x-45,edge.y+25),false);
- assert.equal(cooking.foldProgress,0);
- assert.ok(cooking.pullFold(edge.x+90,edge.y+44));
- assert.equal(cooking.foldStep,1);
+ const h=foldTarget;
+ assert.ok(cooking.beginFold(h.x+110,h.y+4));
+ assert.ok(cooking.pullFold(h.x+105,h.ty));
+ assert.equal(cooking.stage,'folded');
 });
 
 test('wrong orders name missing and extra portions in both languages',()=>{

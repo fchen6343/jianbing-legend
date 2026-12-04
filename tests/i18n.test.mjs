@@ -27,18 +27,21 @@ test('switching language translates active messages, all ingredients and a full 
  }finally{setLanguage('zh');}
 });
 
-test('Pages output matches the offline game and has an independent bilingual entry point',()=>{
+test('Pages starts with small HTML and deferred assets while offline remains self-contained',()=>{
  const html=fs.readFileSync('docs/index.html','utf8');
- assert.equal(html,fs.readFileSync('play.html','utf8'));
+ const script=fs.readFileSync('docs/game.js','utf8');
+ const offline=fs.readFileSync('play.html','utf8');
  assert.match(html,/id="language"/);
- const images=Array.from(html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g));
+ assert.match(html,/<script defer src="\.\/game\.js\?v=[0-9a-f]+"/);
+ assert.ok(Buffer.byteLength(html)<8000);
+ assert.doesNotMatch(html,/data:image/);
+ assert.doesNotMatch(script,/^import .+from /m);
+ const assets=Array.from(script.matchAll(/"\.\/assets\/([^"]+\.webp)"/g),m=>m[1]);
+ assert.equal(assets.length,5);
+ for(const name of assets)assert.equal(fs.readFileSync('docs/assets/'+name).toString('ascii',8,12),'WEBP');
+ const images=Array.from(offline.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g));
  assert.equal(images.length,5);
- for(const [,base64] of images){
-  const bytes=Buffer.from(base64,'base64');
-  assert.equal(bytes.toString('ascii',8,12),'WEBP');
- }
- assert.ok(Buffer.byteLength(html)<1_250_000,'The self-contained build must stay below 1.25 MB');
- assert.doesNotMatch(html,/<script[^>]+src=/);
- assert.doesNotMatch(html,/^import .+from /m);
+ assert.ok(Buffer.byteLength(offline)<1_250_000);
+ assert.doesNotMatch(offline,/<script[^>]+src=/);
  assert.ok(fs.existsSync('docs/.nojekyll'));
 });

@@ -1,5 +1,11 @@
 # 更新记录 / Changelog
 
+## 0.14.0
+
+- Load the web shell, game code, and artwork separately while keeping one-file offline play.
+- Fold with one upward drag and highlight the current work area and order.
+- Add four progressive first-day orders and a ¥12 warming tray with visible serving temperature.
+
 ## 0.13.3
 
 - Rework egg contact, shell opening and liquid landing. Scatter herbs across the whole pancake with distinct, lasting pieces.

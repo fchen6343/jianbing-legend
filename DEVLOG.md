@@ -349,3 +349,9 @@ Still pending: seven other devices, full hub, three saves, purchasing/costs, fre
 现有练习第一单是 12 步双蛋单。此次改为 9 步的单蛋果篦儿练习，保留摊糊、敲壳、摊蛋、三次拖折和装袋。首日前两张正式订单分别加入甜面酱和葱花。选择先减少配料与重复动作，以便保留直接制作的练习。教程卡保留当前步骤与跳过按钮，操作说明移至铁板下方单独显示。代码检查了教程、订单栏和底部提示的布局，未完成实机画面检查。
 
 The prior practice order took 12 steps and used two eggs. The new nine-step guobier order uses one egg while preserving the manual cooking and folds. The first two paid orders add sweet sauce and then scallions. Tests cover the guided order, first-day recipes and the existing normal/commercial-day routes. Chrome stopped during verification, so browser visuals, physical touch, human play and ten-order feel are pending. In desktop Chrome, the new page loaded with original art, showed the single-egg order at step 1/9, and advanced to 2/9 on pouring batter. Real pointer drags spread most of the batter. The signpost at the center competed with the ring, so the ring now carries the tutorial guidance. Full browser service is still pending.
+
+## v0.14.0 · 折饼与首日经营
+
+线上 HTML、游戏代码、图集分开加载，离线版仍打包成一份文件。折饼从饼下沿向上拖一次，左右翼和底边随拖动合拢，短拖回落，可展开重折。首日四张引导单逐张开放，练习基础款、葱花香菜、不要香菜和双蛋。¥12 保温台延长装袋后的满温时间，商店可关闭，温度会影响实际评分和收入。当前食材和操作工具高亮，订单数量加大。
+
+自动测试验证整单、折叠回落、首日点单和保温购买。实体触屏的操作手感及弱网实测待验证。

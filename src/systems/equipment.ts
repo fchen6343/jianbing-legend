@@ -1,6 +1,17 @@
 import type {Game} from './game.js';
 
 export const rotorEquipment={id:'rotor',cost:550,secondsPerTurn:3.2} as const;
+export const warmerCost=12;
+export function warmerAvailable(g:Game){return !g.started||g.ended||g.cooking.stage==='empty';}
+export function buyWarmer(g:Game){
+ const p=g.profile;
+ if(g.tutorial||!warmerAvailable(g)||p.warmerOwned||!Number.isFinite(p.wallet)||p.wallet<warmerCost)return false;
+ p.wallet-=warmerCost;p.warmerOwned=true;p.warmerOn=true;return true;
+}
+export function toggleWarmer(g:Game){
+ if(g.tutorial||!warmerAvailable(g)||!g.profile.warmerOwned)return false;
+ g.profile.warmerOn=!g.profile.warmerOn;return true;
+}
 export function equipmentPreparation(g:Game){return !g.started||g.ended;}
 export function buyRotor(g:Game){
  const p=g.profile;
