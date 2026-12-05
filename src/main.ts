@@ -116,7 +116,7 @@ document.querySelector('#shop-body')!.addEventListener('click',e=>{const button=
  if(button.dataset.mode==='classic'||button.dataset.mode==='tianjin'){game.switchMode(button.dataset.mode);scene.notify(game.message);}
  if((!game.started||game.ended)&&button.dataset.festival)profile.festival=button.dataset.festival as Festival;
  saveProgress();toolbar();});
-function copyArtwork(target:Scene){target.background=scene.background;target.neighbors=scene.neighbors;target.kitchen=scene.kitchen;target.foodAtlas=scene.foodAtlas;target.hands=scene.hands;}
+function copyArtwork(target:Scene){target.market=scene.market;target.background=scene.background;target.neighbors=scene.neighbors;target.kitchen=scene.kitchen;target.foodAtlas=scene.foodAtlas;target.hands=scene.hands;}
 function benchReset(){if(!benchGame)return;benchGame.cooking=new Cooking();benchGame.inventory.stock.batter=8;benchGame.addFood('batter');benchPaused=false;benchPointer=null;if(benchScene)benchScene.dragging=false;}
 function renderEquipment(){
  if(!benchGame){benchGame=new Game(()=>.5,{...profile,owned:[...profile.owned],equipped:[...profile.equipped],events:{...profile.events},rotorOwned:true,rotorOn:true});benchGame.started=true;benchReset();}
@@ -201,7 +201,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&equipmentD
 let previous=performance.now();
 function frame(now:number){const dt=Math.min(.1,(now-previous)/1000);previous=now;if(!document.hidden){if(equipmentDialog.open&&benchGame&&benchScene){if(!benchPaused&&benchScene.upgradeAge<=0){tickRotor(benchGame,dt);benchGame.cooking.tick(dt);}benchScene.drawWorkshop(benchGame,benchPaused?0:dt);updateBenchStatus();}const wasRefilling=game.inventory.refill>0;game.tick(dt);if(wasRefilling&&!game.inventory.refill)sound.play('sprinkle');saveProgress();if(game.started&&!game.ended&&!game.paused)sound.tick(dt,!['empty','bagged','folded'].includes(game.cooking.stage),dragging,game.cooking.stage==='flipped');else sound.activity(false);sound.motorActivity(equipmentDialog.open?!!benchGame&&!benchPaused&&rotorWorking(benchGame):game.started&&!game.ended&&!game.paused&&rotorWorking(game));scene.dragging=dragging;scene.muted=sound.muted;if(screen==='service'){lobbyBackdrop='';scene.draw(game,game.paused?0:dt);renderPanControls();}else if(screen!==lobbyBackdrop){scene.drawLobby(screen==='summary');lobbyBackdrop=screen;}if(!loading.hidden)loading.hidden=true;if(game.ended&&!saved){screen='summary';stopGesture();if(!game.tutorial){profile.days++;saveProgress();}try{localStorage.setItem('jianbing-legend:last-day',JSON.stringify({version:2,money:game.money,served:game.served,satisfaction:game.satisfaction,date:new Date().toISOString()}));}catch{}saved=true;toolbar();}}requestAnimationFrame(frame);}
 
-const artwork=[scene.background,scene.neighbors,scene.kitchen,scene.foodAtlas,scene.hands];
+const artwork=[scene.background,scene.neighbors,scene.kitchen,scene.foodAtlas,scene.hands,scene.market];
 const loadingBar=document.querySelector<HTMLProgressElement>('#loading-progress')!;
 const loadingPercent=document.querySelector<HTMLElement>('#loading-percent')!;
 const loadingStatus=document.querySelector<HTMLElement>('#loading-status')!;
@@ -214,7 +214,7 @@ loadingStatus.textContent=bi('正在摆好摊位…','Setting up the stall…');
 showLoadingProgress(90);
 Promise.all(artwork.map(async image=>{
  await image.decode();
- showLoadingProgress(90+ ++decoded*2);
+ showLoadingProgress(90+Math.round(++decoded*10/artwork.length));
 })).then(
  ()=>{previous=performance.now();requestAnimationFrame(frame);},
  ()=>{loadingStatus.textContent=bi('美术加载失败，请刷新页面重试。','Artwork failed to load. Refresh to try again.');}
