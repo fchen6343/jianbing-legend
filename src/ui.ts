@@ -4,7 +4,7 @@ export {foldTarget};
 export interface Rect {x:number;y:number;w:number;h:number;}
 export const griddle={x:640,y:505,rx:205,ry:94};
 export function insideGriddle(x:number,y:number){return ((x-griddle.x)/griddle.rx)**2+((y-griddle.y)/griddle.ry)**2<=1;}
-const trayBounds: readonly (readonly number[])[] = [[14,78,258,195],[299,303,178,256],[27,274,270,105],[20,380,275,118],[8,498,288,132],[274,145,142,128],[417,151,133,131],[12,681,218,101],[1065,169,439,106],[240,681,188,101],[1065,276,446,103],[1065,379,461,122],[1073,30,412,138],[1064,501,469,145]];
+const trayBounds: readonly (readonly number[])[] = [[14,78,258,195],[299,303,178,256],[27,274,270,105],[20,380,275,118],[8,498,288,132],[274,145,142,128],[417,151,133,131],[12,681,218,101],[1065,169,439,106],[240,681,188,101],[1065,276,446,103],[1065,379,461,122],[1073,30,412,138],[1064,501,469,136]];
 export function stationRect(index:number):Rect{
  const [x,y,w,h]=trayBounds[index];
  return {x:x*1280/1536,y:300+y*.5,w:w*1280/1536-.01,h:h*.5-.01};
