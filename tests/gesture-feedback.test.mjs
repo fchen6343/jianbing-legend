@@ -28,7 +28,7 @@ test('regrabbing the shell measures travel from the new contact and never spends
  assert.equal(cooking.pullEgg(698,470,inventory),false);
  assert.ok(cooking.pullEgg(651,470,inventory));
  assert.equal(cooking.pullEgg(640,470,inventory),false);
- assert.equal(inventory.stock.egg,7);
+ assert.equal(inventory.stock.egg,11);
 });
 
 test('fold accepts a grab toward either side of the lower edge',()=>{

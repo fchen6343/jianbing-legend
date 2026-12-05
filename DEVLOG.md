@@ -1,5 +1,9 @@
 # 开发日志 / Development log
 
+## 2026-12-05 · v0.15.0
+
+Added between-day management, title and settings screens, a second and third griddle, timed flipping and visible ingredient quantities. Exercised automation with two simultaneous double-egg orders, save migration, pause, stock consumption and the pan limit. Touch acceptance remains pending.
+
 ## 2026-12-04 · v0.14.6
 
 Checked canvas-rendered ingredient cutouts, side folds, closing face and the lift/insert motion with a fully loaded pancake. Reused the shipped atlas for portions and both sides of the paper bag. Physical touch review remains pending.
