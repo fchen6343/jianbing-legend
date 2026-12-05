@@ -2,6 +2,7 @@ let language = 'zh';
 export function getLanguage() { return language; }
 export function setLanguage(value) { language = value; }
 const english = {
+    "收摊后可以切换模式": "Change recipe mode after closing.",
     "向上折饼": "Fold upwards",
     "按住饼的下沿，向上拖拢": "Hold the lower edge and drag up to wrap",
     "折好了，装进纸袋吧": "Wrapped! Put it in a paper bag.",
