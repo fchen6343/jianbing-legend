@@ -37,16 +37,16 @@ test('first-day cookbook only advances after a correct delivery',()=>{
 test('the first correct order funds a persistent warmer that improves the next held order',()=>{
  const g=new Game(()=>.2,undefined,false,true);
  g.started=true;g.newCustomer();assert.ok(!buyWarmer(g));
- cookOrder(g);assert.ok(g.serve());const balance=g.profile.wallet;
+ cookOrder(g);assert.ok(g.serve());const balance=g.profile.wallet;assert.ok(!buyWarmer(g));g.ended=true;
  assert.ok(buyWarmer(g));assert.equal(g.profile.wallet,balance-warmerCost);assert.ok(!buyWarmer(g));
  assert.ok(restoreProfile(JSON.stringify(g.profile)).warmerOn);
  assert.ok(!restoreProfile('{"version":1,"warmerOn":true}').warmerOn);
- cookOrder(g);
+ g.ended=false; cookOrder(g);
  for(let i=0;i<100;i++)g.tick(.1);
  assert.equal(g.servingWarmth,100);assert.ok(!toggleWarmer(g));
  const control=new Game(()=>.2);
  control.started=true;control.newCustomer();cookOrder(control);
  for(let i=0;i<100;i++)control.tick(.1);
  assert.ok(control.servingWarmth<70);
- assert.ok(g.serve());assert.ok(toggleWarmer(g));assert.equal(g.warmingActive,false);
+ assert.ok(g.serve());g.ended=true;assert.ok(toggleWarmer(g));assert.equal(g.warmingActive,false);
 });

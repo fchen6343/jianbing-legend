@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## 0.15.0
+
+- Open from a dedicated title screen, choose settings or practice, and spend earnings between days. The evening report leads to equipment, decor and recipe modes.
+- First day lasts four minutes, later days two and a half. Buy up to three independent griddles, automatic batter spreading and a three-second flipper. Stock is drawn by fill level, pile size, egg slots and pieces in trays.
+
 ## 0.14.7
 
 - Brush across the pancake to cover 65% of the surface. Return strokes spread a thinner glaze. The spreader pushes a wet ridge ahead and leaves fading tracks.

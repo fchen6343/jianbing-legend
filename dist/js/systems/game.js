@@ -4,21 +4,22 @@ import { foodLabel, getLanguage } from '../i18n.js';
 export const foods = [
     ['batter', '面糊', '#efcf84'], ['egg', '鸡蛋', '#ffca46'], ['scallion', '葱花', '#74a638'], ['cilantro', '香菜', '#397842'], ['sesame', '芝麻', '#f6dd9c'], ['sweet', '甜面酱', '#814127'], ['chili', '辣椒酱', '#ce472c'], ['crisp', '果篦儿', '#e5a243'], ['ham', '火腿', '#d97d70'], ['pork', '里脊', '#b97945'], ['sausage', '烤肠', '#a94d30'], ['lettuce', '生菜', '#83ad43'], ['chicken', '鸡柳', '#dca154'], ['youtiao', '果子', '#dba751']
 ];
+export function stockCapacity(id) { return id === 'egg' ? 12 : 8; }
 export class Inventory {
     constructor() {
-        this.stock = Object.fromEntries(foods.map(([id]) => [id, 8]));
+        this.stock = Object.fromEntries(foods.map(([id]) => [id, stockCapacity(id)]));
         this.refill = 0;
         this.refillFoods = [];
     }
     take(id, n = 1) { if (this.stock[id] < n)
         return false; this.stock[id] -= n; return true; }
-    request() { if (this.refill || !Object.values(this.stock).some(n => n < 8))
-        return false; this.refillFoods = foods.filter(([id]) => this.stock[id] < 8).map(([id]) => id); this.refill = 5; return true; }
+    request() { if (this.refill || !foods.some(([id]) => this.stock[id] < stockCapacity(id)))
+        return false; this.refillFoods = foods.filter(([id]) => this.stock[id] < stockCapacity(id)).map(([id]) => id); this.refill = 5; return true; }
     tick(dt) { if (this.refill > 0) {
         this.refill = Math.max(0, this.refill - dt);
         if (!this.refill)
             for (const [id] of foods)
-                this.stock[id] = 8;
+                this.stock[id] = stockCapacity(id);
     } }
 }
 // Twenty-five sample areas describe the real coating, independent of input distance.
@@ -29,6 +30,8 @@ const sauceAreas = Array.from({ length: 21 * 15 }, (_, i) => ({ x: 640 + (i % 21
 const sauceGoal = Math.ceil(sauceAreas.length * .65);
 export class Cooking {
     constructor() {
+        this.autoFlipTime = 0;
+        this.flippedFor = 1;
         this.stage = 'empty';
         this.ingredients = {};
         this.underside = {};
@@ -264,7 +267,7 @@ export class Cooking {
             this.stage = 'egg';
     }
     flip() { if (this.heldEgg || this.stage !== 'egg' || !this.ingredients.egg || this.eggSpread < 1)
-        return false; this.stage = 'flipped'; return true; }
+        return false; this.stage = 'flipped'; this.flippedFor = 0; this.autoFlipTime = 0; return true; }
     canFold() { return this.stage === 'flipped' && !this.heldEgg && (!(this.ingredients.sweet || this.ingredients.chili) || this.sauce >= 1); }
     fold() {
         if (!this.canFold())
@@ -308,11 +311,13 @@ export class Cooking {
         this.foldTime = 0;
         this.releaseFold();
         this.stage = 'flipped';
+        this.flippedFor = 0;
+        this.autoFlipTime = 0;
         return true;
     }
     bag() { if (this.stage !== 'folded' || this.foldTime < .22)
         return false; this.stage = 'bagged'; this.foldTime = 0; return true; }
-    tick(dt) { if (this.stage === 'folding' && !this.foldDragging)
+    tick(dt) { this.flippedFor += dt; if (this.stage === 'folding' && !this.foldDragging)
         this.foldProgress = Math.max(0, this.foldProgress - dt * 5); for (const egg of this.eggLayers)
         egg.age += dt; if (this.stage !== 'empty' && this.stage !== 'bagged')
         this.heat += dt; if (this.stage === 'folded' || this.stage === 'bagged')
@@ -362,6 +367,21 @@ export function customerComment(customer, actual) {
     return item ? (zh ? `${foodLabel(item[0])}，就是我点的！` : `Yes, the ${foodLabel(item[0])} I ordered!`) : (zh ? '这张蛋饼正合我意！' : 'Just the egg pancake I wanted!');
 }
 export class Game {
+    get cooking() { return this.pans[this.activePan]; }
+    set cooking(p) { this.pans[this.activePan] = p; }
+    switchPan(index) {
+        if (!this.started || this.ended || this.paused || this.tutorial || !Number.isInteger(index) || !this.pans[index] || index === this.activePan)
+            return false;
+        this.cooking.endStroke();
+        this.cooking.releaseFold();
+        this.cooking.releaseEgg();
+        this.panOrders[this.activePan] = this.next;
+        this.activePan = index;
+        const old = this.panOrders[index];
+        const free = this.customers.find(c => !this.panOrders.some((id, i) => i !== index && id === c.id));
+        this.next = this.customers.find(c => c.id === old)?.id ?? free?.id ?? this.customers[0]?.id ?? 0;
+        return true;
+    }
     constructor(random = Math.random, profile = freshProfile(), tutorial = false, openingService = false) {
         this.random = random;
         this.profile = profile;
@@ -369,9 +389,11 @@ export class Game {
         this.openingService = openingService;
         this.reaction = null;
         this.inventory = new Inventory();
-        this.cooking = new Cooking();
+        this.pans = [new Cooking()];
+        this.activePan = 0;
+        this.panOrders = [];
         this.customers = [];
-        this.time = 180;
+        this.time = 150;
         this.money = 0;
         this.served = 0;
         this.streak = 0;
@@ -388,7 +410,10 @@ export class Game {
         this.theft = null;
         this.message = '开摊啦！点击顾客接单，照着订单做一张热煎饼。';
         if (openingService)
-            this.time = 300;
+            this.time = 240;
+        if (tutorial)
+            this.time = 180;
+        this.pans = Array.from({ length: tutorial ? 1 : profile.panCount }, () => new Cooking());
     }
     get guidedOrder() { return this.openingService && this.openingCompleted < 4; }
     get availableFoods() { return foods.filter(([id]) => this.profile.mode !== 'tianjin' || ['batter', 'egg', 'scallion', 'cilantro', 'sweet', 'chili', 'crisp', 'youtiao'].includes(id)); }
@@ -434,10 +459,10 @@ export class Game {
         if (!this.next)
             this.next = c.id;
     }
-    canSwitchMode() { return !this.started || this.ended || (this.cooking.stage === 'empty' && !this.theft); }
+    canSwitchMode() { return !this.started || this.ended; }
     switchMode(mode) { if (mode === this.profile.mode)
         return true; if (!this.canSwitchMode()) {
-        this.message = '请先交餐或清空铁板，再切换模式';
+        this.message = '收摊后可以切换模式';
         return false;
     } this.profile.mode = mode; for (const c of this.customers) {
         c.recipe = this.makeRecipe();
@@ -474,8 +499,18 @@ export class Game {
         }
         this.time = Math.max(0, this.time - dt);
         this.inventory.tick(dt);
-        tickRotor(this, dt);
-        this.cooking.tick(dt);
+        for (const [index, pan] of this.pans.entries()) {
+            tickRotor(this, dt, pan);
+            pan.tick(dt);
+            const order = index === this.activePan ? this.target : this.customers.find(c => c.id === this.panOrders[index]);
+            if (this.profile.flipperOwned && this.profile.flipperOn && order && pan.stage === 'egg' && !pan.heldEgg && pan.eggSpread >= 1 && (pan.ingredients.egg || 0) >= (order.recipe.egg || 1)) {
+                pan.autoFlipTime += dt;
+                if (pan.autoFlipTime >= 3)
+                    pan.flip();
+            }
+            else
+                pan.autoFlipTime = 0;
+        }
         this.spawn -= dt;
         if (this.customers.length < (this.profile.shop ? 5 : 3) && this.spawn <= 0) {
             this.newCustomer();

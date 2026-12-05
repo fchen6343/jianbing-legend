@@ -1,7 +1,7 @@
 import { charm, patienceMultiplier } from '../systems/progress.js';
 import { rotorWorking } from '../systems/equipment.js';
 import { t, getLanguage, foodLabel } from '../i18n.js';
-import { foods, eggAreas, customerComment } from '../systems/game.js';
+import { foods, eggAreas, customerComment, stockCapacity } from '../systems/game.js';
 import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
 const herbStyles = {
     scallion: { width: 5, height: 2.5 },
@@ -82,6 +82,7 @@ export class Scene {
         this.touchAge = 0;
         this.effects = [];
         this.visibleFold = 0;
+        this.stockTiles = new Map();
         this.pieces = new Map();
         this.crackedEgg = null;
         this.crackTime = -1;
@@ -261,7 +262,7 @@ export class Scene {
         this.person(3, bossX, 179 + bossBob, 166, 156);
         this.hit('boss', 1068, 177, 184, 186);
         this.panel(1075, 330, 177, 30, '#4b4934ed', 9);
-        const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < 8).length;
+        const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
         const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : t('库存充足');
         this.text(refillText, 1163, 350, 13, '#ffefcd', 'center', 159);
         if (refill)
@@ -311,31 +312,7 @@ export class Scene {
             c.save();
             if (ingredientFocus && !need && !hover)
                 c.globalAlpha = .72;
-            const bucket = ['scallion', 'cilantro', 'sweet', 'chili'].includes(id);
-            const steel = c.createLinearGradient(r.x, 0, r.x + r.w, 0);
-            steel.addColorStop(0, '#64736e');
-            steel.addColorStop(.3, '#f0f2e5');
-            steel.addColorStop(.6, '#99aaa1');
-            steel.addColorStop(1, '#566964');
-            if (bucket) {
-                this.box(r.x + 5, r.y + 17, 78, 38, steel, 10);
-                this.ellipse(r.x + 44, r.y + 51, 39, 10, steel);
-                this.ellipse(r.x + 44, r.y + 18, 43, 19, '#e2e9df');
-                this.ellipse(r.x + 44, r.y + 18, 38, 15, '#35493e');
-                c.save();
-                c.beginPath();
-                c.ellipse(r.x + 44, r.y + 18, 37, 14, 0, 0, 7);
-                c.clip();
-                if (count)
-                    this.foodArt(id, r.x + 7, r.y + 1, 74, 34);
-                c.restore();
-            }
-            else {
-                this.box(r.x + 1, r.y + 2, 86, 54, id === 'egg' ? '#86745c' : '#d0d7cd', 8);
-                this.box(r.x + 5, r.y + 6, 78, 43, id === 'egg' ? '#b5a386' : '#6f8175', 5);
-                if (count)
-                    this.foodArt(id, r.x + 5, r.y - 2, 78, 55);
-            }
+            this.drawStock(id, count, r.x, r.y);
             this.box(r.x + 1, r.y + 55, 86, 18, '#fff0d0', 4);
             this.text(foodLabel(id, true), r.x + 35, r.y + 68, 10, '#62452d', 'center', 66);
             this.box(r.x + 70, r.y + 55, 18, 18, count < 3 ? '#ad4b35' : '#344a44', 4);
@@ -358,9 +335,9 @@ export class Scene {
         }
         if (p.stage !== 'empty') {
             c.save();
-            const turn = p.stage === 'flipped' ? Math.min(1, this.flipAge / .38) : 1;
+            const turn = p.stage === 'flipped' ? Math.min(1, p.flippedFor / .38) : 1;
             const lift = 4 * turn * (1 - turn);
-            const settle = p.stage === 'flipped' && turn === 1 ? 1 - Math.min(1, (this.flipAge - .38) / .10) : 0;
+            const settle = p.stage === 'flipped' && turn === 1 ? 1 - Math.min(1, (p.flippedFor - .38) / .10) : 0;
             c.translate(640 + 12 * lift, 505 - lift * 51);
             c.rotate(-.075 * lift);
             c.scale(1 + .025 * settle, Math.max(.08, Math.abs(Math.cos(turn * Math.PI))) - .08 * settle);
@@ -401,8 +378,8 @@ export class Scene {
         }
         if (p.stage === 'egg')
             this.drawEggOpening(p, !g.tutorial);
-        if (this.flipAge < .42) {
-            const u = this.flipAge / .42;
+        if (p.stage === 'flipped' && p.flippedFor < .42) {
+            const u = p.flippedFor / .42;
             c.save();
             c.translate(700 - u * 65, 555 - Math.sin(u * Math.PI) * 65);
             c.rotate(-.5 - u * .7);
@@ -685,6 +662,101 @@ export class Scene {
             this.text('旋转刮板工作中', 849, 597, 10, '#fff0bd', 'center', 151);
         }
         c.restore();
+    }
+    drawStock(id, count, x, y) {
+        let cached = this.stockTiles.get(id);
+        if (!cached || cached.count !== count) {
+            const tile = cached?.tile ?? document.createElement('canvas');
+            tile.width = 88;
+            tile.height = 55;
+            const original = this.ctx;
+            try {
+                this.ctx = tile.getContext('2d');
+                this.paintStock(id, count);
+            }
+            finally {
+                this.ctx = original;
+            }
+            cached = { count, tile };
+            this.stockTiles.set(id, cached);
+        }
+        this.ctx.drawImage(cached.tile, x, y);
+    }
+    paintStock(id, count) {
+        const c = this.ctx, level = count / stockCapacity(id);
+        c.save();
+        if (id === 'batter' || id === 'sweet' || id === 'chili') {
+            // Clear measuring jug. Its sides remain visible above the meniscus.
+            this.box(14, 6, 60, 46, '#c9d5c7', 9);
+            this.box(18, 9, 52, 40, '#6b7466', 6);
+            if (count) {
+                const top = 47 - level * 32;
+                const color = id === 'batter' ? '#ebcc89' : id === 'sweet' ? '#784029' : '#ac4126';
+                this.box(19, top, 50, 49 - top, color, 4);
+                this.ellipse(44, top, 25, 4, id === 'batter' ? '#ffedbc' : id === 'sweet' ? '#9d5c38' : '#d26736');
+            }
+            c.strokeStyle = '#f1f3dfbb';
+            c.lineWidth = 2;
+            for (let i = 0; i < 4; i++) {
+                c.beginPath();
+                c.moveTo(20, 15 + i * 9);
+                c.lineTo(27, 15 + i * 9);
+                c.stroke();
+            }
+            c.beginPath();
+            c.moveTo(74, 17);
+            c.bezierCurveTo(87, 11, 88, 40, 74, 38);
+            c.stroke();
+        }
+        else {
+            this.box(1, 2, 86, 52, id === 'egg' ? '#bfa277' : '#c7d1c4', 7);
+            this.box(4, 5, 80, 46, id === 'egg' ? '#9a805f' : '#64766a', 6);
+            if (id === 'egg') {
+                for (let n = 0; n < 12; n++) {
+                    const px = 15 + (n % 4) * 19, py = 14 + Math.floor(n / 4) * 13;
+                    this.ellipse(px, py + 2, 8, 5, '#755e47');
+                    if (n < count)
+                        this.foodArt('egg', px - 8, py - 9, 16, 17);
+                }
+            }
+            else if (id === 'sesame' || id === 'cilantro' || id === 'scallion') {
+                for (let n = 0; n < count * 5; n++) {
+                    const px = 11 + (n * 31 % 67), py = 46 - (n / 40) * 33 + Math.sin(n * 3) * 2;
+                    c.save();
+                    c.translate(px, py);
+                    c.rotate(Math.sin(n) * .6);
+                    this.drawServingPiece(id, id === 'sesame' ? 6 : 10, id === 'sesame' ? 3 : 7);
+                    c.restore();
+                }
+            }
+            else {
+                for (let n = 0; n < count; n++) {
+                    const px = 16 + (n % 4) * 18, py = 18 + Math.floor(n / 4) * 19;
+                    c.save();
+                    c.translate(px, py);
+                    c.rotate(-.27);
+                    this.drawServingPiece(id, id === 'youtiao' ? 23 : 21, id === 'lettuce' ? 17 : 13);
+                    c.restore();
+                }
+            }
+        }
+        c.restore();
+    }
+    drawLobby(night) {
+        const c = this.ctx;
+        this.hits = [];
+        c.clearRect(0, 0, 1280, 720);
+        c.drawImage(this.background, 0, 0, 1280, 720);
+        const shade = c.createLinearGradient(0, 0, 1170, 120);
+        shade.addColorStop(0, night ? '#202a2bf9' : '#39281efa');
+        shade.addColorStop(.45, night ? '#27302ce9' : '#453025eb');
+        shade.addColorStop(1, night ? '#28323b81' : '#75452a24');
+        c.fillStyle = shade;
+        c.fillRect(0, 0, 1280, 720);
+        this.ellipse(922, 578, 205, 38, '#241a166e');
+        this.ellipse(919, 557, 200, 45, '#986f46');
+        this.ellipse(917, 550, 201, 42, '#f2d5a2');
+        this.atlasFood(14, 722, 285, 374, 282);
     }
     drawWorkshop(g, dt) {
         const c = this.ctx;
@@ -1573,35 +1645,14 @@ export class Scene {
         for (let j = 0; j < 5; j++)
             this.text('✦', 380 + j * 115, 90, 18, '#ffe5a4'); this.text((getLanguage() === 'zh' ? `钱包 ¥${p.wallet} · 魅力 ${charm(p)} · 等待 +` : `Wallet ¥${p.wallet} · Charm ${charm(p)} · Wait +`) + Math.round((patienceMultiplier(p) - 1) * 100) + '%', 25, 96, 11, '#ffebc4', 'left', 300); }
     overlay(g) {
-        const c = this.ctx;
-        this.box(0, 0, 1280, 720, '#291e18a6', 0);
-        this.panel(282, 146, 716, 431, '#fff1d6', 24);
-        this.box(298, 161, 684, 399, '#fff8e9', 18);
-        this.text(g.paused ? '休息一下' : g.ended ? (g.tutorial ? '教程完成' : '今日收摊') : '街角烟火', 326, 204, 12, '#a16f47', 'left', 580);
-        this.text(g.paused ? '炉火等你回来' : g.ended ? (g.tutorial ? '完成练习，准备正式开摊！' : '辛苦啦，老板！') : '煎饼摊传奇', 326, 250, 36, '#553328', 'left', 610);
-        if (g.ended) {
-            const stats = [['今日收入', '¥ ' + g.money], ['完成订单', String(g.served)], ['顾客满意', g.satisfaction + '%']];
-            stats.forEach(([label, value], i) => { this.box(326 + i * 207, 280, 192, 89, '#f0e4cd', 12); this.text(label, 343 + i * 207, 307, 12, '#927154', 'left', 158); this.text(value, 343 + i * 207, 346, 30, '#80513a', 'left', 156); });
-            this.text(g.tutorial ? '练习不计收入，也不消耗顾客耐心' : '营业成绩已保存在本机（浏览器允许时）', 326, 411, 12, '#95795c', 'left', 620);
-        }
-        else if (g.paused) {
-            this.text('时间、顾客耐心和补货都已暂停', 326, 298, 17, '#977154', 'left', 610);
-            this.sprite(15, 747, 295, 135, 114);
-        }
-        else {
-            this.text('一张热煎饼，留住街坊的好胃口。', 326, 282, 16, '#957052', 'left', 610);
-            const steps = ['摊饼', '配料', '打包'];
-            steps.forEach((s, i) => { this.ellipse(341 + i * 120, 329, 13, 13, '#ead4ad'); this.text(String(i + 1), 341 + i * 120, 334, 12, '#94643e'); this.text(s, 363 + i * 120, 334, 14, '#72503c', 'left', 84); });
-            this.text('点击实物 · 拖动制作 · 按订单交餐', 326, 381, 13, '#a48360', 'left', 390);
-            this.sprite(15, 766, 306, 155, 135);
-            this.sprite(19, 874, 408, 36, 36);
-        }
-        if (g.ended && g.tutorial && g.reaction)
-            this.text(customerComment(g.reaction.customer, g.reaction.actual), 640, 437, 17, '#71482f', 'center', 560, true);
-        const primary = g.paused ? '继续营业' : g.ended ? (g.tutorial ? '进入正式营业' : '再开一天') : '开始营业';
-        this.panel(326, 456, 628, 65, '#b85e39', 15);
-        this.text(primary, 640, 497, 23, '#fff4d9');
-        this.hit(g.paused ? 'resume' : 'start', 326, 456, 628, 65);
-        this.text('三分钟一局 · 中英双语 · 无需下载', 640, 548, 12, '#a28565', 'center', 630);
+        if (!g.paused)
+            return;
+        this.box(0, 0, 1280, 720, '#201b18a6', 0);
+        this.panel(421, 235, 438, 250, '#fff1d6', 20);
+        this.text('休息一下', 640, 312, 34, '#583927');
+        this.text('时间、顾客耐心和补货都已暂停', 640, 352, 16, '#73553c');
+        this.panel(475, 387, 330, 55, '#ab5737', 10);
+        this.text('继续营业', 640, 421, 22, '#fff7dc');
+        this.hit('resume', 475, 387, 330, 55);
     }
 }
