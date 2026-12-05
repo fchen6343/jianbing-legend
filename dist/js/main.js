@@ -221,7 +221,7 @@ document.querySelector('#shop-body').addEventListener('click', e => {
     saveProgress();
     toolbar();
 });
-function copyArtwork(target) { target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
+function copyArtwork(target) { target.market = scene.market; target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
 function benchReset() { if (!benchGame)
     return; benchGame.cooking = new Cooking(); benchGame.inventory.stock.batter = 8; benchGame.addFood('batter'); benchPaused = false; benchPointer = null; if (benchScene)
     benchScene.dragging = false; }
@@ -557,7 +557,7 @@ function frame(now) { const dt = Math.min(.1, (now - previous) / 1000); previous
         toolbar();
     }
 } requestAnimationFrame(frame); }
-const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands];
+const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands, scene.market];
 const loadingBar = document.querySelector('#loading-progress');
 const loadingPercent = document.querySelector('#loading-percent');
 const loadingStatus = document.querySelector('#loading-status');
@@ -570,5 +570,5 @@ loadingStatus.textContent = bi('正在摆好摊位…', 'Setting up the stall…
 showLoadingProgress(90);
 Promise.all(artwork.map(async (image) => {
     await image.decode();
-    showLoadingProgress(90 + ++decoded * 2);
+    showLoadingProgress(90 + Math.round(++decoded * 10 / artwork.length));
 })).then(() => { previous = performance.now(); requestAnimationFrame(frame); }, () => { loadingStatus.textContent = bi('美术加载失败，请刷新页面重试。', 'Artwork failed to load. Refresh to try again.'); });
