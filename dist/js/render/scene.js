@@ -260,7 +260,7 @@ export class Scene {
         this.hit('boss', 1068, 131, 184, 166);
         this.panel(1075, 265, 177, 30, '#4b4934ed', 9);
         const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
-        const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : t('库存充足');
+        const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : this.refillFlash > 0 ? t('补满') : t('库存充足');
         this.text(refillText, 1163, 285, 13, '#ffefcd', 'center', 159);
         if (refill)
             this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
@@ -489,7 +489,7 @@ export class Scene {
             c.restore();
         }
         this.drawRestock(g, dt, bossX);
-        const hovered = [...this.hits].reverse().find(h => this.hovered(h.id));
+        const hovered = [...this.hits].reverse().find(h => this.pointer.x >= h.x && this.pointer.x < h.x + h.w && this.pointer.y >= h.y && this.pointer.y < h.y + h.h);
         const tip = hovered?.id || (this.touchAge ? this.touchFocus : '');
         const hint = tip.startsWith('food:') || tip.startsWith('order:') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') :
             tip === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'][toolIds.indexOf(tip)];
@@ -1508,19 +1508,8 @@ export class Scene {
                 this.text('新鲜食材', 0, 18, 11, '#fff0c0', 'center', 90);
                 c.restore();
             }
-            const items = g.inventory.refillFoods;
-            items.forEach((id, i) => { const start = 3.3 + i / Math.max(1, items.length) * .9, u = (elapsed - start) / .65; if (u < 0 || u > 1)
-                return; const r = stationRect(foods.findIndex(f => f[0] === id)), ease = 1 - (1 - u) ** 2, x = bossX + (r.x + r.w / 2 - bossX) * ease, y = 277 + (r.y + r.h / 2 - 277) * ease - Math.sin(u * Math.PI) * 80; c.save(); c.translate(x, y); c.rotate(Math.sin(u * Math.PI) * .2); this.foodArt(id, -22, -20, 44, 40); c.restore(); });
         }
-        if (this.refillFlash > 0)
-            for (const id of g.inventory.refillFoods) {
-                const r = stationRect(foods.findIndex(f => f[0] === id));
-                c.save();
-                c.globalAlpha = this.refillFlash;
-                this.focusRing(r, '#b6e69e');
-                this.text('补满', r.x + 44, r.y - 3 - (1 - this.refillFlash) * 16, 13, '#eaffc7');
-                c.restore();
-            }
+        // Stock tiles take over when the delivery completes. The work surface stays clear during transit.
     }
     drawDecor(g) { const p = g.profile, c = this.ctx; const owned = (id) => p.equipped.includes(id); if (p.shop) {
         this.box(333, 86, 609, 13, '#815233', 3);

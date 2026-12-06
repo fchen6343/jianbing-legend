@@ -15,8 +15,26 @@ function oval(c, x, y, rx, ry, fill) {
     c.fillStyle = fill;
     c.fill();
 }
+let shadowStamp;
+function contactShadow(c, x, y, w, h) {
+    if (!shadowStamp) {
+        const tile = document.createElement('canvas');
+        tile.width = 128;
+        tile.height = 20;
+        const b = tile.getContext('2d');
+        b.scale(64, 10);
+        const shade = b.createRadialGradient(1, 1, 0, 1, 1, 1);
+        shade.addColorStop(0, '#45240c78');
+        shade.addColorStop(.7, '#45240c45');
+        shade.addColorStop(1, '#45240c00');
+        b.fillStyle = shade;
+        b.fillRect(0, 0, 2, 2);
+        shadowStamp = tile;
+    }
+    c.drawImage(shadowStamp, x, y, w, h);
+}
 export function drawIron(c, atlas) {
-    oval(c, 642, 613, 255, 13, '#351c1040');
+    contactShadow(c, 365, 599, 549, 32);
     const [x, y, w, h] = frames.pan;
     // The circular cooking surface projects further into depth than the front of the burner.
     c.drawImage(atlas, x, y, w, 272, 380, 399, 520, 211);
@@ -31,6 +49,7 @@ export function shownStock(m, clock) {
 function paintJug(c, atlas, level, wave) {
     if (level > 0) {
         c.save();
+        c.globalAlpha = Math.min(1, level / .06);
         c.beginPath();
         c.moveTo(22, 25);
         c.quadraticCurveTo(53, 15, 88, 25);
@@ -87,6 +106,7 @@ function paintBowl(c, atlas, chili, level, wave) {
     drawProp(c, atlas, 'bowl', 0, 0, 100, 100);
     if (level > 0) {
         c.save();
+        c.globalAlpha = Math.min(1, level / .055);
         c.beginPath();
         c.ellipse(50, 38.8, 43.4, 33.7, 0, 0, turn);
         c.clip();
@@ -102,7 +122,7 @@ function paintBowl(c, atlas, chili, level, wave) {
         c.beginPath();
         c.ellipse(0, 0, rx - .65, ry - .5, 0, 0, turn);
         c.clip();
-        c.globalAlpha = .86;
+        c.globalAlpha *= .86;
         drawProp(c, atlas, chili ? 'chiliOil' : 'sweetGlaze', -rx, -ry, rx * 2, ry * 2);
         c.restore();
     }
@@ -241,23 +261,6 @@ export class CounterStock {
     constructor() {
         this.tiles = new Map();
     }
-    drawShadow(c, r) {
-        if (!this.shadow) {
-            const tile = document.createElement('canvas');
-            tile.width = 128;
-            tile.height = 20;
-            const b = tile.getContext('2d');
-            b.scale(64, 10);
-            const shade = b.createRadialGradient(1, 1, 0, 1, 1, 1);
-            shade.addColorStop(0, '#45240c69');
-            shade.addColorStop(.7, '#45240c40');
-            shade.addColorStop(1, '#45240c00');
-            b.fillStyle = shade;
-            b.fillRect(0, 0, 2, 2);
-            this.shadow = tile;
-        }
-        c.drawImage(this.shadow, r.x, r.y + r.h * .86, r.w, r.h * .18);
-    }
     bind(inventory) { if (this.inventory !== inventory) {
         this.tiles.clear();
         this.inventory = inventory;
@@ -291,7 +294,7 @@ export class CounterStock {
                 paintTray(b, atlas, id, count, piece);
             cached.last = count;
         }
-        this.drawShadow(c, r);
+        contactShadow(c, r.x, r.y + r.h * .86, r.w, r.h * .18);
         c.drawImage(tile, r.x, r.y, r.w, r.h);
         if (focus) {
             c.beginPath();

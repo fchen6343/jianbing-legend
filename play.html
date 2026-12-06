@@ -1182,8 +1182,26 @@ function oval(c, x, y, rx, ry, fill) {
     c.fillStyle = fill;
     c.fill();
 }
+let shadowStamp;
+function contactShadow(c, x, y, w, h) {
+    if (!shadowStamp) {
+        const tile = document.createElement('canvas');
+        tile.width = 128;
+        tile.height = 20;
+        const b = tile.getContext('2d');
+        b.scale(64, 10);
+        const shade = b.createRadialGradient(1, 1, 0, 1, 1, 1);
+        shade.addColorStop(0, '#45240c78');
+        shade.addColorStop(.7, '#45240c45');
+        shade.addColorStop(1, '#45240c00');
+        b.fillStyle = shade;
+        b.fillRect(0, 0, 2, 2);
+        shadowStamp = tile;
+    }
+    c.drawImage(shadowStamp, x, y, w, h);
+}
 function drawIron(c, atlas) {
-    oval(c, 642, 613, 255, 13, '#351c1040');
+    contactShadow(c, 365, 599, 549, 32);
     const [x, y, w, h] = frames.pan;
     // The circular cooking surface projects further into depth than the front of the burner.
     c.drawImage(atlas, x, y, w, 272, 380, 399, 520, 211);
@@ -1198,6 +1216,7 @@ function shownStock(m, clock) {
 function paintJug(c, atlas, level, wave) {
     if (level > 0) {
         c.save();
+        c.globalAlpha = Math.min(1, level / .06);
         c.beginPath();
         c.moveTo(22, 25);
         c.quadraticCurveTo(53, 15, 88, 25);
@@ -1254,6 +1273,7 @@ function paintBowl(c, atlas, chili, level, wave) {
     drawProp(c, atlas, 'bowl', 0, 0, 100, 100);
     if (level > 0) {
         c.save();
+        c.globalAlpha = Math.min(1, level / .055);
         c.beginPath();
         c.ellipse(50, 38.8, 43.4, 33.7, 0, 0, turn);
         c.clip();
@@ -1269,7 +1289,7 @@ function paintBowl(c, atlas, chili, level, wave) {
         c.beginPath();
         c.ellipse(0, 0, rx - .65, ry - .5, 0, 0, turn);
         c.clip();
-        c.globalAlpha = .86;
+        c.globalAlpha *= .86;
         drawProp(c, atlas, chili ? 'chiliOil' : 'sweetGlaze', -rx, -ry, rx * 2, ry * 2);
         c.restore();
     }
@@ -1408,23 +1428,6 @@ class CounterStock {
     constructor() {
         this.tiles = new Map();
     }
-    drawShadow(c, r) {
-        if (!this.shadow) {
-            const tile = document.createElement('canvas');
-            tile.width = 128;
-            tile.height = 20;
-            const b = tile.getContext('2d');
-            b.scale(64, 10);
-            const shade = b.createRadialGradient(1, 1, 0, 1, 1, 1);
-            shade.addColorStop(0, '#45240c69');
-            shade.addColorStop(.7, '#45240c40');
-            shade.addColorStop(1, '#45240c00');
-            b.fillStyle = shade;
-            b.fillRect(0, 0, 2, 2);
-            this.shadow = tile;
-        }
-        c.drawImage(this.shadow, r.x, r.y + r.h * .86, r.w, r.h * .18);
-    }
     bind(inventory) { if (this.inventory !== inventory) {
         this.tiles.clear();
         this.inventory = inventory;
@@ -1458,7 +1461,7 @@ class CounterStock {
                 paintTray(b, atlas, id, count, piece);
             cached.last = count;
         }
-        this.drawShadow(c, r);
+        contactShadow(c, r.x, r.y + r.h * .86, r.w, r.h * .18);
         c.drawImage(tile, r.x, r.y, r.w, r.h);
         if (focus) {
             c.beginPath();
@@ -1734,7 +1737,7 @@ class Scene {
         this.hit('boss', 1068, 131, 184, 166);
         this.panel(1075, 265, 177, 30, '#4b4934ed', 9);
         const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
-        const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : t('库存充足');
+        const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : this.refillFlash > 0 ? t('补满') : t('库存充足');
         this.text(refillText, 1163, 285, 13, '#ffefcd', 'center', 159);
         if (refill)
             this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
@@ -1963,7 +1966,7 @@ class Scene {
             c.restore();
         }
         this.drawRestock(g, dt, bossX);
-        const hovered = [...this.hits].reverse().find(h => this.hovered(h.id));
+        const hovered = [...this.hits].reverse().find(h => this.pointer.x >= h.x && this.pointer.x < h.x + h.w && this.pointer.y >= h.y && this.pointer.y < h.y + h.h);
         const tip = hovered?.id || (this.touchAge ? this.touchFocus : '');
         const hint = tip.startsWith('food:') || tip.startsWith('order:') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') :
             tip === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'][toolIds.indexOf(tip)];
@@ -2982,19 +2985,8 @@ class Scene {
                 this.text('新鲜食材', 0, 18, 11, '#fff0c0', 'center', 90);
                 c.restore();
             }
-            const items = g.inventory.refillFoods;
-            items.forEach((id, i) => { const start = 3.3 + i / Math.max(1, items.length) * .9, u = (elapsed - start) / .65; if (u < 0 || u > 1)
-                return; const r = stationRect(foods.findIndex(f => f[0] === id)), ease = 1 - (1 - u) ** 2, x = bossX + (r.x + r.w / 2 - bossX) * ease, y = 277 + (r.y + r.h / 2 - 277) * ease - Math.sin(u * Math.PI) * 80; c.save(); c.translate(x, y); c.rotate(Math.sin(u * Math.PI) * .2); this.foodArt(id, -22, -20, 44, 40); c.restore(); });
         }
-        if (this.refillFlash > 0)
-            for (const id of g.inventory.refillFoods) {
-                const r = stationRect(foods.findIndex(f => f[0] === id));
-                c.save();
-                c.globalAlpha = this.refillFlash;
-                this.focusRing(r, '#b6e69e');
-                this.text('补满', r.x + 44, r.y - 3 - (1 - this.refillFlash) * 16, 13, '#eaffc7');
-                c.restore();
-            }
+        // Stock tiles take over when the delivery completes. The work surface stays clear during transit.
     }
     drawDecor(g) { const p = g.profile, c = this.ctx; const owned = (id) => p.equipped.includes(id); if (p.shop) {
         this.box(333, 86, 609, 13, '#815233', 3);
@@ -3166,7 +3158,7 @@ catch {
     document.querySelector('#save-status').textContent = t('浏览器无法保存，进度仅在本次打开期间保留');
 } }
 function stopGesture() { dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
-function begin(tutorial = false) { screen = 'service'; stopGesture(); game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.flipAge = 1; scene.toastAge = 0; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
+function begin(tutorial = false) { screen = 'service'; stopGesture(); game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.flipAge = 1; scene.toastAge = 0; scene.touchAge = 0; scene.refillPrevious = 0; scene.refillFlash = 0; scene.pointer = { x: -100, y: -100 }; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
 const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
 function renderShop() {
     const active = game.started && !game.ended;
