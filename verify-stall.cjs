@@ -12,6 +12,9 @@ const assert=require('node:assert/strict');
   await page.locator('#language').click();await page.locator('#sound').click();await page.locator('#settings-close').click();
   await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,wallet:500,days:2,tutorial:true})));
   await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
+  await page.locator('#hub-open').click();
+  for(const id of ['learn','settings-open'])assert.equal(await page.locator('#'+id).isVisible(),false);
+  await page.getByRole('button',{name:'返回主菜单'}).click();assert.ok(await page.locator('#learn').isVisible());
   await page.locator('#hub-open').click();await page.locator('#mode-open').click();
   await page.locator('#mode-options [data-mode=tianjin]').click();await page.locator('#mode-close').click();
   await page.locator('#shop-open').click();await page.locator('#shop-close').click();
@@ -28,13 +31,25 @@ const assert=require('node:assert/strict');
    const c=document.createElement('canvas');c.width=1280;c.height=720;
    const view=new Scene(c);await Promise.all([view.market,view.background,view.neighbors,view.foodAtlas,view.kitchen,view.hands].map(a=>a.decode()));
    const game=new Game();game.started=true;game.newCustomer();view.draw(game,0);
-   for(let i=0;i<foods.length;i++){
-    const id=foods[i][0],r=stationRect(i),cx=r.x+r.w/2,cy=r.y+r.h/2;
+   const portions=foods.map(([id],i)=>{
+    const r=stationRect(i),cx=r.x+r.w/2,cy=r.y+r.h/2;
     const hit=view.hits.filter(h=>cx>=h.x&&cx<h.x+h.w&&cy>=h.y&&cy<h.y+h.h).pop();
     if(hit?.id!=='food:'+id)throw Error('Blocked ingredient '+id);
-    function frame(count){c.width=1280;view.drawMarketStock(id,count,r);return c.toDataURL();}
-    const full=frame(stockCapacity(id)),half=frame(4),empty=frame(0);
-    if(full===half||half===empty)throw Error('Stock never changes: '+id);
+    return {id,r};
+   });
+   function samples(){
+    return portions.map(({r})=>Array.from(view.ctx.getImageData(r.x+2,r.y+2,r.w-4,r.h-5).data).join(','));
+   }
+   const full=samples();
+   for(const {id} of portions)game.inventory.stock[id]=stockCapacity(id)/2;
+   view.draw(game,0);const before=samples();
+   view.draw(game,.26);const moving=samples();
+   view.draw(game,.5);const half=samples();
+   for(const {id} of portions)game.inventory.stock[id]=0;
+   view.draw(game,0);view.draw(game,.7);const empty=samples();
+   for(let i=0;i<portions.length;i++){
+    const id=portions[i].id;
+    if(before[i]!==full[i]||moving[i]===full[i]||moving[i]===half[i]||half[i]===empty[i])throw Error('Stock animation: '+id);
    }
   });
   await page.evaluate(async()=>{const {Game}=await import('/dist/js/systems/game.js');const tick=Game.prototype.tick;Game.prototype.tick=function(dt){Game.prototype.tick=tick;this.time=.01;return tick.call(this,dt);};});
