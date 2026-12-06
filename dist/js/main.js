@@ -51,8 +51,12 @@ function toolbar() {
     element('open-day').textContent = home ? bi('开始营业', 'Open the stall') : bi('第 ' + profile.days + ' 天 · 开摊', 'Open day ' + profile.days);
     element('hub-open').hidden = !home;
     element('hub-open').textContent = bi('摊位经营', 'Manage stall');
-    element('home-open').hidden = home;
-    element('home-open').textContent = bi('主菜单', 'Main menu');
+    element('learn').hidden = !home;
+    element('settings-open').hidden = !home;
+    const homeButton = element('home-open'), homeLabel = bi('返回主菜单', 'Return to main menu');
+    homeButton.hidden = home || live;
+    homeButton.title = homeLabel;
+    homeButton.setAttribute('aria-label', homeLabel);
     for (const id of ['equipment-open', 'shop-open', 'mode-open'])
         element(id).hidden = home;
     element('equipment-open').textContent = bi('设备商店', 'Equipment');
@@ -132,11 +136,7 @@ function renderShop() {
         previewProfile.equipped.push(previewItem);
     const previewGame = new Game(() => .5, previewProfile);
     const previewScene = new Scene(previewCanvas);
-    previewScene.background = scene.background;
-    previewScene.neighbors = scene.neighbors;
-    previewScene.kitchen = scene.kitchen;
-    previewScene.foodAtlas = scene.foodAtlas;
-    previewScene.hands = scene.hands;
+    copyArtwork(previewScene);
     previewScene.ctx.scale(.5, .5);
     previewGame.started = true;
     previewScene.draw(previewGame, 0);

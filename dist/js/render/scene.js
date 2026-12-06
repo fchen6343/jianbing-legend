@@ -1,8 +1,9 @@
+import { CounterStock, drawProp, drawIron } from './counter.js';
 import { charm, patienceMultiplier } from '../systems/progress.js';
 import { rotorWorking } from '../systems/equipment.js';
 import { t, getLanguage, foodLabel } from '../i18n.js';
 import { foods, eggAreas, customerComment, stockCapacity } from '../systems/game.js';
-import { stationRect, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
+import { stationRect, ticketSpace, toolRect, toolIds, nextAction, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
 const herbStyles = {
     scallion: { width: 5, height: 2.5 },
     cilantro: { width: 6, height: 3.2 },
@@ -83,7 +84,7 @@ export class Scene {
         this.touchAge = 0;
         this.effects = [];
         this.visibleFold = 0;
-        this.stockTiles = new Map();
+        this.counter = new CounterStock();
         this.pieces = new Map();
         this.crackedEgg = null;
         this.crackTime = -1;
@@ -94,7 +95,7 @@ export class Scene {
         this.departures = [];
         this.previousCustomers = [];
         this.ctx = canvas.getContext('2d');
-        this.market.src = './assets/market-counter.webp';
+        this.market.src = './assets/counter-parts.webp';
         this.background.src = './assets/street-toon.webp';
         this.neighbors.src = './assets/neighbors-toon.webp';
         this.foodAtlas.src = './assets/food-toon.webp';
@@ -170,7 +171,7 @@ export class Scene {
             }
             else {
                 const index = foods.findIndex(f => f[0] === food), r = stationRect(index);
-                this.effects.push({ kind: 'food', age: 0, life: .37, x: r.x + r.w / 2, y: r.y + r.h / 2, tx: 630 + Math.sin(this.clock) * 62, ty: 497, index: index === 13 ? 20 : index });
+                this.effects.push({ kind: 'food', age: 0, life: food === 'batter' ? .68 : .37, x: r.x + r.w / 2, y: r.y + r.h / 2, tx: 640, ty: 496, index: index === 13 ? 20 : index });
             }
         }
         if (id === 'serve' && g) {
@@ -187,20 +188,8 @@ export class Scene {
         this.toastAge = Math.max(0, this.toastAge - dt);
         this.touchAge = Math.max(0, this.touchAge - dt);
         c.clearRect(0, 0, 1280, 720);
-        const market = this.market;
-        c.drawImage(this.background, 0, 0, 1280, 720);
-        c.drawImage(market, 550, 0, 520, 128, 0, 0, 1280, 305);
-        // Continue the front edge of the counter below the interactive work surface.
-        c.drawImage(market, 291, 638, 757, 40, 0, 636, 1280, 84);
-        c.drawImage(market, 0, 0, 1536, 680, 0, 300, 1280, 340);
-        // The pan is empty until the player pours batter.
-        const iron = c.createRadialGradient(631, 476, 8, 654, 502, 195);
-        iron.addColorStop(0, '#44433f');
-        iron.addColorStop(1, '#282723');
-        c.fillStyle = iron;
-        c.beginPath();
-        c.ellipse(656, 495, 183, 93, 0, 0, Math.PI * 2);
-        c.fill();
+        const street = this.background, seam = Math.round(street.naturalHeight * .595), counterY = 327;
+        c.drawImage(street, 0, 0, street.naturalWidth, seam, 0, 0, 1280, counterY);
         const shade = c.createLinearGradient(0, 0, 0, 400);
         shade.addColorStop(0, '#35251b55');
         shade.addColorStop(1, '#6c432000');
@@ -275,15 +264,17 @@ export class Scene {
         this.text(refillText, 1163, 285, 13, '#ffefcd', 'center', 159);
         if (refill)
             this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
-        for (let i = 0; i < foods.length; i++) {
-            const [id] = foods[i], r = stationRect(i);
-            const available = g.availableFoods.some(f => f[0] === id);
-            this.drawMarketStock(id, available ? g.inventory.stock[id] : 0, r);
-            if (!available)
-                continue;
-            this.hit('food:' + id, r.x, r.y, r.w, r.h);
-            if (this.hovered('food:' + id) || (g.started && !g.ended && action.focus.includes('food:' + id)))
-                this.focusRing(r);
+        // The near edge of the same street painting hides the feet of the people behind the counter.
+        c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, counterY, 1280, 720 - counterY);
+        drawIron(c, this.market);
+        this.counter.bind(g.inventory);
+        const heldEggs = g.pans.reduce((n, pan) => n + (pan.heldEgg ? 1 : 0), 0);
+        for (const [id] of g.availableFoods) {
+            const i = foods.findIndex(f => f[0] === id), r = stationRect(i), key = 'food:' + id;
+            this.hit(key, r.x, r.y, r.w, r.h);
+            const focus = this.hovered(key) || (g.started && !g.ended && action.focus.includes(key));
+            const count = g.inventory.stock[id] - (id === 'egg' ? heldEggs : 0);
+            this.counter.draw(c, this.market, id, count, r, this.clock, food => this.servingSprite(food), focus);
         }
         const p = g.cooking;
         const goal = p.stage === 'folded' ? 1 : p.stage === 'folding' ? p.foldProgress : 0;
@@ -349,7 +340,7 @@ export class Scene {
             c.restore();
         }
         // Tools sit in a single physical rail and reveal names on hover/touch.
-        this.panel(349, 614, 582, 66, '#563c2bea', 14);
+        this.panel(362, 627, 561, 57, '#563c2bea', 12);
         toolIds.forEach((id, i) => { const r = toolRect(i), enabled = toolEnabled(g, id); this.hit(id, r.x, r.y, r.w, r.h); const hover = this.hovered(id); this.ellipse(r.x + 52, r.y + 49, 31, 4, '#25180f66'); c.save(); c.globalAlpha = (enabled || !g.started) ? .98 : .47; if (id === 'bag')
             this.atlasFood(15, r.x + 18, r.y - 2, 68, 58);
         else if (id === 'fold') {
@@ -363,17 +354,8 @@ export class Scene {
             this.focusRing(r); if (action.focus.includes(id) && g.started && !g.ended)
             this.focusRing(r, '#e9c780'); });
         // The selected recipe is a single icon checklist, with the no-cilantro exception explicit.
-        if (g.target && g.started && !g.ended) {
-            this.panel(353, 335, 574, 70, '#fff4dbf8', 13);
-            this.text('当前订单', 370, 354, 13, '#765336', 'left', 130);
-            if (g.target.noCilantro && !g.tutorial) {
-                this.box(815, 342, 96, 17, '#f0ddd0', 5);
-                this.text('不要香菜', 863, 355, 12, '#8a3023', 'center', 89);
-            }
-            const items = foods.filter(([id]) => id !== 'batter' && (g.target.recipe[id] || p.ingredients[id]));
-            const cell = Math.min(62, 535 / Math.max(1, items.length));
-            items.forEach(([id], i) => { const x = 374 + i * cell, status = ingredientStatus(g, id), index = id === 'youtiao' ? 20 : foods.findIndex(f => f[0] === id); this.hit('order:' + id, x - 4, 359, cell, 39); this.box(x - 1, 361, cell - 5, 35, status === 'done' ? '#e5ebd2' : status === 'extra' ? '#f5d4c6' : '#efe4c9', 8); this.foodArt(id, x + Math.max(0, cell / 2 - 17), 358, 34, 25); this.text(`${p.ingredients[id] || 0}/${g.target.recipe[id] || 0}`, x + cell / 2 - 3, 395, 13, status === 'extra' ? '#a53c22' : '#285635'); });
-        }
+        if (g.target && g.started && !g.ended)
+            this.drawTicket(g);
         // A short hand holds telescoping metal sections. Only the tool extends.
         const claw = clawGeometry(g);
         if (g.theft && claw) {
@@ -493,7 +475,10 @@ export class Scene {
                 this.text(f.label || '', x, y, 17, f.color || '#fff');
             else if (f.kind === 'food') {
                 const id = f.index === 20 ? 'youtiao' : foods[f.index][0];
-                if (id !== 'egg' || u < .68) {
+                if (id === 'batter') {
+                    this.drawLadle(f.x, f.y, f.tx, f.ty, u);
+                }
+                else if (id !== 'egg' || u < .68) {
                     c.translate(x, y);
                     c.rotate(Math.sin(u * Math.PI) * .35);
                     this.foodArt(id, -25, -18, 50, 36);
@@ -504,13 +489,16 @@ export class Scene {
             c.restore();
         }
         this.drawRestock(g, dt, bossX);
-        if (!g.tutorial && action.key !== '刷匀酱料') {
-            this.panel(351, 686, 578, 29, '#3c3028ef', 10);
-            this.ellipse(370, 700, 8, 8, '#c38345');
-            this.text(String(action.step), 370, 704, 10, '#fff4d9');
-            this.text(this.tutorialDone ? action.key : action.detail, 389, 705, 14, '#ffedce', 'left', 522);
-            if (action.progress > 0 && action.progress < 1)
-                this.box(389, 711, 510 * action.progress, 2, '#e6bd78', 1);
+        const hovered = [...this.hits].reverse().find(h => this.hovered(h.id));
+        const tip = hovered?.id || (this.touchAge ? this.touchFocus : '');
+        const hint = tip.startsWith('food:') || tip.startsWith('order:') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') :
+            tip === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'][toolIds.indexOf(tip)];
+        const feedback = this.toastAge > 0 ? this.toast : hint;
+        if (feedback || (!g.tutorial && action.key !== '刷匀酱料')) {
+            this.panel(361, 689, 563, 27, '#3c3028ef', 9);
+            this.text(feedback || (this.tutorialDone ? action.key : action.detail), 642, 707, 14, '#ffedce', 'center', 533);
+            if (!feedback && action.progress > 0 && action.progress < 1)
+                this.box(379, 712, 527 * action.progress, 2, '#e6bd78', 1);
         }
         if (!g.tutorial && g.started && !g.ended && !g.paused && action.key === '刷匀酱料') {
             this.panel(20, 110, 305, 127, '#fff5dff5', 16);
@@ -520,24 +508,6 @@ export class Scene {
         }
         this.text(`出餐 ${g.served}  ·  离开 ${g.lost}`, 29, 699, 12, '#ffedcc', 'left', 280);
         this.text('手作热煎饼 · 现做现吃', 1248, 699, 11, '#ffedcc', 'right', 280);
-        if (this.toastAge > 0 && this.toast) {
-            this.panel(376, 409, 528, 29, '#463c30f0', 10);
-            this.text(this.toast, 640, 428, 12, '#fff0d6', 'center', 504);
-        }
-        const hoverHit = [...this.hits].reverse().find(h => this.pointer.x >= h.x && this.pointer.x < h.x + h.w && this.pointer.y >= h.y && this.pointer.y < h.y + h.h);
-        const tip = hoverHit?.id || (this.touchAge ? this.touchFocus : '');
-        if (tip && (tip.startsWith('food:') || tip.startsWith('order:') || toolIds.includes(tip))) {
-            const h = this.hits.find(v => v.id === tip) || { x: 550, y: 620, w: 180, h: 30 };
-            const label = tip === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : tip.includes(':') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') : ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'][toolIds.indexOf(tip)];
-            const x = Math.min(1178, Math.max(102, h.x + h.w / 2));
-            this.panel(x - 84, h.y - 32, 168, 25, '#332d25f5', 8);
-            this.text(label, x, h.y - 15, 12, '#fff0cf', 'center', 154);
-            if (tip.startsWith('food:') && !g.tutorial) {
-                this.panel(x - 58, h.y - 114, 116, 78, '#fff1dbeF', 10);
-                this.foodArt(tip.split(':')[1], x - 44, h.y - 111, 88, 51);
-                this.text(tip === 'food:egg' ? (p.heldEgg ? '再点蛋盘放回' : '点蛋盘拿蛋') : '点击加一份', x, h.y - 44, 10, '#72503b');
-            }
-        }
         if (g.tutorial && g.started && !g.paused && !g.ended) {
             this.panel(20, 110, 305, 174, '#fff5dff5', 16);
             this.text('实操新手教程', 40, 136, 16, '#6a432b', 'left', 205);
@@ -553,7 +523,7 @@ export class Scene {
             if (h) {
                 const x = h.x + h.w / 2, y = h.y - 12 - Math.sin(this.clock * 4) * 4;
                 this.path([[x - 10, y - 15], [x + 10, y - 15], [x, y]], '#fff1b5', '#a8662f');
-                if (focus !== 'fold:edge' || !p.foldDragging)
+                if (!focus.startsWith('food:') && (focus !== 'fold:edge' || !p.foldDragging))
                     this.focusRing(h);
             }
         }
@@ -625,113 +595,59 @@ export class Scene {
         }
         c.restore();
     }
-    drawMarketStock(id, count, r) {
-        let cached = this.stockTiles.get(id);
-        if (!cached || cached.count !== count) {
-            const tile = cached?.tile ?? document.createElement('canvas');
-            tile.width = Math.ceil(r.w * 1.5);
-            tile.height = Math.ceil(r.h * 1.5);
-            const ctx = tile.getContext('2d');
-            ctx.scale(tile.width / 100, tile.height / 100);
-            const image = this.market, level = count / stockCapacity(id);
-            const crop = (sx, sy, sw, sh, x = 0, y = 0, w = 100, h = 100) => ctx.drawImage(image, sx, sy, sw, sh, x, y, w, h);
-            if (id === 'egg') {
-                // Reuse the photographed carton, sockets and egg silhouettes for both six-packs.
-                for (let i = 0; i < 12; i++) {
-                    const col = i % 4, row = Math.floor(i / 4), occupied = i < count;
-                    crop(occupied ? 311 + (col % 2) * 79 : 313 + (col % 2) * 78, occupied ? 311 : 469, 78, 78, col * 25, row * 100 / 3, 25, 100 / 3);
-                }
-            }
-            else if (id === 'crisp' || id === 'pork') {
-                this.paintTrayBase(ctx);
-                const original = this.ctx;
-                this.ctx = ctx;
-                try {
-                    for (let i = 0; i < Math.ceil(level * 5); i++) {
-                        ctx.save();
-                        ctx.translate(51 + (i % 2 ? 2 : -2), 74 - i * 8);
-                        this.drawServingPiece(id, 79, 33);
-                        ctx.restore();
-                    }
-                }
-                finally {
-                    this.ctx = original;
-                }
+    drawLadle(sx, sy, tx, ty, u) {
+        const c = this.ctx, move = easeFold(Math.min(1, u / .61)), x = sx + (tx - sx) * move, y = sy + (ty - sy - 33) * move - Math.sin(move * Math.PI) * 56;
+        const pour = easeFold((u - .56) / .35), tilt = pour * .9;
+        c.save();
+        c.globalAlpha = Math.min(1, (1 - u) * 9);
+        c.translate(x, y);
+        if (pour > 0 && pour < 1) {
+            c.beginPath();
+            c.moveTo(8, 0);
+            c.quadraticCurveTo(10, 16, 3, 34);
+            c.lineWidth = 2 + 4 * Math.sin(pour * Math.PI);
+            c.strokeStyle = '#f2d498';
+            c.lineCap = 'round';
+            c.stroke();
+        }
+        c.rotate(tilt);
+        c.beginPath();
+        c.moveTo(-2, -1);
+        c.lineTo(-31, -26);
+        c.lineCap = 'round';
+        c.strokeStyle = '#604730';
+        c.lineWidth = 6;
+        c.stroke();
+        c.strokeStyle = '#c69a67';
+        c.lineWidth = 3;
+        c.stroke();
+        this.ellipse(0, 0, 12, 6, '#6d6a5b');
+        this.ellipse(0, -2, 11, 4, pour > .85 ? '#aaa28c' : '#f3d69e');
+        c.restore();
+    }
+    drawTicket(g) {
+        const target = g.target, p = g.cooking, items = foods.filter(([id]) => id !== 'batter' && (target.recipe[id] || p.ingredients[id]));
+        const r = ticketSpace, rows = items.length > 7 ? 2 : 1, columns = Math.ceil(items.length / rows);
+        const tagWidth = target.noCilantro && !g.tutorial ? 100 : 78;
+        const cell = Math.min(55, (r.w - tagWidth - 14) / Math.max(1, columns)), w = tagWidth + cell * columns + 14, x = r.x + (r.w - w) / 2;
+        this.panel(x, r.y, w, r.h, '#fff3ddf8', 10);
+        this.text('当前订单', x + 12, r.y + 27, 14, '#705033', 'left', tagWidth - 17, true);
+        if (target.noCilantro && !g.tutorial)
+            this.text('不要香菜', x + 12, r.y + 46, 13, '#a13d2a', 'left', tagWidth - 17, true);
+        items.forEach(([id], i) => {
+            const status = ingredientStatus(g, id), left = x + tagWidth + (i % columns) * cell, top = r.y + 5 + Math.floor(i / columns) * 25;
+            const color = status === 'extra' ? '#a53c22' : '#355236', height = rows === 1 ? 47 : 23;
+            this.hit('order:' + id, left, top, cell - 3, height);
+            this.box(left, top, cell - 3, height, status === 'done' ? '#e3eacb' : status === 'extra' ? '#f5d4c6' : '#eee1c3', 7);
+            if (rows === 1) {
+                this.foodArt(id, left + (cell - 31) / 2, top + 1, 28, 27);
+                this.text(`${p.ingredients[id] || 0}/${target.recipe[id] || 0}`, left + (cell - 3) / 2, top + 42, 13, color);
             }
             else {
-                const sx = Math.round(r.x * 1.2), sy = Math.round((r.y - 300) * 2), sw = Math.round(r.w * 1.2), sh = Math.round(r.h * 2);
-                crop(sx, sy, sw, sh);
-                if (level < 1) {
-                    if (id === 'batter' || id === 'sweet' || id === 'chili') {
-                        ctx.save();
-                        ctx.beginPath();
-                        if (id === 'batter') {
-                            ctx.moveTo(24, 33);
-                            ctx.lineTo(92, 29);
-                            ctx.lineTo(86, 91);
-                            ctx.lineTo(28, 90);
-                        }
-                        else
-                            ctx.ellipse(50, 46, 42, 32, 0, 0, Math.PI * 2);
-                        ctx.closePath();
-                        ctx.clip();
-                        ctx.fillStyle = id === 'batter' ? '#b6997726' : '#3a2319';
-                        if (id === 'batter')
-                            crop(304, 161, 12, 39, 19, 24, 77, 69);
-                        else
-                            ctx.fillRect(0, 0, 100, 100);
-                        if (count) {
-                            const y = (id === 'batter' ? 32 : 27) + (1 - level) * (id === 'batter' ? 53 : 34);
-                            crop(sx + sw * .3, sy + sh * .45, sw * .34, sh * .22, 17, y, 82, 100 - y);
-                            ctx.fillStyle = id === 'batter' ? '#f2d699' : id === 'sweet' ? '#633118' : '#a63814';
-                            ctx.beginPath();
-                            ctx.ellipse(55, y, 39, 5, 0, 0, 7);
-                            ctx.fill();
-                        }
-                        ctx.restore();
-                    }
-                    else if (id === 'chicken') {
-                        if (!count)
-                            this.paintTrayBase(ctx);
-                        else if (level <= .375)
-                            crop(1066, 718, 440, 215);
-                        else if (level <= .75)
-                            crop(552, 717, 442, 218);
-                    }
-                    else {
-                        this.paintTrayBase(ctx);
-                        if (count) {
-                            const w = 53 + 43 * level, h = 18 + 66 * level;
-                            ctx.save();
-                            ctx.translate(50 - w / 2, 89 - h);
-                            ctx.scale(w / 100, h / 100);
-                            ctx.beginPath();
-                            const edges = id === 'lettuce' ? [3, 17, 8, 4, 24, 11, 32, 4, 47, 13, 62, 2, 71, 11, 92, 5, 98, 18, 95, 68, 80, 91, 23, 96, 4, 84] :
-                                id === 'sausage' || id === 'ham' || id === 'youtiao' ? [3, 32, 12, 11, 30, 7, 43, 13, 58, 3, 86, 8, 98, 28, 98, 77, 87, 94, 62, 93, 48, 98, 12, 92, 2, 73] :
-                                    [2, 37, 10, 17, 25, 10, 40, 4, 53, 9, 63, 4, 84, 12, 95, 23, 98, 52, 96, 90, 6, 94];
-                            for (let j = 0; j < edges.length; j += 2) {
-                                if (j)
-                                    ctx.lineTo(edges[j], edges[j + 1]);
-                                else
-                                    ctx.moveTo(edges[j], edges[j + 1]);
-                            }
-                            ctx.closePath();
-                            ctx.clip();
-                            crop(sx + sw * .08, sy + sh * .18, sw * .84, sh * .64);
-                            ctx.restore();
-                        }
-                    }
-                }
+                this.foodArt(id, left + 2, top + 1, cell * .45, 21);
+                this.text(`${p.ingredients[id] || 0}/${target.recipe[id] || 0}`, left + cell * .7, top + 16, 12, color, 'center', cell * .45);
             }
-            cached = { tile, count };
-            this.stockTiles.set(id, cached);
-        }
-        this.ctx.drawImage(cached.tile, r.x, r.y, r.w, r.h);
-    }
-    paintTrayBase(ctx) {
-        ctx.drawImage(this.market, 1066, 718, 440, 215, 0, 0, 100, 100);
-        // Sample the bare metal on the left of the low-stock reference.
-        ctx.drawImage(this.market, 1102, 793, 38, 98, 7, 32, 86, 55);
+        });
     }
     drawLobby(night) {
         const c = this.ctx;
@@ -1025,7 +941,7 @@ export class Scene {
             c.beginPath();
             c.ellipse(640, 502, rx - 3, rx * .435, 0, 0, Math.PI * 2);
             c.clip();
-            c.drawImage(this.market, 607, 227, 390, 329, 640 - rx, 502 - rx * .435, rx * 2, rx * .87);
+            drawProp(c, this.market, 'crepe', 640 - rx, 502 - rx * .435, rx * 2, rx * .87);
             c.restore();
         }
         else {
@@ -1072,9 +988,7 @@ export class Scene {
             }
         }
     }
-    drawServingPiece(id, w, h) {
-        if (!this.foodAtlas.naturalWidth)
-            return;
+    servingSprite(id) {
         let sprite = this.pieces.get(id);
         if (!sprite) {
             const { edge, tilt } = pieceCuts[id], cos = Math.cos(tilt), sin = Math.sin(tilt);
@@ -1093,7 +1007,16 @@ export class Scene {
             c.drawImage(this.foodAtlas, 0, 0, 800, 800);
             this.pieces.set(id, sprite);
         }
-        this.ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
+        return sprite;
+    }
+    drawServingPiece(id, w, h) {
+        if (!this.foodAtlas.naturalWidth)
+            return;
+        if (id === 'chicken') {
+            drawProp(this.ctx, this.market, 'cutlet', -w / 2, -h / 2, w, h);
+            return;
+        }
+        this.ctx.drawImage(this.servingSprite(id), -w / 2, -h / 2, w, h);
     }
     drawHerbs(p, showEggSide) {
         const c = this.ctx, times = this.ingredientArrivals.get(p);
@@ -1609,13 +1532,13 @@ export class Scene {
         for (let i = 0; i < 11; i++)
             this.box(334 + i * 56, 83, 56, 20, i % 2 ? '#e9cf92' : '#a95c41', 6);
     } if (owned('sign')) {
-        this.panel(26, 336, 215, 53, '#745235', 6);
-        this.text('手作热煎饼', 133, 369, 19, '#ffe8b5');
+        this.panel(28, 270, 205, 32, '#745235', 6);
+        this.text('手作热煎饼', 130, 293, 17, '#ffe8b5');
     } if (owned('plant'))
         for (const x of [50, 290]) {
-            this.box(x - 13, 375, 26, 29, '#aa6843', 4);
+            this.box(x - 13, 303, 26, 21, '#aa6843', 4);
             for (let j = 0; j < 5; j++)
-                this.ellipse(x + Math.sin(j * 2) * 13, 367 - Math.abs(Math.cos(j)) * 18, 8, 15, '#698e4c');
+                this.ellipse(x + Math.sin(j * 2) * 13, 299 - Math.abs(Math.cos(j)) * 18, 8, 15, '#698e4c');
         } if (owned('spring'))
         for (const x of [353, 918]) {
             this.box(x - 1, 107, 2, 25, '#e2b56c');
@@ -1631,11 +1554,11 @@ export class Scene {
         this.ellipse(910, 135, 3, 9, '#d1a75a');
     } if (owned('spring-reward')) {
         c.save();
-        c.translate(284, 362);
+        c.translate(280, 277);
         c.rotate(.785);
         this.box(-19, -19, 38, 38, '#bb4d36', 2);
         c.restore();
-        this.text('福', 284, 369, 21, '#f8d67e');
+        this.text('福', 280, 284, 21, '#f8d67e');
     } if (owned('dragon-reward'))
         for (let j = 0; j < 5; j++)
             this.box(354 + j * 6, 180, 4, 55, ['#d16045', '#c7b951', '#53875e', '#618b9c', '#99647a'][j], 2); if (owned('autumn-reward'))
