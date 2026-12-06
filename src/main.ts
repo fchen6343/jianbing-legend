@@ -70,7 +70,7 @@ let previewItem='';
 let resumeAfterShop=false,lastProgress='',storageFailed=false;
 function saveProgress(){const raw=JSON.stringify(profile);if(raw===lastProgress)return;try{localStorage.setItem('jianbing-legend:progress',raw);lastProgress=raw;storageFailed=false;}catch{storageFailed=true;document.querySelector('#save-status')!.textContent=t('浏览器无法保存，进度仅在本次打开期间保留');}}
 function stopGesture(){dragging=false;eggDragging=false;foldDragging=false;game.cooking.releaseFold();game.cooking.releaseEgg();activePointer=null;game.cooking.endStroke();}
-function begin(tutorial=false){screen='service';stopGesture();game=new Game(Math.random,profile,tutorial,!tutorial&&profile.days===1);game.started=true;game.newCustomer();game.spawn=9;saved=false;scene.effects=[];scene.flipAge=1;scene.toastAge=0;scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;sound.start();toolbar();}
+function begin(tutorial=false){screen='service';stopGesture();game=new Game(Math.random,profile,tutorial,!tutorial&&profile.days===1);game.started=true;game.newCustomer();game.spawn=9;saved=false;scene.effects=[];scene.flipAge=1;scene.toastAge=0;scene.touchAge=0;scene.refillPrevious=0;scene.refillFlash=0;scene.pointer={x:-100,y:-100};scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;sound.start();toolbar();}
 const bi=(zh:string,en:string)=>getLanguage()==='zh'?zh:en;
 function renderShop(){
  const active=game.started&&!game.ended;const title=bi('装饰与经营','Decorate & grow');const body=document.querySelector('#shop-body')!;

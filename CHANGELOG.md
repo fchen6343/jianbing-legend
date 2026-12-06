@@ -1,5 +1,11 @@
 # 更新记录 / Changelog
 
+## 0.15.2
+
+- 摊位经营只保留开摊、设备、装饰和玩法模式。左上角的小房子返回首页。
+- 空锅、面糊壶、酱碗、蛋托和料盒共用一张木台。液面随取用和补货移动，蛋逐颗离开蛋托，配菜按份减少。订单、工具和提示各有位置。
+- The startup art bundle is 318,336 bytes, down from 371,668 bytes in 0.15.1. The loader still reveals the complete scene together.
+
 ## 0.15.0
 
 - Open from a dedicated title screen, choose settings or practice, and spend earnings between days. The evening report leads to equipment, decor and recipe modes.

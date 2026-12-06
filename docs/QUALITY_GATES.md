@@ -17,7 +17,7 @@ This changes implementation priority without cancelling scope. The linked Chines
 | Folding / 折叠 | v0.14.6: one upward drag tucks the sides and folds the pancake in half, with rollback and unwrap / 上拖下沿，收边后对折包馅，保留回落和展开 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
 | Automation / 设备 | Independent griddles, optional rotor and timed flipper / 多锅、可选自动摊糊和定时翻面 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
 | Saves / 存档 | One browser profile, no slots/import/export / 单个本机档案，无三槽导入导出 | Three isolated slots, migration and recovery / 三槽隔离、迁移、恢复 |
-| Screens / 场景 | Title, settings, service, evening management, decor and equipment / 主菜单、设置、营业、收摊经营、装饰和设备 | Physical mobile layout review pending / 手机实机待验收 |
+| Screens / 场景 | Title offers practice and settings. Management offers the shop, decor, modes and a home icon. / 首页进入练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
 | Long-term / 长线 | Wallet, simple decor/shop and three selectable festivals / 钱包、简易装修升级、三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
 | Characters / 角色 | Three neighbor looks and owner / 三个街坊形象与老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
 | Completion / 完整版 | Playable prototype / 可玩原型 | Full specification acceptance / 总需求全部验收 |

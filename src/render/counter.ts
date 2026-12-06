@@ -19,8 +19,19 @@ export function drawProp(c:Context,atlas:HTMLImageElement,name:keyof typeof fram
 function oval(c:Context,x:number,y:number,rx:number,ry:number,fill:string|CanvasGradient){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,turn);c.fillStyle=fill;c.fill();
 }
+let shadowStamp:HTMLCanvasElement|undefined;
+function contactShadow(c:Context,x:number,y:number,w:number,h:number){
+ if(!shadowStamp){
+  const tile=document.createElement('canvas');tile.width=128;tile.height=20;
+  const b=tile.getContext('2d')!;b.scale(64,10);
+  const shade=b.createRadialGradient(1,1,0,1,1,1);
+  shade.addColorStop(0,'#45240c78');shade.addColorStop(.7,'#45240c45');shade.addColorStop(1,'#45240c00');
+  b.fillStyle=shade;b.fillRect(0,0,2,2);shadowStamp=tile;
+ }
+ c.drawImage(shadowStamp,x,y,w,h);
+}
 export function drawIron(c:Context,atlas:HTMLImageElement){
- oval(c,642,613,255,13,'#351c1040');
+ contactShadow(c,365,599,549,32);
  const [x,y,w,h]=frames.pan;
  // The circular cooking surface projects further into depth than the front of the burner.
  c.drawImage(atlas,x,y,w,272,380,399,520,211);
@@ -35,7 +46,7 @@ export function shownStock(m:StockMotion,clock:number){
 
 function paintJug(c:Context,atlas:HTMLImageElement,level:number,wave:number){
  if(level>0){
-  c.save();c.beginPath();c.moveTo(22,25);c.quadraticCurveTo(53,15,88,25);
+  c.save();c.globalAlpha=Math.min(1,level/.06);c.beginPath();c.moveTo(22,25);c.quadraticCurveTo(53,15,88,25);
   c.lineTo(78,85);c.bezierCurveTo(77,95,34,99,28,86);c.closePath();c.clip();
   const cx=53.9+1.5*level,cy=83.9-55.6*level,rx=23.5+7.7*level,ry=8.3+5.4*level,tilt=wave*.06;
   const body=c.createLinearGradient(25,0,83,0);
@@ -58,13 +69,13 @@ function paintBowl(c:Context,atlas:HTMLImageElement,chili:boolean,level:number,w
  c.save();c.translate(3,15);c.scale(.94,.84);
  drawProp(c,atlas,'bowl',0,0,100,100);
  if(level>0){
-  c.save();c.beginPath();c.ellipse(50,38.8,43.4,33.7,0,0,turn);c.clip();
+  c.save();c.globalAlpha=Math.min(1,level/.055);c.beginPath();c.ellipse(50,38.8,43.4,33.7,0,0,turn);c.clip();
   const cx=50,cy=57.8-17*level,rx=13+29.4*Math.sqrt(level),ry=8.2+23.7*Math.sqrt(level);
   c.translate(cx,cy);c.rotate(wave*.08);
   const glaze=c.createRadialGradient(-rx*.4,-ry*.44,0,0,0,rx);
   glaze.addColorStop(0,chili?'#ce4222':'#794027');glaze.addColorStop(.55,chili?'#ad3017':'#5b2c1c');glaze.addColorStop(.95,chili?'#7e2414':'#412017');glaze.addColorStop(1,chili?'#e77934':'#925c32');
   oval(c,0,0,rx,ry,glaze);
-  c.beginPath();c.ellipse(0,0,rx-.65,ry-.5,0,0,turn);c.clip();c.globalAlpha=.86;
+  c.beginPath();c.ellipse(0,0,rx-.65,ry-.5,0,0,turn);c.clip();c.globalAlpha*=.86;
   drawProp(c,atlas,chili?'chiliOil':'sweetGlaze',-rx,-ry,rx*2,ry*2);
   c.restore();
  }
@@ -125,17 +136,6 @@ function paintTray(c:Context,atlas:HTMLImageElement,id:TrayFood,count:number,pie
 }
 export class CounterStock {
  private tiles=new Map<Food,StockTile>();
- private shadow?:HTMLCanvasElement;
- private drawShadow(c:Context,r:Rect){
-  if(!this.shadow){
-   const tile=document.createElement('canvas');tile.width=128;tile.height=20;
-   const b=tile.getContext('2d')!;b.scale(64,10);
-   const shade=b.createRadialGradient(1,1,0,1,1,1);
-   shade.addColorStop(0,'#45240c69');shade.addColorStop(.7,'#45240c40');shade.addColorStop(1,'#45240c00');
-   b.fillStyle=shade;b.fillRect(0,0,2,2);this.shadow=tile;
-  }
-  c.drawImage(this.shadow,r.x,r.y+r.h*.86,r.w,r.h*.18);
- }
  private inventory?:Inventory;
  bind(inventory:Inventory){if(this.inventory!==inventory){this.tiles.clear();this.inventory=inventory;}}
  draw(c:Context,atlas:HTMLImageElement,id:Food,quantity:number,r:Rect,clock:number,piece:Piece,focus:boolean){
@@ -158,7 +158,7 @@ export class CounterStock {
    else paintTray(b,atlas,id,count,piece);
    cached.last=count;
   }
-  this.drawShadow(c,r);
+  contactShadow(c,r.x,r.y+r.h*.86,r.w,r.h*.18);
   c.drawImage(tile,r.x,r.y,r.w,r.h);
   if(focus){
    c.beginPath();c.moveTo(r.x+r.w*.31,r.y+r.h*.97);c.quadraticCurveTo(r.x+r.w*.5,r.y+r.h+2,r.x+r.w*.7,r.y+r.h*.97);
