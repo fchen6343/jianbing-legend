@@ -1,5 +1,5 @@
 import {foldTarget} from '../dist/js/systems/game.js';
-export function spreadBatter(p){for(let i=0;i<=32;i++){const a=i/32*Math.PI*2;p.drag(640+Math.cos(a)*135,505+Math.sin(a)*58,30);}}
+export function spreadBatter(p){for(let i=0;i<=32;i++){const a=i/32*Math.PI*2;p.drag(640+Math.cos(a)*135,505+Math.sin(a)*58,30);p.tick(.125);}}
 
 export function crackEgg(p,inventory,x=585+(p.ingredients.egg||0)%3*55,y=487){
  p.add('egg',inventory);p.beginEgg(x,y);p.pullEgg(x+60,y,inventory);p.tick(.35);

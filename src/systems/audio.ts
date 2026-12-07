@@ -5,9 +5,20 @@ export class Sound {
  private voices=new Set<AudioScheduledSourceNode>();
  private motor:OscillatorNode|null=null;private motorGain:GainNode|null=null;
  private noise:AudioBuffer|null=null;private sizzle:AudioBufferSourceNode|null=null;private heatGain:GainNode|null=null;private heatFilter:BiquadFilterNode|null=null;
+ private currentLine?:SpeechSynthesisUtterance;private requestedVoices=false;
+ speakReview(text:string,lang:string){
+  if(this.muted||typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined')return;
+  try{
+   const voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(lang));
+   if(!voice)return;
+   this.stopReview();const line=new SpeechSynthesisUtterance(text);line.voice=voice;line.lang=voice.lang;line.volume=.65;
+   line.onend=()=>{if(this.currentLine===line)this.currentLine=undefined;};this.currentLine=line;speechSynthesis.speak(line);
+  }catch{this.currentLine=undefined;}
+ }
+ stopReview(){if(this.currentLine){this.currentLine=undefined;try{speechSynthesis.cancel();}catch{}}}
  get muted(){return this.silent;}
- set muted(value:boolean){this.silent=value;if(value){this.activity(false);this.motorActivity(false);for(const voice of this.voices){try{voice.stop();}catch{}voice.disconnect();}this.voices.clear();}}
- start(){try{if(!this.ctx&&typeof AudioContext!=='undefined')this.ctx=new AudioContext();if(this.ctx?.state==='suspended')void this.ctx.resume().catch(()=>{});}catch{/* Cooking remains playable without audio support. */}}
+ set muted(value:boolean){this.silent=value;if(value){this.stopReview();this.activity(false);this.motorActivity(false);for(const voice of this.voices){try{voice.stop();}catch{}voice.disconnect();}this.voices.clear();}}
+ start(){try{if(!this.requestedVoices&&typeof speechSynthesis!=='undefined'){this.requestedVoices=true;speechSynthesis.getVoices();}if(!this.ctx&&typeof AudioContext!=='undefined')this.ctx=new AudioContext();if(this.ctx?.state==='suspended')void this.ctx.resume().catch(()=>{});}catch{/* Cooking remains playable without audio support. */}}
  tone(f=440,d=.1,volume=.035,delay=0){const ctx=this.ctx;if(!ctx||this.muted)return;const o=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+delay;o.type='triangle';o.frequency.setValueAtTime(f,at);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(Math.min(.12,volume),at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(g).connect(ctx.destination);this.voices.add(o);o.onended=()=>{this.voices.delete(o);o.disconnect();g.disconnect();};o.start(at);o.stop(at+d+.01);}
  private noiseBuffer(){const ctx=this.ctx!;if(!this.noise){this.noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const data=this.noise.getChannelData(0);let previous=0;for(let i=0;i<data.length;i++){previous=previous*.12+(Math.random()*2-1)*.88;data[i]=previous;}}return this.noise;}
  private burst(duration:number,frequency:number,volume:number,delay=0,band=false){const ctx=this.ctx;if(!ctx||this.muted)return;const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),at=ctx.currentTime+delay;src.buffer=this.noiseBuffer();filter.type=band?'bandpass':'highpass';filter.frequency.value=frequency;filter.Q.value=.7;gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(volume,at+.008);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);src.connect(filter).connect(gain).connect(ctx.destination);this.voices.add(src);src.onended=()=>{this.voices.delete(src);src.disconnect();filter.disconnect();gain.disconnect();};src.start(at);src.stop(at+duration+.015);}

@@ -48,7 +48,7 @@ test('wrong orders name missing and extra portions in both languages',()=>{
    game.newCustomer();
    game.target.recipe={batter:1,egg:2};
    game.cooking.ingredients={batter:1,egg:1,cilantro:1};
-   game.cooking.stage='bagged';
+   game.cooking.heat=8;game.cooking.stage='bagged';
    assert.equal(game.serve(),false);
    assert.match(game.message,expected);
    assert.equal(game.money,3);
@@ -60,7 +60,7 @@ test('the departing customer comments on this plate after the next order appears
  const g=new Game(()=>.2,undefined,false,true);g.started=true;g.newCustomer();
  const serve=(recipe,actual,correct)=>{
   g.target.recipe=recipe;g.target.noCilantro=true;
-  g.cooking.stage='bagged';g.cooking.ingredients={...actual};const id=g.target.id;
+  g.cooking.heat=8;g.cooking.stage='bagged';g.cooking.ingredients={...actual};const id=g.target.id;
   assert.equal(g.serve(),correct);assert.notEqual(g.target.id,id);
   return customerComment(g.reaction.customer,g.reaction.actual);
  };
