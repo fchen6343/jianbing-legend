@@ -180,16 +180,39 @@ function paintHerbs(c, atlas, id, level) {
     // Anchor texture coordinates to the tray, even as a small pile settles toward its front.
     drawProp(c, atlas, id, 2, 9, 96, 70);
 }
-function paintTray(c, atlas, id, count, piece) {
+const trayCuts = { ham: [3, 3, 108, 81], sausage: [120, 3, 184, 68], youtiao: [309, 3, 244, 48], lettuce: [3, 92, 132, 80] };
+function trayPiece(c, atlas, foodArt, id, w, h, piece) {
+    if (id === 'chicken') {
+        drawProp(c, atlas, 'cutlet', -w / 2, -h / 2, w, h);
+        return;
+    }
+    if (id === 'crisp' || id === 'pork') {
+        c.drawImage(piece(id), -w / 2, -h / 2, w, h);
+        return;
+    }
+    const [x, y, sw, sh] = trayCuts[id];
+    c.drawImage(foodArt, x, y, sw, sh, -w / 2, -h / 2, w, h);
+}
+// First fill the far side. Successive pieces sit closer to the player or on top of the stack.
+const piles = {
+    chicken: { w: 51, h: 66, places: [[39, 52, -.13], [61, 55, .12], [36, 55, -.08], [61, 54, .13], [44, 47, -.09], [58, 42, .09], [43, 34, -.11], [54, 28, .035]] },
+    ham: { w: 22, h: 70, places: [[74, 43, .05], [68, 43, .07], [61, 44, .04], [55, 45, .025], [48, 46, .015], [41, 47, -.01], [34, 48, -.03], [27, 49, -.08]] },
+    sausage: { w: 37, h: 47, places: [[28, 41, -.13], [58, 38, .04], [76, 47, .13], [35, 52, -.21], [60, 55, .11], [24, 64, -.15], [53, 61, -.045], [76, 64, .11]] },
+    lettuce: { w: 28, h: 72, places: [[20, 44, -.12], [40, 38, .20], [59, 45, .25], [78, 41, .17], [27, 55, -.28], [45, 53, -.12], [60, 54, .16], [75, 52, .29]] },
+    youtiao: { w: 59, h: 43, places: [[37, 40, -.1], [62, 40, -.025], [41, 47, -.03], [63, 53, .04], [42, 63, .045], [61, 63, -.055], [48, 47, -.10], [53, 35, -.08]] },
+    crisp: { w: 66, h: 58, places: [[42, 59, -.06], [55, 59, .06], [45, 52, -.07], [53, 52, .05], [44, 46, .06], [54, 43, -.05], [45, 36, .04], [51, 30, -.05]] },
+    pork: { w: 48, h: 48, places: [[31, 41, -.12], [59, 39, .08], [75, 48, .06], [30, 54, -.08], [52, 52, .20], [70, 59, -.13], [37, 62, -.08], [57, 61, .07]] },
+};
+function paintTray(c, atlas, foodArt, id, count, piece, aspect) {
     drawProp(c, atlas, 'tray', 0, 0, 100, 100);
     if (count <= 0)
         return;
     c.save();
     c.beginPath();
     c.moveTo(10, 6);
-    c.lineTo(90, 6);
+    c.quadraticCurveTo(49, -4, 90, 6);
     c.quadraticCurveTo(94, 7, 95.6, 17);
-    c.lineTo(98, 71);
+    c.lineTo(98, 70);
     c.quadraticCurveTo(98, 81, 90, 81.2);
     c.lineTo(10, 81.2);
     c.quadraticCurveTo(2, 81, 2.8, 71);
@@ -198,64 +221,43 @@ function paintTray(c, atlas, id, count, piece) {
     c.closePath();
     c.clip();
     if (id === 'scallion' || id === 'cilantro' || id === 'sesame') {
-        paintHerbs(c, atlas, id, count / stockCapacity(id));
-        c.restore();
-        return;
-    }
-    for (let i = 0; i < Math.ceil(count); i++) {
-        let x = 50, y = 52, w = 65, h = 41, angle = 0;
-        switch (id) {
-            case 'chicken':
-                x = 48 + (i % 3) * 2;
-                y = 62 - i * 4.2;
-                w = 73;
-                h = 43;
-                angle = Math.sin(i) * .032;
-                break;
-            case 'ham':
-                x = 17 + i * 8.7;
-                y = 47 - Math.sin(i * .7) * 4;
-                w = 28;
-                h = 55;
-                angle = -.025;
-                break;
-            case 'lettuce':
-                x = 18 + (i % 4) * 20 + (i >= 4 ? 1 : 0);
-                y = i < 4 ? 53 : 34;
-                w = 31;
-                h = 48;
-                angle = (i % 3 - 1) * .09;
-                break;
-            case 'sausage':
-            case 'youtiao':
-                x = 32 + (i % 2) * 35;
-                y = 62 - Math.floor(i / 2) * 12;
-                w = 52;
-                h = id === 'sausage' ? 26 : 27;
-                angle = Math.sin(i) * .07;
-                break;
-            case 'pork':
-            case 'crisp':
-                x = 48 + Math.sin(i) * 3;
-                y = 62 - i * 4.5;
-                w = 75;
-                h = 39;
-                angle = Math.sin(i * 2) * .055;
-                break;
-        }
-        const part = Math.min(1, count - i);
+        const level = count / stockCapacity(id);
         c.save();
-        c.globalAlpha = part;
-        c.translate(x, y - (1 - part) * 7);
-        c.rotate(angle);
-        oval(c, 0, h * .28, w * .42, h * .17, '#4a271c55');
-        if (id === 'chicken')
-            drawProp(c, atlas, 'cutlet', -w / 2, -h / 2, w, h);
-        else
-            c.drawImage(piece(id), -w / 2, -h / 2, w, h);
+        paintHerbs(c, atlas, id, level);
         c.restore();
+        const radius = Math.sqrt(level), cx = 46 + 3 * level, cy = 64 - 20 * level;
+        for (let i = 0; i < Math.ceil(15 * level); i++) {
+            const a = i * 2.4, dist = Math.sqrt((i + .3) / 15) * radius;
+            const x = cx + 35 * Math.cos(a) * dist, y = cy + 23 * Math.sin(a) * dist, w = (id === 'sesame' ? 2.3 : id === 'cilantro' ? 12 : 5.4) / Math.max(1, aspect / 3);
+            c.save();
+            c.translate(x, y);
+            c.scale(1 / aspect, 1);
+            c.rotate(Math.sin(i * 5) * .35);
+            c.scale(aspect, 1);
+            contactShadow(c, -w * .5, 0, w, id === 'sesame' ? 2 : 6);
+            c.drawImage(piece(id), -w / 2, -w * .32 * aspect, w, w * .64 * aspect);
+            c.restore();
+        }
+    }
+    else {
+        const { w, h, places } = piles[id];
+        for (let i = 0; i < Math.ceil(count); i++) {
+            const [x, y, angle] = places[i], part = Math.min(1, count - i), scale = .93 + (i % 3) * .034;
+            c.save();
+            c.globalAlpha = part;
+            c.translate(x, y - (1 - part) * 9);
+            c.scale(1 / aspect, 1);
+            c.rotate(angle);
+            c.scale(aspect * scale, scale);
+            contactShadow(c, -w * .53, h * .10, w * 1.08, h * .53);
+            trayPiece(c, atlas, foodArt, id, w, h, piece);
+            c.restore();
+        }
     }
     c.restore();
+    // The original front steel lip sits in front of the bottom row at every stock level.
+    const [sx, sy, sw, sh] = frames.tray, lip = Math.ceil(sh * .82);
+    c.drawImage(atlas, sx, sy + lip, sw, sh - lip, 0, lip / sh * 100, 100, 100 - lip / sh * 100);
 }
 export class CounterStock {
     constructor() {
@@ -265,7 +267,7 @@ export class CounterStock {
         this.tiles.clear();
         this.inventory = inventory;
     } }
-    draw(c, atlas, id, quantity, r, clock, piece, focus) {
+    draw(c, atlas, foodArt, id, quantity, r, clock, piece, focus) {
         const target = Math.max(0, Math.min(stockCapacity(id), quantity));
         let cached = this.tiles.get(id);
         if (!cached) {
@@ -291,7 +293,7 @@ export class CounterStock {
             else if (id === 'egg')
                 paintCarton(b, atlas, count);
             else
-                paintTray(b, atlas, id, count, piece);
+                paintTray(b, atlas, foodArt, id, count, piece, r.w / r.h);
             cached.last = count;
         }
         contactShadow(c, r.x, r.y + r.h * .86, r.w, r.h * .18);

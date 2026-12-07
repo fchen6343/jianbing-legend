@@ -34,9 +34,9 @@ export function nextAction(g) {
     }
     if (p.stage === 'flipped') {
         const needed = foods.filter(([id]) => id !== 'batter' && (c?.recipe[id] || 0) > (p.ingredients[id] || 0)).map(([id]) => 'food:' + id);
-        const brush = Boolean(p.ingredients.sweet || p.ingredients.chili) && p.sauce < 1;
+        const brush = Boolean(p.ingredients.sweet || p.ingredients.chili) && p.brushTravel < 35;
         if (brush)
-            return sauceBrushAction(p.sauce, 3);
+            return sauceBrushAction(Math.min(1, p.brushTravel / 35), 3);
         return { step: 3, key: needed.length ? '补齐订单配料' : '向上折饼', detail: needed.length ? '发光的食材是这张订单还缺的' : '按住饼的下沿，向上拖拢', focus: needed.length ? needed : ['fold', 'fold:edge'], progress: 0 };
     }
     if (p.stage === 'folding')
@@ -50,7 +50,7 @@ export function toolEnabled(g, id) { const p = g.cooking; if (p.heldEgg)
     return id === 'discard'; return id === 'discard' ? p.stage !== 'empty' : id === 'scrape' ? ['batter', 'egg', 'flipped'].includes(p.stage) : id === 'flip' ? p.stage === 'egg' && !!p.ingredients.egg && p.eggSpread >= 1 : id === 'fold' ? (['folding', 'folded'].includes(p.stage) || p.canFold()) : id === 'bag' ? p.stage === 'folded' && p.foldTime >= .22 : true; }
 export function customerX(index, shop) { return shop ? 373 + index * 137 : 445 + index * 190; }
 export function eggAction(g, step) { const egg = g.cooking.heldEgg; return { step, key: egg.phase === 'held' ? '敲开鸡蛋' : '拉开蛋壳', detail: egg.phase === 'held' ? '点饼面中央敲蛋，再按住向两侧拉开' : '按住蛋壳，向左或右拉开', focus: [egg.phase === 'held' ? 'egg:crack' : 'egg:open'], progress: 0 }; }
-export function sauceBrushAction(progress, step) { return { step, key: '刷匀酱料', detail: '左右刷开，再换一行，铺满大半张饼', focus: ['scrape'], progress }; }
+export function sauceBrushAction(progress, step) { return { step, key: '刷匀酱料', detail: '拖动刷酱，刷到喜欢的浓淡就收手', focus: ['scrape'], progress }; }
 export function foldAction(g) { return { step: g.tutorial ? 9 : 4, key: '向上折饼', detail: '按住饼的下沿，向上拖拢', focus: ['fold:edge'], progress: g.cooking.foldProgress }; }
 const tutorialSteps = [
     ['倒入面糊', '点击面糊壶，开始制作', 'food:batter'],
@@ -59,7 +59,7 @@ const tutorialSteps = [
     ['抹匀鸡蛋', '从蛋黄开始拖动，把蛋液涂到整张饼', 'scrape'],
     ['可以翻面了', '点击铲子，把煎饼翻过来', 'flip'],
     ['加一份甜面酱', '点甜面酱，先把酱放到饼上', 'food:sweet'],
-    ['刷匀酱料', '左右刷开，再换一行，铺满大半张饼', 'scrape'],
+    ['刷匀酱料', '拖动刷酱，刷到喜欢的浓淡就收手', 'scrape'],
     ['放入果篦儿', '点击脆片托盘，加一片果篦儿', 'food:crisp'],
     ['向上折饼', '按住饼的下沿，向上拖拢', 'fold'],
     ['装进纸袋', '点击纸袋，准备交给顾客', 'bag'],
@@ -76,19 +76,19 @@ export function tutorialAction(g) {
         empty: 0,
         batter: 1,
         egg: !p.ingredients.egg ? 2 : p.eggSpread < 1 ? 3 : 4,
-        flipped: !p.ingredients.sweet ? 5 : p.sauce < 1 ? 6 : !p.ingredients.crisp ? 7 : 8,
+        flipped: !p.ingredients.sweet ? 5 : p.brushTravel < 35 ? 6 : !p.ingredients.crisp ? 7 : 8,
         folded: 9,
         bagged: 10,
     };
     const i = indexByStage[p.stage];
     if (i === 6)
-        return sauceBrushAction(p.sauce, 7);
+        return sauceBrushAction(Math.min(1, p.brushTravel / 35), 7);
     const [key, detail, target] = tutorialSteps[i];
     const focus = target === 'customer' ? (g.target ? ['customer:' + g.target.id] : []) : target === 'fold' ? ['fold', 'fold:edge'] : [target];
     const progress = i === 1 ? p.spread : i === 3 ? p.eggSpread : 0;
     return { step: i + 1, key, detail, focus: p.stage === 'folded' && p.foldTime < .22 ? [] : focus, progress };
 }
-export function tutorialAllows(g, id) { return !g.tutorial || (id === 'fold' && ['folding', 'folded'].includes(g.cooking.stage)) || (id === 'food:egg' && !!g.cooking.heldEgg) || ['discard', 'boss'].includes(id) || tutorialAction(g).focus.includes(id); }
+export function tutorialAllows(g, id) { return !g.tutorial || (id === 'scrape' && g.cooking.stage === 'flipped' && !!g.cooking.ingredients.sweet) || (id === 'fold' && ['folding', 'folded'].includes(g.cooking.stage)) || (id === 'food:egg' && !!g.cooking.heldEgg) || ['discard', 'boss'].includes(id) || tutorialAction(g).focus.includes(id); }
 export function restockPhase(remaining) { return remaining <= 0 ? 'ready' : remaining > 3.7 ? 'fetch' : remaining > 2.5 ? 'carry' : 'pour'; }
 export function clawGeometry(g) { const th = g.theft; if (!th)
     return null; const ci = g.customers.findIndex(c => c.id === th.customer), sx = customerX(Math.max(0, ci), g.profile.shop), sy = 286, r = stationRect(foods.findIndex(f => f[0] === th.food)); const extension = th.slapped ? Math.max(0, th.remaining / .65) * (th.reach ?? 1) : theftReach(th.remaining), e = extension * extension * (3 - 2 * extension); return { sx, sy, hx: sx + (r.x + r.w / 2 - sx) * e, hy: sy + (r.y + r.h / 2 - sy) * e, extension }; }

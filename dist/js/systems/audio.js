@@ -12,9 +12,39 @@ export class Sound {
         this.sizzle = null;
         this.heatGain = null;
         this.heatFilter = null;
+        this.requestedVoices = false;
     }
+    speakReview(text, lang) {
+        if (this.muted || typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined')
+            return;
+        try {
+            const voice = speechSynthesis.getVoices().find(v => v.localService && v.lang.toLowerCase().startsWith(lang));
+            if (!voice)
+                return;
+            this.stopReview();
+            const line = new SpeechSynthesisUtterance(text);
+            line.voice = voice;
+            line.lang = voice.lang;
+            line.volume = .65;
+            line.onend = () => { if (this.currentLine === line)
+                this.currentLine = undefined; };
+            this.currentLine = line;
+            speechSynthesis.speak(line);
+        }
+        catch {
+            this.currentLine = undefined;
+        }
+    }
+    stopReview() { if (this.currentLine) {
+        this.currentLine = undefined;
+        try {
+            speechSynthesis.cancel();
+        }
+        catch { }
+    } }
     get muted() { return this.silent; }
     set muted(value) { this.silent = value; if (value) {
+        this.stopReview();
         this.activity(false);
         this.motorActivity(false);
         for (const voice of this.voices) {
@@ -27,6 +57,10 @@ export class Sound {
         this.voices.clear();
     } }
     start() { try {
+        if (!this.requestedVoices && typeof speechSynthesis !== 'undefined') {
+            this.requestedVoices = true;
+            speechSynthesis.getVoices();
+        }
         if (!this.ctx && typeof AudioContext !== 'undefined')
             this.ctx = new AudioContext();
         if (this.ctx?.state === 'suspended')
