@@ -25,7 +25,7 @@ npm run dev
 - [开发日志 / Development log](DEVLOG.md)
 - [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
 
-## v0.17.0 · 操作、经营与发行测试 / Cooking and release tests
+## v0.17.1 · 操作、经营与发行测试 / Cooking and release tests
 
 首日先做一张单蛋薄脆，再练葱花和香菜。第三单不要香菜，第四单双蛋。开局留出四分钟学做单，之后每天两分半。暂停菜单可以提前收摊。出餐结算后可选择设备、装饰和下一天的玩法。
 

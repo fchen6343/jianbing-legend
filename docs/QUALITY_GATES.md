@@ -50,9 +50,9 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
 
-## v0.17.0 · 验收范围 / Acceptance
+## v0.17.1 · 验收范围 / Acceptance
 
-90 项回归测试通过。Chrome 完成了鼠标练习单、竖屏模拟触屏偏咸单和自动摊糊后手工交餐。已测设备开关、暂停续做、提前收摊、刷新、损坏存档恢复，以及 640 × 480 嵌入页的平台模拟回调。详情见[开发日志](../DEVLOG.md)。
+92 项回归测试通过。Chrome 完成了鼠标练习单、竖屏模拟触屏偏咸单和自动摊糊后手工交餐。已测设备开关、暂停续做、提前收摊、刷新、损坏存档恢复，以及 640 × 480 嵌入页的平台模拟回调。详情见[开发日志](../DEVLOG.md)。
 
 Rules and browser automation cover representative orders and recovery. The ten-order simulations in each mode do not establish player enjoyment. Physical touch, ten varied human-played orders, sustained multi-pan balance, three save slots and the fifty-day campaign remain pending. The [portal test build](GAMEPIX.md) has no platform approval or live ad validation.
 

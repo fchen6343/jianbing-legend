@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.17.0 仍是一个本机档案，**没有三槽、导出/导入或当前铁板恢复**。这些是后续 B 阶段内容，不能视为已完成。
-v0.17.0 still has one local profile, **not three slots, import/export or in-progress griddle recovery**. Those remain stage B work.
+v0.17.1 仍是一个本机档案，**没有三槽、导出/导入或当前铁板恢复**。这些是后续 B 阶段内容，不能视为已完成。
+v0.17.1 still has one local profile, **not three slots, import/export or in-progress griddle recovery**. Those remain stage B work.
 
 浏览器键 / Browser key: `jianbing-legend:progress`. JSON `version:1`.
 

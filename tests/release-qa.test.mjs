@@ -169,3 +169,34 @@ test('blocked storage stays playable, and a failed backup never hides a successf
  storage.setItem=(k,v)=>{if(k!==key)throw Error('quota');data.set(k,v);};
  g.profile.wallet=57;assert.ok(g.save());assert.equal(g.status,'no-backup');assert.equal(open().profile.wallet,57);
 });
+
+test('a broken script transfer retries only that file and does not inflate or reset the progress bar',async()=>{
+ const samples=[],calls=[],scripts=[],status={};
+ const elements={'#loading-progress':{set value(n){samples.push(n);}},'#loading-percent':{},'#loading-status':status};
+ const document={querySelector:id=>elements[id],createElement:()=>({}),head:{append:s=>scripts.push(s)}};
+ const source='ready';
+ const fetch=async url=>{
+  calls.push(url);
+  if(url==='art')return new Response(new Uint8Array(5));
+  const i=calls.filter(u=>u==='code').length;
+  if(i===1)return new Response('rea');
+  if(i===2)throw new TypeError('reset');
+  return new Response(source);
+ };
+ const loader=readFileSync('tools/load-game.js','utf8');
+ await runInNewContext(loader+"loadGame({code:'code',art:'art',codeSize:5,images:[5]})",{document,fetch,TextDecoder,URL,Blob});
+ assert.deepEqual(calls,['code','art','code','code']);
+ assert.equal(scripts.length,1);assert.equal(scripts[0].textContent,source);
+ assert.ok([27,45].includes(samples[0]));assert.deepEqual(samples.slice(1),[72,90]);
+ URL.revokeObjectURL(scripts[0].stallArt[0]);
+});
+test('a permanent 404 yields a usable retry button without looping',async()=>{
+ const status={},retry={hidden:true},elements={'#loading-progress':{},'#loading-percent':{},'#loading-status':status,'#retry':retry};
+ let calls=0,reloads=0;
+ const document={querySelector:id=>elements[id]};
+ const fetch=async()=>{calls++;return new Response('',{status:404});};
+ const loader=readFileSync('tools/load-game.js','utf8');
+ await runInNewContext(loader+"loadGame({code:'code',art:'art',codeSize:5,images:[5]})",{document,fetch,location:{reload:()=>reloads++}});
+ assert.equal(calls,2);assert.equal(retry.hidden,false);
+ retry.onclick();assert.equal(reloads,1);
+});

@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.17.0 · 横竖屏操作与经营 / Cooking in portrait and landscape**.
+当前版本 / Current version: **v0.17.1 · 横竖屏操作与经营 / Cooking in portrait and landscape**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 

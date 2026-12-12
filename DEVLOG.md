@@ -1,5 +1,11 @@
 # 开发日志 / Development log
 
+## 2026-12-12 · v0.17.1
+
+A live connection check transferred the art but needed three attempts for the script. The online loader now retains the successful file, retries a transient failure up to twice and keeps the progress bar monotone. An idle stream times out after 15 seconds without data.
+
+92 automated tests passed. The [Chrome check](https://github.com/fchen6343/jianbing-legend/actions/runs/48954264881) interrupted the script download twice and observed one art request. The third attempt started a playable portrait shift. The same run passed mouse and touch orders, equipment and local backup recovery, settlement and the GamePix mock frame. An unavailable host can still prevent the initial HTML from loading. The standalone offline build requires no further downloads.
+
 ## 2026-12-12 · v0.17.0
 
 Checked the phone layout at 390 × 844. Early builds copied strips of wood along with the food. The final renderer draws each tray and tool separately. A browser walkthrough verified practice, skipping to service, pouring, pausing, switching to 640 × 480, closing early with no sales and reaching the equipment shop. No rating appears before the first rating exists.
