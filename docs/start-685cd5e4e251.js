@@ -1,0 +1,3833 @@
+((art)=>{let language = 'zh';
+function getLanguage() { return language; }
+function setLanguage(value) { language = value; }
+const english = {
+    "收摊后可以切换模式": "Change recipe mode after closing.",
+    "向上折饼": "Fold upwards",
+    "按住饼的下沿，向上拖拢": "Hold the lower edge and drag up to wrap",
+    "折好了，装进纸袋吧": "Wrapped! Put it in a paper bag.",
+    "已展开，可以重新折饼": "Unwrapped. Fold it again when ready.",
+    "展开煎饼": "Unwrap pancake",
+    "沿铁板上的环形轨道拖动，补齐亮点附近的缺口": "Drag around the ring and fill the gaps by the dot",
+    "拿一颗鸡蛋": "Pick up an egg",
+    "点击蛋盘拿一颗鸡蛋": "Tap the egg tray to pick up one egg",
+    "旋转刮板工作中": "SPREADER RUNNING",
+    "厨具升级屋": "EQUIPMENT WORKSHOP",
+    "免费试用台 · 只比较摊糊，不扣钱或库存": "FREE TRIAL \u00b7 BATTER ONLY \u00b7 NO COINS OR STOCK USED",
+    "手动刮板": "Manual spreader",
+    "亲手绕圈摊开": "Circle and spread by hand",
+    "随时可以保留手动操作": "Manual play stays available",
+    "自动旋转刮板": "Rotating spreader",
+    "腾出手接单、补货、拦夹子": "Hands free for customers and claws",
+    "鸡蛋、配料、折叠仍由你做": "Eggs, fillings and folds stay yours",
+    "营业前可以关闭": "Switch off before service",
+    "摊好了，试试另一种方式": "Spread! Try the other method",
+    "自动旋转摊糊，观察刮板走过的地方": "Watch the rotating blade spread the batter",
+    "按住铁板绕圈，亲手铺开面糊": "Hold and circle the griddle to spread by hand",
+    "安装完成，下一局就能用！": "Installed! Ready for the next service!",
+    "自动摊开中": "Spreading automatically",
+    "旋转刮板正在绕圈，可先接单或补货": "The spreader is circling. Select an order or restock.",
+    "折起左边": "Fold the left edge",
+    "折起右边": "Fold the right edge",
+    "托起下边": "Lift the bottom edge",
+    "从左边拖向中间，包住馅料": "Drag the left edge to the middle",
+    "从右边拖向中间，盖好饼边": "Drag the right edge to the middle",
+    "从下边向上托起，完成最后一折": "Drag the bottom edge upward to finish",
+    "按住发光的饼边，沿箭头拖到圆点": "Hold the glowing edge; drag along the arrow to the circle",
+    "已退回上一折，可以重新拖折": "Last fold undone. Drag the edge again.",
+    "这一边折好了，接着拖下一边": "Edge folded. Continue with the next edge.",
+    "三折完成，装进纸袋吧": "Three folds done. Time to bag it!",
+    "退回上一折": "Undo the last fold",
+    "热煎饼": "HOT JIANBING",
+    "敲开鸡蛋": "Tap to crack the egg",
+    "拉开蛋壳": "Pull the shell open",
+    "点蛋盘拿蛋": "Tap the tray to pick up an egg",
+    "再点蛋盘放回": "Tap the tray again to put it back",
+    "先打开手中的蛋，或再点蛋盘放回": "Open the held egg, or tap the tray again to put it back",
+    "鸡蛋已放回，没有消耗库存": "Egg returned. No stock was used.",
+    "拿好鸡蛋了，点饼面敲一下": "Egg picked up. Tap the pancake to crack it.",
+    "按住蛋壳，向左或右拉开": "Hold the shell and pull left or right",
+    "点饼面中央敲蛋，边缘容易滑落": "Tap nearer the middle of the pancake to crack the egg",
+    "鸡蛋落到饼上了，从蛋黄开始摊匀": "Egg landed. Start at the yolk and spread it out.",
+    "点饼面中央敲蛋，再按住向两侧拉开": "Tap the pancake to crack, then hold and pull to either side",
+    "点蛋盘拿蛋，敲开并拉开蛋壳；共两个": "Pick up, crack and open two eggs, one at a time",
+    "从蛋黄开始拖动，把蛋液涂到整张饼": "Start at the yolk; sweep the egg over the whole pancake",
+    "点饼面中央敲一下 · 再点蛋盘可放回": "Tap the pancake to crack \u00b7 Tap the tray to return",
+    "库存充足": "Stock full", "新鲜食材": "FRESH FOOD", "补满": "Full!", "夹子收好啦": "Claw retracted!", "有人用夹子偷吃！快点夹子！": "A sneaky claw! Tap it!", "叮！夹子收回去，想吃得先点单！": "Clink! Retract that claw and order first!", "请先交餐或清空铁板，再切换模式": "Serve or clear the griddle before changing mode", "模式已切换，顾客已重新点单": "Mode changed. Customers have reordered.",
+    "点击加一份": "Tap to add one portion", "请先完成箭头指向的步骤": "Follow the arrow to finish this step first", "练习不限时，可丢弃重来": "Untimed practice. Discard to start again.", "跳过教程": "Skip tutorial", "点击面糊壶，开始制作": "Tap the batter pitcher to begin", "加入双蛋": "Add two eggs", "点击鸡蛋两次，订单需要两个蛋": "Tap eggs twice: this order needs two", "撒上葱花": "Add scallions", "点击葱花桶，加一份葱花": "Tap scallions to add one portion", "加入甜面酱": "Add sweet sauce", "点击甜面酱桶，加一份酱": "Tap sweet sauce to add one portion", "放入果篦儿": "Add guobier crisp", "点击脆片托盘，加一片果篦儿": "Tap the crisp tray to add one sheet",
+    "配料不对哦……请清空铁板重试": "Wrong recipe. Try another pancake.", "果篦儿，加好了": "Guobier crisp added", "装饰与经营": "Decorate & grow", "新手教程": "Tutorial", "退出教程": "Exit tutorial", "游戏控制": "Game controls", "每种最多五份": "Up to five portions of each ingredient", "天津模式不提供这种配料": "This ingredient is unavailable in Tianjin mode", "纯血天津人模式": "Tianjin Purist Mode", "街角小店": "Neighborhood shop", "街角煎饼摊": "Street stall", "手作热煎饼": "Fresh Jianbing", "实操新手教程": "HANDS-ON TUTORIAL", "抹匀鸡蛋": "Spread the egg", "按住饼面来回拖动，把蛋液抹匀再翻面": "Drag over the pancake to spread the egg before flipping", "先加鸡蛋，并拖动抹匀蛋液": "Add egg, then drag to spread it evenly", "浏览器无法保存，进度仅在本次打开期间保留": "Storage unavailable: progress lasts only while this page is open", "教程完成": "Tutorial complete", "完成练习，准备正式开摊！": "Practice complete. Ready for business!", "练习不计收入，也不消耗顾客耐心": "Practice has no income or patience loss", "进入正式营业": "Start real service", "福": "FU",
+    "煎饼摊传奇": "JIANBING LEGEND",
+    "街角烟火 · 第一天": "STREET CORNER · DAY 1",
+    "今日收入": "REVENUE",
+    "剩余时间": "TIME LEFT",
+    "顾客满意": "RATING",
+    "学生": "Student",
+    "上班族": "Office worker",
+    "老街坊": "Neighbor",
+    "当前订单": "CURRENT ORDER",
+    "手作热煎饼 · 现做现吃": "HANDCRAFTED · FRESH FROM THE GRIDDLE",
+    "街角烟火": "A LITTLE STALL. A WARM NEIGHBORHOOD.",
+    "一张热煎饼，留住街坊的好胃口。": "Good food. Familiar faces. Your corner of the street.",
+    "摊饼": "Spread",
+    "配料": "Fill",
+    "打包": "Serve",
+    "点击实物 · 拖动制作 · 按订单交餐": "Tap ingredients · Drag to cook · Serve their order",
+    "开始营业": "OPEN THE STALL",
+    "三分钟一局 · 中英双语 · 无需下载": "3-minute days · Chinese / English · Play in your browser",
+    "休息一下": "TAKE A BREATHER",
+    "炉火等你回来": "Your stall will be waiting.",
+    "时间、顾客耐心和补货都已暂停": "Time, patience and restocking are paused.",
+    "继续营业": "RESUME COOKING",
+    "暂停": "Pause",
+    "辛苦啦，老板！": "A good day’s work.",
+    "完成订单": "ORDERS SERVED",
+    "开启声音": "Turn sound on",
+    "关闭声音": "Turn sound off",
+    "横屏体验更好，转动手机后再开摊": "Turn your phone sideways for a better cooking experience",
+    "倒入面糊": "Pour the batter",
+    "点击面糊桶，开始制作": "Tap the batter pail to begin",
+    "摊开煎饼": "Spread the pancake",
+    "按住铁板绕圈移动，让面糊铺满": "Hold and circle the griddle to spread the batter",
+    "加入蛋与小料": "Add egg and toppings",
+    "可以翻面了": "Ready to flip",
+    "按订单加入鸡蛋和小料": "Add the ordered eggs and herbs",
+    "点击铲子，把煎饼翻过来": "Tap the spatula to flip the pancake",
+    "补齐订单配料": "Complete the filling",
+    "左右刷开，再换一行，铺满大半张饼": "Brush across, then move down. Cover most of the pancake.",
+    "加一份甜面酱": "Add sweet sauce",
+    "点甜面酱，先把酱放到饼上": "Tap the sweet sauce to add it",
+    "拖动刷酱，刷到喜欢的浓淡就收手": "Brush to taste. Lift whenever you like.",
+    "刷匀酱料": "Brush the sauce",
+    "可以折叠了": "Ready to fold",
+    "发光的食材是这张订单还缺的": "Glowing ingredients are still needed for this order",
+    "按住饼面拖动，将酱料刷匀": "Hold and drag on the pancake to brush the sauce",
+    "点击折叠，开始三步拖折": "Tap Fold, then drag the three edges",
+    "正在折叠": "Folding…",
+    "装进纸袋": "Bag it up",
+    "稍等一下，热煎饼马上包好": "Just a moment while the pancake folds",
+    "点击纸袋，准备交给顾客": "Tap the paper bag, then serve your customer",
+    "交给这位顾客": "Serve your customer",
+    "点击正在制作的顾客完成交餐": "Tap the selected customer to hand over their order",
+    "煎饼摊传奇 · 街角烟火": "Jianbing Legend · Street Corner",
+    "煎 饼 摊 传 奇": "JIANBING LEGEND",
+    "街 角 烟 火  ·  第一日": "STREET CORNER · DAY 1",
+    "煎饼真香": "So tasty!",
+    "声": "SFX",
+    "正在制作": "Preparing",
+    "点击接单": "Select order",
+    "老板，补个货！": "Boss, restock!",
+    "空": "Empty",
+    "街角煎饼": "Jianbing",
+    "刮板": "Spreader",
+    "铲子 · 翻面": "Flip",
+    "折叠": "Fold",
+    "纸袋": "Bag",
+    "丢弃": "Discard",
+    "热": "HOT",
+    "今日小账": "Today’s tally",
+    "哎哟！不敢啦": "Ouch! I’ll stop!",
+    "点击左侧面糊开始": "Click the batter on the left to begin",
+    "加鸡蛋、葱花和芝麻 → 点铲子翻面": "Add egg, scallions or sesame as ordered → Flip",
+    "点击纸袋打包": "Click the paper bag to pack",
+    "点击目标顾客交餐": "Click the selected customer to serve",
+    "今日收摊": "Day complete",
+    "街角烟火 · 煎饼摊传奇": "Jianbing Legend · Street Corner",
+    "营业成绩已保存在本机（浏览器允许时）": "Day saved locally when browser storage is available",
+    "1  点击面糊，按住铁板拖动摊匀": "1  Click batter, then drag on the griddle to spread",
+    "2  加鸡蛋 → 铲子翻面 → 按订单加配料": "2  Add egg → Flip → Add the ordered ingredients",
+    "3  拖动刷酱 → 折叠 → 装袋 → 点顾客": "3  Drag to brush sauce → Fold → Bag → Serve",
+    "老板能补满食材；看到偷吃的手，快拍！": "Ask the boss to restock. Tap sneaking hands!",
+    "再开一天": "Play another day",
+    "开摊，来一张热乎的": "Open the stall",
+    "先完成或丢弃这一张": "Finish or discard this pancake first",
+    "先倒面糊，拖动刮板摊匀": "Pour batter, then drag to spread it evenly",
+    "最多加两个鸡蛋": "Two eggs maximum",
+    "摊开饼后再撒料": "Spread the pancake before adding toppings",
+    "先加鸡蛋，用铲子翻面": "Add egg, then use the spatula to flip",
+    "这一份已经加过啦": "You already added that ingredient",
+    "用完了，叫右侧老板补货": "Out of stock. Ask the boss on the right to restock",
+    "开摊啦！点击顾客接单，照着订单做一张热煎饼。": "Open for business! Select a customer and follow their order.",
+    "先折叠装袋，再点顾客交餐": "Fold and bag first, then click a customer to serve",
+    "配料不对哦……只付 ¥3，注意不要香菜和双蛋": "Wrong ingredients: ¥3 only. Check no cilantro and double eggs!",
+    "啪！小手收好，想吃得先点单！": "Slap! Keep your hands back and place an order!",
+    "有人伸手偷吃！快拍回去！": "A sneaking hand! Tap it before food goes missing!",
+    "哎呀，被顺走两份小料！": "Oh no! Up to two portions were stolen!",
+    "已接单，请看铁板上方的完整订单": "Order selected. Check the full list above the griddle.",
+    "老板：来了来了，五秒补齐！": "Boss: On my way! Restocked in five seconds.",
+    "老板：库存还满着，或正在路上！": "Boss: Stock is full, or I’m already on my way!",
+    "翻面完成，开始刷酱加配料": "Flipped! Brush sauce and add ingredients.",
+    "先摊匀并加至少一个鸡蛋": "Spread evenly and add at least one egg first",
+    "折起来，香气包住！": "Folded! All that aroma wrapped inside.",
+    "先翻面；加酱后请拖动刷匀": "Flip first; drag to spread any sauce evenly",
+    "装袋完成，点击顾客交餐": "Bagged! Click a customer to serve.",
+    "先折叠好，再装袋": "Let the fold finish before bagging",
+    "清空铁板，已用食材不会退回": "Griddle cleared. Used ingredients are not refunded.",
+    "直接按住铁板移动，摊饼或刷酱": "Drag on the griddle to spread batter or brush sauce",
+    "不要香菜": "NO cilantro",
+    "煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客": "Jianbing Legend: select ingredients, drag to spread, and click tools or customers",
+    "鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。": "Use a mouse or touchscreen. Circle to spread the batter. Pick up an egg, tap the pancake to crack it, and pull the shell left or right. Start at the yolk and spread it. Tap the egg tray again to return an unopened egg. Then flip, fill and brush. Drag up once from the lower edge. Tap Fold again to unwrap. Bag and serve. Click the boss to restock and tap sneaky claws."
+};
+const foodEnglish = { batter: 'Batter', egg: 'Egg', scallion: 'Scallions', cilantro: 'Cilantro', sesame: 'Sesame', sweet: 'Sweet sauce', chili: 'Chili sauce', crisp: 'Guobier crisp', ham: 'Ham', pork: 'Pork', sausage: 'Sausage', lettuce: 'Lettuce', chicken: 'Chicken', youtiao: 'Youtiao' };
+const foodChinese = { batter: '面糊', egg: '鸡蛋', scallion: '葱花', cilantro: '香菜', sesame: '芝麻', sweet: '甜面酱', chili: '辣椒酱', crisp: '果篦儿', ham: '火腿', pork: '里脊', sausage: '烤肠', lettuce: '生菜', chicken: '鸡柳', youtiao: '果子' };
+function foodLabel(id, tianjin = false) { if (tianjin && id === 'crisp')
+    return language === 'en' ? 'Guobier' : '果篦儿'; return (language === 'en' ? foodEnglish : foodChinese)[id] || id; }
+function t(text) {
+    if (language === 'zh')
+        return text;
+    if (english[text])
+        return english[text];
+    for (const [id, label] of Object.entries(foodChinese)) {
+        if (text === label + '，加好了')
+            return foodEnglish[id] + ' added';
+        if (text.startsWith(label + ' ') && /^\d+$/.test(text.slice(label.length + 1)))
+            return foodEnglish[id] + text.slice(label.length);
+    }
+    let m;
+    if ((m = text.match(/^快点夹子！ ([\d.]+)$/)))
+        return `Tap claw! ${m[1]}s`;
+    if ((m = text.match(/^¥ (\d+)   ·   (\d+) 秒   ·   满意 (\d+)$/)))
+        return `¥ ${m[1]} · ${m[2]}s · Rating ${m[3]}`;
+    if ((m = text.match(/^补货中 ([\d.]+)s$/)))
+        return `Restocking ${m[1]}s`;
+    if ((m = text.match(/^出餐 (\d+)  ·  离开 (\d+)$/)))
+        return `Served ${m[1]} · Left ${m[2]}`;
+    if ((m = text.match(/^快拍手！ ([\d.]+)$/)))
+        return `Tap hand! ${m[1]}s`;
+    if ((m = text.match(/^按住铁板拖动摊开 (\d+)%$/)))
+        return `Drag on the griddle to spread · ${m[1]}%`;
+    if ((m = text.match(/^照订单加配料 · 拖动刷酱 (\d+)% → 折叠$/)))
+        return `Add ordered toppings · Drag to brush sauce ${m[1]}% → Fold`;
+    if ((m = text.match(/^收入 ¥(\d+)  ·  出餐 (\d+) 份$/)))
+        return `Revenue ¥${m[1]} · Served ${m[2]}`;
+    if ((m = text.match(/^顾客满意度 (\d+) \/ 100$/)))
+        return `Customer rating ${m[1]} / 100`;
+    if ((m = text.match(/^真香！收到 ¥(\d+)，满意度 (\d+)$/)))
+        return `Delicious! Earned ¥${m[1]} · Rating ${m[2]}`;
+    return text;
+}
+
+const kitchenTools = ['meteredBrush', 'heavyPlate', 'supplyCart'];
+const decorations = [
+    { id: 'sign', zh: '手写招牌', en: 'Hand-painted sign', cost: 35, charm: 2, festival: '' },
+    { id: 'plant', zh: '桌边绿植', en: 'Counter plants', cost: 60, charm: 3, festival: '' },
+    { id: 'awning', zh: '暖色遮阳棚', en: 'Warm canvas awning', cost: 100, charm: 5, festival: '' },
+    { id: 'spring', zh: '春节限定 · 红灯笼', en: 'Spring Festival · Lanterns', cost: 45, charm: 4, festival: 'spring' },
+    { id: 'dragon', zh: '端午限定 · 粽叶挂饰', en: 'Dragon Boat · Leaf charms', cost: 45, charm: 4, festival: 'dragon' },
+    { id: 'autumn', zh: '中秋限定 · 月兔灯', en: 'Mid-Autumn · Moon lantern', cost: 45, charm: 4, festival: 'autumn' },
+    { id: 'spring-reward', zh: '春节奖励 · 福字', en: 'Spring reward · Fortune', cost: 0, charm: 3, festival: 'spring' },
+    { id: 'dragon-reward', zh: '端午奖励 · 彩绳', en: 'Dragon Boat reward · Ribbons', cost: 0, charm: 3, festival: 'dragon' },
+    { id: 'autumn-reward', zh: '中秋奖励 · 星灯', en: 'Mid-Autumn reward · Stars', cost: 0, charm: 3, festival: 'autumn' }
+];
+function freshProfile() { return { version: 1, brushSetting: 2, kitchenOwned: [], kitchenEnabled: [], wallet: 0, shop: false, owned: [], equipped: [], festival: 'spring', events: { spring: 0, dragon: 0, autumn: 0 }, mode: 'classic', days: 1, tutorial: false, rotorOwned: false, rotorOn: false, warmerOwned: false, warmerOn: false, panCount: 1, flipperOwned: false, flipperOn: false }; }
+function restoreProfile(raw) { const p = freshProfile(); try {
+    const v = JSON.parse(raw || 'null');
+    if (!v || v.version !== 1)
+        return p;
+    const n = (x) => typeof x === 'number' && Number.isFinite(x) ? Math.min(1e8, Math.max(0, Math.floor(x))) : 0;
+    p.brushSetting = v.brushSetting === 1 || v.brushSetting === 3 ? v.brushSetting : 2;
+    p.kitchenOwned = kitchenTools.filter(id => Array.isArray(v.kitchenOwned) && v.kitchenOwned.includes(id));
+    p.kitchenEnabled = p.kitchenOwned.filter(id => Array.isArray(v.kitchenEnabled) && v.kitchenEnabled.includes(id));
+    p.wallet = n(v.wallet);
+    p.panCount = Math.min(3, Math.max(1, n(v.panCount)));
+    p.flipperOwned = v.flipperOwned === true;
+    p.flipperOn = p.flipperOwned && v.flipperOn === true;
+    p.rotorOwned = v.rotorOwned === true;
+    p.rotorOn = p.rotorOwned && v.rotorOn === true;
+    p.warmerOwned = v.warmerOwned === true;
+    p.warmerOn = p.warmerOwned && v.warmerOn === true;
+    p.shop = v.shop === true;
+    p.days = Math.max(1, n(v.days));
+    p.tutorial = v.tutorial === true;
+    p.mode = v.mode === 'tianjin' ? 'tianjin' : 'classic';
+    p.festival = ['spring', 'dragon', 'autumn'].includes(v.festival) ? v.festival : 'spring';
+    p.owned = Array.isArray(v.owned) ? [...new Set(v.owned.filter((id) => decorations.some(d => d.id === id)))] : [];
+    p.equipped = Array.isArray(v.equipped) ? [...new Set(v.equipped.filter((id) => p.owned.includes(id)))] : [];
+    for (const f of ['spring', 'dragon', 'autumn'])
+        p.events[f] = n(v.events?.[f]);
+    return p;
+}
+catch {
+    return p;
+} }
+function charm(p) { return decorations.filter(d => p.equipped.includes(d.id)).reduce((sum, d) => sum + d.charm, 0); }
+function patienceMultiplier(p) { return 1 + Math.min(50, charm(p) * 2) / 100; }
+function purchase(p, id) { const d = decorations.find(d => d.id === id); if (!d || p.owned.includes(id) || d.id.endsWith('-reward') || p.wallet < d.cost || (d.festival && d.festival !== p.festival))
+    return false; p.wallet -= d.cost; p.owned.push(id); p.equipped.push(id); return true; }
+function openShop(p) { if (p.shop || p.wallet < 180)
+    return false; p.wallet -= 180; p.shop = true; return true; }
+function rewardService(p, earned, correct) { p.wallet += earned; if (correct) {
+    p.events[p.festival]++;
+    const id = p.festival + '-reward';
+    if (p.events[p.festival] >= 6 && !p.owned.includes(id)) {
+        p.owned.push(id);
+        p.equipped.push(id);
+    }
+} }
+
+
+
+
+const foods = [
+    ['batter', '面糊', '#efcf84'], ['egg', '鸡蛋', '#ffca46'], ['scallion', '葱花', '#74a638'], ['cilantro', '香菜', '#397842'], ['sesame', '芝麻', '#f6dd9c'], ['sweet', '甜面酱', '#814127'], ['chili', '辣椒酱', '#ce472c'], ['crisp', '果篦儿', '#e5a243'], ['ham', '火腿', '#d97d70'], ['pork', '里脊', '#b97945'], ['sausage', '烤肠', '#a94d30'], ['lettuce', '生菜', '#83ad43'], ['chicken', '鸡柳', '#dca154'], ['youtiao', '果子', '#dba751']
+];
+function stockCapacity(id) { return id === 'egg' ? 12 : 8; }
+class Inventory {
+    constructor(refillSeconds = 5) {
+        this.refillSeconds = refillSeconds;
+        this.stock = Object.fromEntries(foods.map(([id]) => [id, stockCapacity(id)]));
+        this.refill = 0;
+        this.refillFoods = [];
+    }
+    take(id, n = 1) { if (this.stock[id] < n)
+        return false; this.stock[id] -= n; return true; }
+    request() { if (this.refill || !foods.some(([id]) => this.stock[id] < stockCapacity(id)))
+        return false; this.refillFoods = foods.filter(([id]) => this.stock[id] < stockCapacity(id)).map(([id]) => id); this.refill = this.refillSeconds; return true; }
+    tick(dt) { if (this.refill > 0) {
+        this.refill = Math.max(0, this.refill - dt);
+        if (!this.refill)
+            for (const [id] of foods)
+                this.stock[id] = stockCapacity(id);
+    } }
+}
+// Twenty-five sample areas describe the real coating, independent of input distance.
+const eggAreas = [{ x: 640, y: 502 }, ...Array.from({ length: 8 }, (_, i) => ({ x: 640 + Math.cos(i / 8 * Math.PI * 2) * 73, y: 502 + Math.sin(i / 8 * Math.PI * 2) * 32 })), ...Array.from({ length: 16 }, (_, i) => ({ x: 640 + Math.cos(i / 16 * Math.PI * 2) * 145, y: 502 + Math.sin(i / 16 * Math.PI * 2) * 63 }))];
+function theftReach(remaining) { return remaining < .8 ? Math.max(0, remaining / .8) : Math.min(1, (3 - remaining) / 1.1); }
+const cookTimes = { ready: 4, scorch: 48, char: 78 };
+const saltyDose = 1.55;
+const sauceAreas = Array.from({ length: 21 * 15 }, (_, i) => ({ x: 640 + (i % 21 - 10) * 19, y: 502 + (Math.floor(i / 21) - 7) * 12 }))
+    .filter(({ x, y }) => ((x - 640) / 196) ** 2 + ((y - 502) / 84) ** 2 <= 1);
+const sauceGoal = Math.ceil(sauceAreas.length * .65);
+class Cooking {
+    constructor(meteredBrush = false, heavyPlate = false, brushLimit = 1) {
+        this.meteredBrush = meteredBrush;
+        this.heavyPlate = heavyPlate;
+        this.brushLimit = brushLimit;
+        this.autoFlipTime = 0;
+        this.flippedFor = 1;
+        this.stage = 'empty';
+        this.ingredients = {};
+        this.underside = {};
+        this.eggLayers = [];
+        this.heldEgg = null;
+        this.eggGrabX = null;
+        this.eggLast = null;
+        this.eggStrokeBreak = true;
+        this.spread = 0;
+        this.batterSectors = Array(16).fill(false);
+        this.batterAngle = null;
+        this.sauce = 0;
+        this.strokes = [];
+        this.sauceDose = 0;
+        this.brushTravel = 0;
+        this.brushTail = [];
+        // Limit stored paint by spatial cells. Accepted brush travel still adds seasoning after a cell is opaque.
+        this.sauceVisits = new Map();
+        this.sauceCovered = new Set();
+        this.brushTip = null;
+        this.batterTrail = [];
+        this.batterTip = null;
+        this.heat = 0;
+        this.foldTime = 0;
+        this.foldProgress = 0;
+        this.foldDragging = false;
+        this.foldGrab = null;
+        this.rotorAngle = 0;
+        this.rotorDeploy = 0;
+    }
+    get scorchAt() { return cookTimes.scorch + (this.heavyPlate ? 20 : 0); }
+    get charAt() { return cookTimes.char + (this.heavyPlate ? 25 : 0); }
+    get doneness() { return this.heat < cookTimes.ready ? 'raw' : this.heat < this.scorchAt ? 'ready' : this.heat < this.charAt ? 'scorched' : 'charred'; }
+    get brushReach() { return Math.max(100, (this.brushLimit - .08) * 1000); }
+    get salty() { return this.sauceDose > saltyDose; }
+    get browning() { return Math.min(1, this.heat / 12); }
+    get charring() { return Math.max(0, Math.min(1, (this.heat - (this.scorchAt - 10)) / (this.charAt - this.scorchAt + 10))); }
+    addSauceDose(amount) { this.sauceDose = this.meteredBrush ? Math.min(this.brushLimit, this.sauceDose + amount) : this.sauceDose + amount; }
+    get eggSpread() { return this.eggLayers.length ? Math.min(...this.eggLayers.map(e => e.spread)) : 0; }
+    add(id, inventory) {
+        if (id === 'egg')
+            return this.pickEgg(inventory);
+        if (this.heldEgg)
+            return '先打开手中的蛋，或再点蛋盘放回';
+        if (id === 'batter') {
+            if (this.stage !== 'empty')
+                return '先完成或丢弃这一张';
+        }
+        else if (id === 'scallion' || id === 'sesame' || id === 'cilantro') {
+            if (this.stage !== 'egg' && this.stage !== 'flipped')
+                return '摊开饼后再撒料';
+        }
+        else if (this.stage !== 'flipped')
+            return '先加鸡蛋，用铲子翻面';
+        if ((this.ingredients[id] || 0) >= 5)
+            return '每种最多五份';
+        if (!inventory.take(id))
+            return '用完了，叫右侧老板补货';
+        this.ingredients[id] = (this.ingredients[id] || 0) + 1;
+        if (id === 'batter')
+            this.stage = 'batter';
+        if (id === 'sweet' || id === 'chili')
+            this.addSauceDose(.08);
+        if (this.stage === 'egg')
+            this.underside[id] = (this.underside[id] || 0) + 1;
+        return `${foods.find(f => f[0] === id)[1]}，加好了`;
+    }
+    pickEgg(inventory) {
+        if (this.heldEgg) {
+            this.heldEgg = null;
+            this.releaseEgg();
+            return '鸡蛋已放回，没有消耗库存';
+        }
+        if (this.stage !== 'egg')
+            return '先倒面糊，拖动刮板摊匀';
+        if ((this.ingredients.egg || 0) >= 5)
+            return '每种最多五份';
+        if (inventory.stock.egg < 1)
+            return '用完了，叫右侧老板补货';
+        this.heldEgg = { phase: 'held', x: 640, y: 490, open: 0 };
+        this.endStroke();
+        return '拿好鸡蛋了，点饼面敲一下';
+    }
+    beginEgg(x, y) {
+        const egg = this.heldEgg;
+        if (!egg || !Number.isFinite(x) || !Number.isFinite(y))
+            return false;
+        if (egg.phase === 'held') {
+            if (((x - 640) / 172) ** 2 + ((y - 502) / 72) ** 2 > 1)
+                return false;
+            egg.phase = 'cracked';
+            egg.x = x;
+            egg.y = y;
+            egg.open = 0;
+        }
+        else if (Math.abs(x - egg.x) > 85 || Math.abs(y - (egg.y - 20)) > 65)
+            return false;
+        this.eggGrabX = x;
+        return true;
+    }
+    pullEgg(x, y, inventory) {
+        const held = this.heldEgg;
+        if (!held || held.phase !== 'cracked' || this.eggGrabX === null || !Number.isFinite(x) || !Number.isFinite(y) || Math.abs(y - held.y) > 85)
+            return false;
+        held.open = Math.min(1, Math.abs(x - this.eggGrabX) / 42);
+        if (held.open < 1)
+            return false;
+        // Stock and recipe change together only after a complete manual opening.
+        if (!inventory.take('egg')) {
+            this.heldEgg = null;
+            this.releaseEgg();
+            return false;
+        }
+        this.ingredients.egg = (this.ingredients.egg || 0) + 1;
+        this.underside.egg = (this.underside.egg || 0) + 1;
+        this.eggLayers.push({ x: held.x, y: held.y, age: 0, spread: 0, broken: false, loaded: false, covered: eggAreas.map(() => false), strokes: [] });
+        this.heldEgg = null;
+        this.releaseEgg();
+        this.endStroke();
+        return true;
+    }
+    releaseEgg() { this.eggGrabX = null; if (this.heldEgg)
+        this.heldEgg.open = 0; }
+    endStroke() { this.brushTip = null; this.batterTip = null; this.eggStrokeBreak = true; this.eggLast = null; this.batterAngle = null; for (const egg of this.eggLayers)
+        egg.loaded = false; }
+    drag(x, y, distance) {
+        if (this.heldEgg)
+            return;
+        if (this.stage === 'batter')
+            this.spreadBatter(x, y, distance);
+        else if (this.stage === 'egg' && this.ingredients.egg)
+            this.spreadEgg(x, y, distance);
+        else if (this.stage === 'flipped' && (this.ingredients.sweet || this.ingredients.chili))
+            this.brushSauce(x, y, distance);
+    }
+    beginBrush(x, y) {
+        if (this.stage === 'flipped' && ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 <= 1)
+            this.brushTip = { x, y };
+    }
+    brushSauce(x, y, distance) {
+        if (!Number.isFinite(x + y + distance) || distance <= 0 || ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 > 1) {
+            this.brushTip = null;
+            return;
+        }
+        const last = this.brushTip;
+        if (!last) {
+            this.brushTip = { x, y };
+            return;
+        }
+        const dx = x - last.x, dy = y - last.y, length = Math.hypot(dx, dy);
+        if (length < 3)
+            return;
+        this.brushTip = { x, y };
+        const count = Math.ceil(length / 7), angle = Math.atan2(dy, dx);
+        this.addSauceDose(length / 1000);
+        for (let i = 1; i <= count; i++) {
+            const px = last.x + dx * i / count, py = last.y + dy * i / count;
+            this.brushTravel += length / count;
+            if (this.meteredBrush)
+                this.brushTail.push({ x: px, y: py, angle, travel: this.brushTravel });
+            const key = Math.floor((py - 410) / 7) * 64 + Math.floor((px - 435) / 8), lastCoat = this.sauceVisits.get(key);
+            if (lastCoat && (lastCoat.coats >= (this.meteredBrush ? 1 : 4) || this.brushTravel - lastCoat.travel < 32))
+                continue;
+            this.sauceVisits.set(key, { travel: this.brushTravel, coats: (lastCoat?.coats || 0) + 1 });
+            const thin = this.meteredBrush;
+            this.strokes.push({ x: px, y: py, angle, thin });
+            if (this.sauce >= 1)
+                continue;
+            sauceAreas.forEach((area, index) => {
+                if (((px - area.x) / (thin ? 31 : 27)) ** 2 + ((py - area.y) / (thin ? 18 : 15)) ** 2 <= 1)
+                    this.sauceCovered.add(index);
+            });
+            this.sauce = Math.min(1, this.sauceCovered.size / sauceGoal);
+        }
+        if (this.meteredBrush)
+            this.brushTail = this.brushTail.filter(mark => this.brushTravel - mark.travel < this.brushReach);
+    }
+    spreadEgg(x, y, distance) {
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(distance) || distance <= 0 || ((x - 640) / 202) ** 2 + ((y - 502) / 88) ** 2 > 1) {
+            this.endStroke();
+            return;
+        }
+        const last = this.eggStrokeBreak ? null : this.eggLast;
+        const length = last ? Math.hypot(x - last.x, (y - last.y) * 2.2) : 0;
+        if (last && length < .5)
+            return;
+        // Lifting or jumping never draws a line across untouched food.
+        const connected = !!last && length <= 180, steps = connected ? Math.max(1, Math.ceil(length / 10)) : 1;
+        for (const egg of this.eggLayers) {
+            if (egg.age < .28 || egg.spread >= 1)
+                continue;
+            if (!connected)
+                egg.loaded = false;
+            let move = !connected || !egg.loaded;
+            for (let n = 1; n <= steps; n++) {
+                const px = connected ? last.x + (x - last.x) * n / steps : x, py = connected ? last.y + (y - last.y) * n / steps : y;
+                const near = (ax, ay) => Math.hypot(px - ax, (py - ay) * 2.2) < 42;
+                if (!egg.loaded && (near(egg.x, egg.y) || eggAreas.some((a, i) => egg.covered[i] && near(a.x, a.y)))) {
+                    egg.loaded = true;
+                    egg.broken = true;
+                    move = true;
+                }
+                if (!egg.loaded)
+                    continue;
+                eggAreas.forEach((area, i) => { if (Math.hypot(px - area.x, (py - area.y) * 2.2) < 47)
+                    egg.covered[i] = true; });
+                egg.strokes.push({ x: px, y: py, move });
+                move = false;
+                if (egg.strokes.length > 320)
+                    egg.strokes.shift();
+            }
+            egg.spread = Math.min(1, egg.covered.filter(Boolean).length / 23);
+        }
+        this.eggLast = { x, y };
+        this.eggStrokeBreak = false;
+    }
+    spreadBatter(x, y, distance) {
+        const dx = (x - 640) / 205, dy = (y - 505) / 94, r = Math.hypot(dx, dy);
+        if (!Number.isFinite(r) || !Number.isFinite(distance) || distance <= 0 || r < .18 || r > 1) {
+            this.batterAngle = null;
+            this.batterTip = null;
+            return;
+        }
+        const tip = this.batterTip;
+        if (!tip || Math.hypot(x - tip.x, y - tip.y) > 3) {
+            const vx = tip ? x - tip.x : -dy, vy = tip ? y - tip.y : dx * .45, len = Math.hypot(vx, vy) || 1;
+            this.batterTrail.push({ x, y, dx: vx / len, dy: vy / len, time: this.heat, start: !tip });
+            if (this.batterTrail.length > 48)
+                this.batterTrail.shift();
+            this.batterTip = { x, y };
+        }
+        const angle = Math.atan2(dy, dx);
+        const mark = (a) => { const positive = (a + Math.PI * 2) % (Math.PI * 2); this.batterSectors[Math.floor(positive / (Math.PI * 2) * 16) % 16] = true; };
+        mark(angle);
+        if (this.batterAngle !== null) {
+            let delta = angle - this.batterAngle;
+            delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+            if (Math.abs(delta) <= Math.PI / 2) {
+                const steps = Math.ceil(Math.abs(delta) / (Math.PI / 32));
+                for (let i = 1; i <= steps; i++)
+                    mark(this.batterAngle + delta * i / steps);
+            }
+        }
+        this.batterAngle = angle;
+        this.spread = this.batterSectors.filter(Boolean).length / 16;
+        if (this.spread === 1)
+            this.stage = 'egg';
+    }
+    flip() { if (this.heldEgg || this.stage !== 'egg' || !this.ingredients.egg || this.eggSpread < 1)
+        return false; this.stage = 'flipped'; this.flippedFor = 0; this.autoFlipTime = 0; return true; }
+    canFold() { return this.stage === 'flipped' && !this.heldEgg; }
+    fold() {
+        if (!this.canFold())
+            return false;
+        this.stage = 'folding';
+        this.foldProgress = 0;
+        this.releaseFold();
+        this.endStroke();
+        return true;
+    }
+    beginFold(x, y) {
+        if (this.foldDragging || !Number.isFinite(x) || !Number.isFinite(y))
+            return false;
+        const h = foldTarget;
+        if (Math.abs(x - h.x) > h.w / 2 || Math.abs(y - h.y) > h.h / 2)
+            return false;
+        if (this.stage !== 'folding' && !this.fold())
+            return false;
+        this.foldDragging = true;
+        this.foldGrab = { x, y };
+        this.foldProgress = 0;
+        return true;
+    }
+    pullFold(x, y) {
+        if (this.stage !== 'folding' || !this.foldGrab || !Number.isFinite(x) || !Number.isFinite(y))
+            return false;
+        const up = this.foldGrab.y - y, across = Math.abs(x - this.foldGrab.x);
+        this.foldProgress = across > 76 ? 0 : Math.max(0, Math.min(1, up / 92));
+        if (this.foldProgress < 1)
+            return false;
+        this.stage = 'folded';
+        this.foldTime = 0;
+        this.releaseFold();
+        return true;
+    }
+    releaseFold() { this.foldDragging = false; this.foldGrab = null; }
+    undoFold() {
+        if (this.stage !== 'folded' && this.stage !== 'folding')
+            return false;
+        this.foldProgress = 0;
+        this.foldTime = 0;
+        this.releaseFold();
+        this.stage = 'flipped';
+        this.flippedFor = 0;
+        this.autoFlipTime = 0;
+        return true;
+    }
+    bag() { if (this.stage !== 'folded' || this.foldTime < .22)
+        return false; this.stage = 'bagged'; this.foldTime = 0; return true; }
+    tick(dt) { this.flippedFor += dt; if (this.stage === 'folding' && !this.foldDragging)
+        this.foldProgress = Math.max(0, this.foldProgress - dt * 5); for (const egg of this.eggLayers)
+        egg.age += dt; if (this.stage !== 'empty' && this.stage !== 'bagged')
+        this.heat += dt; if (this.stage === 'folded' || this.stage === 'bagged')
+        this.foldTime += dt; }
+}
+// One drag folds the two wings and then the lower flap. The input stays on the lower edge.
+const foldTarget = { x: 640, y: 572, tx: 640, ty: 470, w: 252, h: 58 };
+function recipeFeedback(expected, actual) {
+    const differences = foods.flatMap(([id]) => {
+        const count = (expected[id] || 0) - (actual[id] || 0);
+        return count ? [{ id, count }] : [];
+    });
+    const visible = differences.filter(({ id }) => id !== 'batter');
+    const hints = (visible.length ? visible : differences).slice(0, 2).map(({ id, count }) => {
+        const label = foodLabel(id);
+        return getLanguage() === 'zh' ? `${count > 0 ? '少' : '多'}${Math.abs(count)}份${label}` : `${label} ×${Math.abs(count)} ${count > 0 ? 'missing' : 'extra'}`;
+    });
+    return hints.join(' · ');
+}
+function customerComment(customer, actual, taste) {
+    const zh = getLanguage() === 'zh', expected = customer.recipe;
+    if (taste?.doneness === 'raw')
+        return zh ? '饼心还是生的，这张我就不要了。' : 'The middle is raw. I can’t take this one.';
+    if (taste?.doneness === 'charred')
+        return zh ? '都糊透了，这张吃不了呀。' : 'This one is burnt through. I can’t eat it.';
+    if (taste?.doneness === 'scorched')
+        return taste.salty ? (zh ? '边有点糊，酱也咸了些。' : 'Scorched edges and a little too salty.') : (zh ? '边烤糊了点，给我便宜些吧。' : 'The edges are burnt. How about a discount?');
+    if (taste?.salty)
+        return zh ? '酱刷多了，有点咸。下次薄一点呀。' : 'A little too salty. A lighter brush next time, please.';
+    if (customer.noCilantro && actual.cilantro)
+        return zh ? '我这份不要香菜呀。' : 'I asked for no cilantro.';
+    if (expected.egg === 2 && actual.egg !== 2)
+        return zh ? '我点的是两个蛋呀。' : 'I ordered two eggs.';
+    const error = foods.find(([id]) => (actual[id] || 0) !== (expected[id] || 0));
+    if (error) {
+        const id = error[0], name = foodLabel(id), missing = (expected[id] || 0) - (actual[id] || 0);
+        if (missing > 0)
+            return zh ? `我的${name}还少${missing}份呢。` : `Mine is missing ${missing} × ${name}.`;
+        return zh ? `我的${name}多放了${-missing}份呀。` : `Mine has ${-missing} extra serving(s) of ${name}.`;
+    }
+    if (expected.egg === 2)
+        return zh ? '两个蛋，正好！' : 'Two eggs, just right!';
+    if (customer.noCilantro)
+        return zh ? '没放香菜，记得真清楚！' : 'You remembered, no cilantro!';
+    const special = foods.find(([id]) => id !== 'batter' && id !== 'egg' && (expected[id] || 0) > 1);
+    if (special) {
+        const id = special[0];
+        return zh ? `${expected[id]}份${foodLabel(id)}，齐了！` : `All ${expected[id]} portions of ${foodLabel(id)}!`;
+    }
+    if (expected.cilantro)
+        return zh ? '这口香菜，我就爱这个味！' : 'Love that cilantro!';
+    if (expected.crisp)
+        return zh ? '一口咬到薄脆了，真香！' : 'There’s the crispy cracker!';
+    const item = foods.find(([id]) => id !== 'batter' && id !== 'egg' && expected[id]);
+    return item ? (zh ? `${foodLabel(item[0])}，就是我点的！` : `Yes, the ${foodLabel(item[0])} I ordered!`) : (zh ? '这张蛋饼正合我意！' : 'Just the egg pancake I wanted!');
+}
+class Game {
+    get cooking() { return this.pans[this.activePan]; }
+    set cooking(p) { this.pans[this.activePan] = p; }
+    switchPan(index) {
+        if (!this.started || this.ended || this.paused || this.tutorial || !Number.isInteger(index) || !this.pans[index] || index === this.activePan)
+            return false;
+        this.cooking.endStroke();
+        this.cooking.releaseFold();
+        this.cooking.releaseEgg();
+        this.panOrders[this.activePan] = this.next;
+        this.activePan = index;
+        const old = this.panOrders[index];
+        const free = this.customers.find(c => !this.panOrders.some((id, i) => i !== index && id === c.id));
+        this.next = this.customers.find(c => c.id === old)?.id ?? free?.id ?? this.customers[0]?.id ?? 0;
+        return true;
+    }
+    constructor(random = Math.random, profile = freshProfile(), tutorial = false, openingService = false) {
+        this.random = random;
+        this.profile = profile;
+        this.tutorial = tutorial;
+        this.openingService = openingService;
+        this.reaction = null;
+        this.pans = [];
+        this.activePan = 0;
+        this.panOrders = [];
+        this.customers = [];
+        this.time = 150;
+        this.money = 0;
+        this.served = 0;
+        this.streak = 0;
+        this.bonusPoints = 0;
+        this.bestStreak = 0;
+        this.lost = 0;
+        this.ratings = [];
+        this.ended = false;
+        this.started = false;
+        this.paused = false;
+        this.next = 0;
+        this.serial = 0;
+        this.spawn = 0;
+        this.theftIn = 15;
+        this.openingCompleted = 0;
+        this.theft = null;
+        this.message = '开摊啦！点击顾客接单，照着订单做一张热煎饼。';
+        if (openingService)
+            this.time = 240;
+        if (tutorial)
+            this.time = 180;
+        this.inventory = new Inventory(!tutorial && profile.kitchenEnabled.includes('supplyCart') ? 3 : 5);
+        this.pans = Array.from({ length: tutorial ? 1 : profile.panCount }, () => this.newPan());
+    }
+    newPan() { const enabled = this.profile.kitchenEnabled; return new Cooking(!this.tutorial && enabled.includes('meteredBrush'), !this.tutorial && enabled.includes('heavyPlate'), [.62, 1, 1.32][this.profile.brushSetting - 1]); }
+    closeDay() {
+        if (!this.started || this.ended || !this.paused || this.tutorial)
+            return false;
+        this.paused = false;
+        this.time = 0;
+        this.ended = true;
+        return true;
+    }
+    get guidedOrder() { return this.openingService && this.openingCompleted < 4; }
+    get availableFoods() { return foods.filter(([id]) => this.profile.mode !== 'tianjin' || ['batter', 'egg', 'scallion', 'cilantro', 'sweet', 'chili', 'crisp', 'youtiao'].includes(id)); }
+    addFood(id) { if (!this.availableFoods.some(f => f[0] === id))
+        return '天津模式不提供这种配料'; const message = this.cooking.add(id, this.inventory); return this.profile.mode === 'tianjin' ? message.replace('薄脆', '果篦儿') : message; }
+    makeRecipe() {
+        if (this.tutorial)
+            return { batter: 1, egg: 1, sweet: 1, crisp: 1 };
+        if (this.guidedOrder) {
+            const recipe = { batter: 1, egg: this.openingCompleted === 3 ? 2 : 1, sweet: 1, crisp: 1 };
+            if (this.openingCompleted >= 1)
+                recipe.scallion = 1;
+            if (this.openingCompleted === 1)
+                recipe.cilantro = 1;
+            return recipe;
+        }
+        const egg = this.random() < .3 ? 2 : 1;
+        const recipe = { batter: 1, egg, sweet: 1 };
+        if (this.profile.mode === 'tianjin') {
+            recipe[this.random() < .5 ? 'youtiao' : 'crisp'] = this.random() < .3 ? 2 : 1;
+            for (const id of ['scallion', 'cilantro', 'chili'])
+                if (this.random() < .4)
+                    recipe[id] = 1;
+        }
+        else {
+            const protein = ['ham', 'pork', 'sausage', 'chicken'][Math.floor(this.random() * 4)];
+            recipe[protein] = this.random() < .2 ? 2 : 1;
+            for (const id of ['scallion', 'sesame', 'crisp', 'lettuce', 'chili', 'cilantro'])
+                if (this.random() < .35)
+                    recipe[id] = this.random() < .15 ? 3 : 1;
+        }
+        return recipe;
+    }
+    newCustomer() {
+        if (this.guidedOrder && this.customers.length)
+            return;
+        const recipe = this.makeRecipe();
+        const max = 100 * patienceMultiplier(this.profile);
+        const c = { id: ++this.serial, look: this.serial % 3, recipe, patience: max, max, noCilantro: (!this.guidedOrder || this.openingCompleted >= 2) && !recipe.cilantro };
+        if (this.tutorial)
+            c.noCilantro = true;
+        this.customers.push(c);
+        if (!this.next)
+            this.next = c.id;
+    }
+    canSwitchMode() { return !this.started || this.ended; }
+    switchMode(mode) { if (mode === this.profile.mode)
+        return true; if (!this.canSwitchMode()) {
+        this.message = '收摊后可以切换模式';
+        return false;
+    } this.profile.mode = mode; for (const c of this.customers) {
+        c.recipe = this.makeRecipe();
+        c.noCilantro = (!this.guidedOrder || this.openingCompleted >= 2) && !c.recipe.cilantro;
+    } this.message = '模式已切换，顾客已重新点单'; return true; }
+    get target() { return this.customers.find(c => c.id === this.next) || this.customers[0]; }
+    serve() {
+        const p = this.cooking, c = this.target;
+        if (p.stage !== 'bagged' || !c || this.ended || this.paused) {
+            this.message = '先折叠装袋，再点顾客交餐';
+            return false;
+        }
+        const actual = { ...p.ingredients }, taste = { doneness: p.doneness, salty: p.salty };
+        const correct = foods.every(([id]) => (c.recipe[id] || 0) === (actual[id] || 0));
+        const refused = taste.doneness === 'raw' || taste.doneness === 'charred', accepted = correct && !refused;
+        const cleanOrder = accepted && taste.doneness === 'ready' && !taste.salty;
+        const base = 8 + Object.values(c.recipe).reduce((sum, n) => sum + (n || 0), 0);
+        const normalPrice = correct ? Math.round(base * (.8 + .2 * this.servingWarmth / 100)) : 3;
+        const toastedPrice = taste.doneness === 'scorched' ? Math.max(1, Math.round(normalPrice * (.78 - .35 * p.charring))) : normalPrice;
+        const mealPrice = refused ? 0 : Math.max(1, toastedPrice - (taste.salty ? Math.max(1, Math.round(normalPrice * .1)) : 0));
+        const rating = refused ? 0 : Math.max(5, (correct ? Math.round(65 + 25 * c.patience / c.max + 10 * this.servingWarmth / 100) : 20) - (taste.salty ? 7 : 0) - (taste.doneness === 'scorched' ? 19 : 0));
+        this.streak = cleanOrder && !this.tutorial ? this.streak + 1 : 0;
+        this.bestStreak = Math.max(this.bestStreak, this.streak);
+        const chain = Math.max(0, this.streak - 1), bonus = Math.min(4, chain) * 10;
+        const earned = this.tutorial ? 0 : mealPrice + Math.min(5, chain);
+        this.bonusPoints += bonus;
+        this.reaction = { customer: c, actual, taste, earned, bonus, slot: this.customers.indexOf(c), age: 0 };
+        if (!this.tutorial) {
+            this.money += earned;
+            rewardService(this.profile, earned, accepted);
+        }
+        else if (accepted)
+            this.profile.tutorial = true;
+        if (accepted && this.guidedOrder)
+            this.openingCompleted++;
+        this.served++;
+        this.ratings.push(rating);
+        const remark = customerComment(c, actual, taste), zh = getLanguage() === 'zh';
+        if (this.tutorial)
+            this.message = accepted ? (zh ? '完成练习，准备正式开摊！' : 'Practice complete!') : remark;
+        else {
+            const receipt = zh ? `实收 ¥${earned} · 满意度 ${rating}` : `Earned ¥${earned} · Rating ${rating}`;
+            this.message = receipt + (!correct ? ' · ' + recipeFeedback(c.recipe, actual) : '') + (bonus ? (zh ? ` · 连单 +${bonus} 分` : ` · Combo +${bonus} pts`) : '');
+        }
+        this.customers = this.customers.filter(v => v.id !== c.id);
+        this.next = this.customers[0]?.id || 0;
+        this.cooking = this.newPan();
+        if (this.openingService && !this.tutorial && !this.customers.length) {
+            this.newCustomer();
+            this.spawn = this.profile.shop ? 5 : 9;
+        }
+        return accepted;
+    }
+    slap() { if (!this.theft || this.theft.slapped)
+        return false; this.theft.reach = theftReach(this.theft.remaining); this.theft.slapped = true; this.theft.remaining = .65; this.message = '叮！夹子收回去，想吃得先点单！'; return true; }
+    tick(dt) {
+        if (!this.started || this.ended || this.paused)
+            return;
+        dt = Math.min(dt, .1);
+        if (this.reaction && (this.reaction.age += dt) > 2.8)
+            this.reaction = null;
+        if (this.tutorial) {
+            this.inventory.tick(dt);
+            this.cooking.tick(dt);
+            if (!this.customers.length)
+                this.newCustomer();
+            return;
+        }
+        this.time = Math.max(0, this.time - dt);
+        this.inventory.tick(dt);
+        for (const [index, pan] of this.pans.entries()) {
+            tickRotor(this, dt, pan);
+            pan.tick(dt);
+            const order = index === this.activePan ? this.target : this.customers.find(c => c.id === this.panOrders[index]);
+            if (this.profile.flipperOwned && this.profile.flipperOn && order && pan.stage === 'egg' && !pan.heldEgg && pan.eggSpread >= 1 && (pan.ingredients.egg || 0) >= (order.recipe.egg || 1)) {
+                pan.autoFlipTime += dt;
+                if (pan.autoFlipTime >= 3)
+                    pan.flip();
+            }
+            else
+                pan.autoFlipTime = 0;
+        }
+        this.spawn -= dt;
+        if (this.customers.length < (this.profile.shop ? 5 : 3) && this.spawn <= 0) {
+            this.newCustomer();
+            this.spawn = this.profile.shop ? 5 : 9;
+        }
+        for (const c of this.customers)
+            c.patience -= dt * (c.id === this.next?.valueOf() ? .72 : .38);
+        const leaving = this.customers.filter(c => c.patience <= 0);
+        this.lost += leaving.length;
+        if (leaving.length)
+            this.streak = 0;
+        for (const c of leaving)
+            this.ratings.push(0);
+        this.customers = this.customers.filter(c => c.patience > 0);
+        if (this.theft && !this.customers.some(c => c.id === this.theft.customer))
+            this.theft = null;
+        if (!this.customers.some(c => c.id === this.next))
+            this.next = this.customers[0]?.id || 0;
+        if (!this.guidedOrder)
+            this.theftIn -= dt;
+        if (!this.theft && this.theftIn <= 0 && this.customers.length) {
+            const choices = (this.profile.mode === 'tianjin' ? ['crisp', 'scallion', 'youtiao'] : ['crisp', 'scallion', 'ham']).filter(id => this.inventory.stock[id] > 0);
+            if (choices.length) {
+                this.theft = { customer: this.customers[0].id, food: choices[Math.floor(this.random() * choices.length)], remaining: 3, slapped: false };
+                this.message = '有人用夹子偷吃！快点夹子！';
+            }
+            this.theftIn = 22 + this.random() * 18;
+        }
+        if (this.theft) {
+            this.theft.remaining -= dt;
+            if (this.theft.remaining <= 0) {
+                if (!this.theft.slapped) {
+                    const id = this.theft.food;
+                    this.inventory.take(id, Math.min(2, this.inventory.stock[id]));
+                    this.message = '哎呀，被顺走两份小料！';
+                }
+                this.theft = null;
+            }
+        }
+        if (!this.time)
+            this.ended = true;
+    }
+    get warmingActive() { return !this.tutorial && this.profile.warmerOwned && this.profile.warmerOn; }
+    get servingWarmth() { const grace = this.warmingActive ? 15 : 3; return Math.max(35, 100 - Math.max(0, this.cooking.foldTime - grace) * 5); }
+    get satisfaction() { return this.ratings.length ? Math.round(this.ratings.reduce((a, b) => a + b, 0) / this.ratings.length) : 100; }
+}
+function recipeText(c) { return foods.filter(([id]) => id !== 'batter' && c.recipe[id]).map(([id, label]) => `${foodLabel(id)} ×${c.recipe[id]}`).join(' · '); }
+
+const rotorEquipment = { id: 'rotor', cost: 90, secondsPerTurn: 3.2 };
+const warmerCost = 12;
+function warmerAvailable(g) { return equipmentPreparation(g); }
+function buyWarmer(g) {
+    const p = g.profile;
+    if (!warmerAvailable(g) || p.warmerOwned || !Number.isFinite(p.wallet) || p.wallet < warmerCost)
+        return false;
+    p.wallet -= warmerCost;
+    p.warmerOwned = true;
+    p.warmerOn = true;
+    return true;
+}
+function toggleWarmer(g) {
+    if (!warmerAvailable(g) || !g.profile.warmerOwned)
+        return false;
+    g.profile.warmerOn = !g.profile.warmerOn;
+    return true;
+}
+function equipmentPreparation(g) { return g.ended || (!g.tutorial && !g.started); }
+function buyRotor(g) {
+    const p = g.profile;
+    if (!equipmentPreparation(g) || p.rotorOwned || !Number.isFinite(p.wallet) || p.wallet < rotorEquipment.cost)
+        return false;
+    p.wallet -= rotorEquipment.cost;
+    p.rotorOwned = true;
+    p.rotorOn = true;
+    return true;
+}
+function setRotor(g, on) { if (!equipmentPreparation(g) || !g.profile.rotorOwned)
+    return false; g.profile.rotorOn = on; return true; }
+function rotorWorking(g, p = g.cooking) { return !!(g.profile.rotorOwned && g.profile.rotorOn && !g.tutorial && p.stage === 'batter'); }
+function tickRotor(g, dt, p = g.cooking) {
+    if (!g.started || g.ended || g.paused || !Number.isFinite(dt) || dt <= 0)
+        return;
+    dt = Math.min(dt, .1);
+    const working = rotorWorking(g, p);
+    p.rotorDeploy = Math.min(1, Math.max(0, p.rotorDeploy + (working ? 1 : -1) * dt * 3));
+    if (!working || p.rotorDeploy < 1)
+        return;
+    p.rotorAngle += dt * Math.PI * 2 / rotorEquipment.secondsPerTurn;
+    // The moving blade uses the same local spreading rule as the player's tool.
+    p.spreadBatter(640 + Math.cos(p.rotorAngle) * 135, 505 + Math.sin(p.rotorAngle) * 58, dt * 135);
+}
+const panPrices = [65, 185];
+const flipperPrice = 145;
+function buyPan(g) {
+    const profile = g.profile, cost = panPrices[profile.panCount - 1];
+    if (!equipmentPreparation(g) || cost === undefined || profile.wallet < cost)
+        return false;
+    profile.wallet -= cost;
+    profile.panCount++;
+    return true;
+}
+function buyFlipper(g) {
+    const profile = g.profile;
+    if (!equipmentPreparation(g) || profile.flipperOwned || profile.wallet < flipperPrice)
+        return false;
+    profile.wallet -= flipperPrice;
+    profile.flipperOwned = true;
+    profile.flipperOn = true;
+    return true;
+}
+function setFlipper(g, on) {
+    if (!equipmentPreparation(g) || !g.profile.flipperOwned)
+        return false;
+    g.profile.flipperOn = on;
+    return true;
+}
+const kitchenPrices = { meteredBrush: 32, heavyPlate: 68, supplyCart: 48 };
+function changeKitchenTool(g, id) {
+    if (!equipmentPreparation(g))
+        return false;
+    const p = g.profile, price = kitchenPrices[id];
+    if (!p.kitchenOwned.includes(id)) {
+        if (!Number.isFinite(price) || !Number.isFinite(p.wallet) || p.wallet < price)
+            return false;
+        p.wallet -= price;
+        p.kitchenOwned.push(id);
+        p.kitchenEnabled.push(id);
+    }
+    else if (p.kitchenEnabled.includes(id))
+        p.kitchenEnabled = p.kitchenEnabled.filter(item => item !== id);
+    else
+        p.kitchenEnabled.push(id);
+    return true;
+}
+function setBrushDose(g, value) {
+    if (!equipmentPreparation(g) || !g.profile.kitchenEnabled.includes('meteredBrush') || (value !== 1 && value !== 2 && value !== 3))
+        return false;
+    g.profile.brushSetting = value;
+    return true;
+}
+
+// All sounds are generated locally: filtered noise, envelopes and resonant tones.
+class Sound {
+    constructor() {
+        this.ctx = null;
+        this.silent = false;
+        this.beat = 0;
+        this.clock = 0;
+        this.voices = new Set();
+        this.motor = null;
+        this.motorGain = null;
+        this.noise = null;
+        this.sizzle = null;
+        this.heatGain = null;
+        this.heatFilter = null;
+        this.requestedVoices = false;
+    }
+    speakReview(text, lang) {
+        if (this.muted || typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined')
+            return;
+        try {
+            const voice = speechSynthesis.getVoices().find(v => v.localService && v.lang.toLowerCase().startsWith(lang));
+            if (!voice)
+                return;
+            this.stopReview();
+            const line = new SpeechSynthesisUtterance(text);
+            line.voice = voice;
+            line.lang = voice.lang;
+            line.volume = .65;
+            line.onend = () => { if (this.currentLine === line)
+                this.currentLine = undefined; };
+            this.currentLine = line;
+            speechSynthesis.speak(line);
+        }
+        catch {
+            this.currentLine = undefined;
+        }
+    }
+    stopReview() { if (this.currentLine) {
+        this.currentLine = undefined;
+        try {
+            speechSynthesis.cancel();
+        }
+        catch { }
+    } }
+    get muted() { return this.silent; }
+    set muted(value) { this.silent = value; if (value) {
+        this.stopReview();
+        this.activity(false);
+        this.motorActivity(false);
+        for (const voice of this.voices) {
+            try {
+                voice.stop();
+            }
+            catch { }
+            voice.disconnect();
+        }
+        this.voices.clear();
+    } }
+    start() { try {
+        if (!this.requestedVoices && typeof speechSynthesis !== 'undefined') {
+            this.requestedVoices = true;
+            speechSynthesis.getVoices();
+        }
+        if (!this.ctx && typeof AudioContext !== 'undefined')
+            this.ctx = new AudioContext();
+        if (this.ctx?.state === 'suspended')
+            void this.ctx.resume().catch(() => { });
+    }
+    catch { /* Cooking remains playable without audio support. */ } }
+    tone(f = 440, d = .1, volume = .035, delay = 0) { const ctx = this.ctx; if (!ctx || this.muted)
+        return; const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + delay; o.type = 'triangle'; o.frequency.setValueAtTime(f, at); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(Math.min(.12, volume), at + .006); g.gain.exponentialRampToValueAtTime(.0001, at + d); o.connect(g).connect(ctx.destination); this.voices.add(o); o.onended = () => { this.voices.delete(o); o.disconnect(); g.disconnect(); }; o.start(at); o.stop(at + d + .01); }
+    noiseBuffer() { const ctx = this.ctx; if (!this.noise) {
+        this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const data = this.noise.getChannelData(0);
+        let previous = 0;
+        for (let i = 0; i < data.length; i++) {
+            previous = previous * .12 + (Math.random() * 2 - 1) * .88;
+            data[i] = previous;
+        }
+    } return this.noise; }
+    burst(duration, frequency, volume, delay = 0, band = false) { const ctx = this.ctx; if (!ctx || this.muted)
+        return; const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain(), at = ctx.currentTime + delay; src.buffer = this.noiseBuffer(); filter.type = band ? 'bandpass' : 'highpass'; filter.frequency.value = frequency; filter.Q.value = .7; gain.gain.setValueAtTime(.0001, at); gain.gain.linearRampToValueAtTime(volume, at + .008); gain.gain.exponentialRampToValueAtTime(.0001, at + duration); src.connect(filter).connect(gain).connect(ctx.destination); this.voices.add(src); src.onended = () => { this.voices.delete(src); src.disconnect(); filter.disconnect(); gain.disconnect(); }; src.start(at); src.stop(at + duration + .015); }
+    play(cue) {
+        if (this.muted || !this.ctx)
+            return;
+        switch (cue) {
+            case 'egg':
+                this.burst(.036, 2350, .076);
+                this.tone(540, .048, .021);
+                break;
+            case 'eggDrop':
+                this.burst(.065, 1250, .026);
+                this.burst(.15, 510, .053, .15, true);
+                this.burst(.11, 2650, .018, .18);
+                break;
+            case 'crisp':
+                for (let n = 0; n < 4; n++)
+                    this.burst(.045 + n * .015, 2400 + n * 500, .06 - n * .009, .34 + n * .046);
+                break;
+            case 'pour':
+                this.burst(.45, 380, .07, 0, true);
+                break;
+            case 'sprinkle':
+                for (let n = 0; n < 3; n++)
+                    this.burst(.055, 2700, .025, n * .045);
+                break;
+            case 'flip':
+                this.burst(.10, 1850, .026);
+                this.burst(.14, 720, .052, .34, true);
+                break;
+            case 'fold':
+                this.burst(.10, 780, .040, 0, true);
+                this.burst(.08, 1350, .021, .06, true);
+                break;
+            case 'bag':
+                this.burst(.36, 1700, .055, 0, true);
+                this.burst(.18, 3000, .035, .16);
+                break;
+            case 'coin':
+                this.tone(1568, .2, .03);
+                this.tone(2093, .28, .023, .075);
+                this.tone(2637, .17, .013, .14);
+                break;
+            case 'slap':
+                this.burst(.1, 550, .08, 0, true);
+                break;
+            case 'error':
+                this.tone(160, .13, .025);
+                break;
+        }
+    }
+    activity(cooking, dragging = false, sauce = false) {
+        const ctx = this.ctx;
+        if (!ctx)
+            return;
+        if (!cooking || this.muted) {
+            if (this.sizzle) {
+                this.sizzle.stop();
+                this.sizzle.disconnect();
+                this.heatFilter?.disconnect();
+                this.heatGain?.disconnect();
+                this.sizzle = null;
+                this.heatGain = null;
+                this.heatFilter = null;
+            }
+            return;
+        }
+        if (!this.sizzle) {
+            const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+            src.buffer = this.noiseBuffer();
+            src.loop = true;
+            filter.type = 'highpass';
+            filter.frequency.value = 2600;
+            gain.gain.value = 0;
+            src.connect(filter).connect(gain).connect(ctx.destination);
+            src.start();
+            this.sizzle = src;
+            this.heatGain = gain;
+            this.heatFilter = filter;
+        }
+        this.heatFilter.frequency.setTargetAtTime(dragging ? (sauce ? 900 : 1500) : 2600, ctx.currentTime, .08);
+        this.heatGain.gain.setTargetAtTime(dragging ? .026 : .011, ctx.currentTime, .08);
+    }
+    motorActivity(on) {
+        const ctx = this.ctx;
+        if (!ctx)
+            return;
+        if (!on || this.muted) {
+            if (this.motor) {
+                this.motor.stop();
+                this.motor.disconnect();
+                this.motorGain?.disconnect();
+                this.motor = null;
+                this.motorGain = null;
+            }
+            return;
+        }
+        if (!this.motor) {
+            const source = ctx.createOscillator(), gain = ctx.createGain();
+            source.type = 'triangle';
+            source.frequency.value = 68;
+            gain.gain.value = .008;
+            source.connect(gain).connect(ctx.destination);
+            source.start();
+            this.motor = source;
+            this.motorGain = gain;
+        }
+    }
+    tick(dt, cooking, dragging = false, sauce = false) { this.activity(cooking, dragging, sauce); this.clock -= dt; if (this.clock <= 0) {
+        this.clock = .6;
+        this.tone([262, 330, 392, 440, 392, 330, 294, 330][this.beat++ % 8], .25, .004);
+    } }
+}
+
+
+
+{ foldTarget };
+const griddle = { x: 640, y: 505, rx: 205, ry: 94 };
+function insideGriddle(x, y) { return ((x - griddle.x) / griddle.rx) ** 2 + ((y - griddle.y) / griddle.ry) ** 2 <= 1; }
+const stations = {
+    batter: { x: 18, y: 330, w: 148, h: 130 }, sweet: { x: 174, y: 370, w: 89, h: 81 }, chili: { x: 274, y: 370, w: 89, h: 81 },
+    scallion: { x: 17, y: 469, w: 174, h: 67 }, cilantro: { x: 17, y: 543, w: 174, h: 65 }, sesame: { x: 17, y: 615, w: 174, h: 64 },
+    egg: { x: 202, y: 466, w: 162, h: 107 }, crisp: { x: 203, y: 579, w: 157, h: 51 }, pork: { x: 203, y: 637, w: 157, h: 49 },
+    chicken: { x: 944, y: 329, w: 314, h: 69 }, ham: { x: 944, y: 403, w: 314, h: 65 }, sausage: { x: 944, y: 473, w: 314, h: 65 },
+    lettuce: { x: 944, y: 543, w: 314, h: 67 }, youtiao: { x: 944, y: 615, w: 314, h: 67 },
+};
+function stationRect(index) { return stations[foods[index][0]]; }
+const ticketSpace = { x: 386, y: 329, w: 508, h: 59 };
+const toolIds = ['scrape', 'flip', 'fold', 'bag', 'discard'];
+function toolRect(index) { return { x: 369 + index * 111, y: 631, w: 101, h: 51 }; }
+function nextAction(g) {
+    if (g.tutorial)
+        return tutorialAction(g);
+    const p = g.cooking, c = g.target;
+    if (p.heldEgg)
+        return eggAction(g, 2);
+    if (p.stage === 'empty')
+        return { step: 1, key: '倒入面糊', detail: '点击面糊壶，开始制作', focus: ['food:batter'], progress: 0 };
+    if (p.stage === 'batter' && rotorWorking(g))
+        return { step: 1, key: '自动摊开中', detail: '旋转刮板正在绕圈，可先接单或补货', focus: [], progress: p.spread };
+    if (p.stage === 'batter')
+        return { step: 1, key: '摊开煎饼', detail: '按住铁板绕圈移动，让面糊铺满', focus: ['scrape'], progress: p.spread };
+    if (p.stage === 'egg') {
+        const needed = foods.filter(([id]) => ['egg', 'scallion', 'sesame', 'cilantro'].includes(id) && (c?.recipe[id] || 0) > (p.ingredients[id] || 0)).map(([id]) => 'food:' + id);
+        if (!needed.length && p.eggSpread < 1)
+            return { step: 2, key: '抹匀鸡蛋', detail: '从蛋黄开始拖动，把蛋液涂到整张饼', focus: ['scrape'], progress: p.eggSpread };
+        return { step: 2, key: needed.length ? '加入蛋与小料' : '可以翻面了', detail: needed.length ? '按订单加入鸡蛋和小料' : '点击铲子，把煎饼翻过来', focus: needed.length ? needed : ['flip'], progress: 0 };
+    }
+    if (p.stage === 'flipped') {
+        const needed = foods.filter(([id]) => id !== 'batter' && (c?.recipe[id] || 0) > (p.ingredients[id] || 0)).map(([id]) => 'food:' + id);
+        const brush = Boolean(p.ingredients.sweet || p.ingredients.chili) && p.brushTravel < 35;
+        if (brush)
+            return sauceBrushAction(Math.min(1, p.brushTravel / 35), 3);
+        return { step: 3, key: needed.length ? '补齐订单配料' : '向上折饼', detail: needed.length ? '发光的食材是这张订单还缺的' : '按住饼的下沿，向上拖拢', focus: needed.length ? needed : ['fold', 'fold:edge'], progress: 0 };
+    }
+    if (p.stage === 'folding')
+        return foldAction(g);
+    if (p.stage === 'folded')
+        return { step: 4, key: p.foldTime < .22 ? '正在折叠' : '装进纸袋', detail: p.foldTime < .22 ? '稍等一下，热煎饼马上包好' : '点击纸袋，准备交给顾客', focus: p.foldTime < .22 ? [] : ['bag'], progress: Math.min(1, p.foldTime / .22) };
+    return { step: 5, key: '交给这位顾客', detail: '点击正在制作的顾客完成交餐', focus: g.target ? ['customer:' + g.target.id] : [], progress: 1 };
+}
+function ingredientStatus(g, id) { const expected = g.target?.recipe[id] || 0, actual = g.cooking.ingredients[id] || 0; return actual > expected ? 'extra' : actual >= expected && expected > 0 ? 'done' : 'needed'; }
+function toolEnabled(g, id) { const p = g.cooking; if (p.heldEgg)
+    return id === 'discard'; return id === 'discard' ? p.stage !== 'empty' : id === 'scrape' ? ['batter', 'egg', 'flipped'].includes(p.stage) : id === 'flip' ? p.stage === 'egg' && !!p.ingredients.egg && p.eggSpread >= 1 : id === 'fold' ? (['folding', 'folded'].includes(p.stage) || p.canFold()) : id === 'bag' ? p.stage === 'folded' && p.foldTime >= .22 : true; }
+function customerX(index, shop) { return shop ? 373 + index * 137 : 445 + index * 190; }
+function eggAction(g, step) { const egg = g.cooking.heldEgg; return { step, key: egg.phase === 'held' ? '敲开鸡蛋' : '拉开蛋壳', detail: egg.phase === 'held' ? '点饼面中央敲蛋，再按住向两侧拉开' : '按住蛋壳，向左或右拉开', focus: [egg.phase === 'held' ? 'egg:crack' : 'egg:open'], progress: 0 }; }
+function sauceBrushAction(progress, step) { return { step, key: '刷匀酱料', detail: '拖动刷酱，刷到喜欢的浓淡就收手', focus: ['scrape'], progress }; }
+function foldAction(g) { return { step: g.tutorial ? 9 : 4, key: '向上折饼', detail: '按住饼的下沿，向上拖拢', focus: ['fold:edge'], progress: g.cooking.foldProgress }; }
+const tutorialSteps = [
+    ['倒入面糊', '点击面糊壶，开始制作', 'food:batter'],
+    ['摊开煎饼', '沿铁板上的环形轨道拖动，补齐亮点附近的缺口', 'scrape'],
+    ['拿一颗鸡蛋', '点击蛋盘拿一颗鸡蛋', 'food:egg'],
+    ['抹匀鸡蛋', '从蛋黄开始拖动，把蛋液涂到整张饼', 'scrape'],
+    ['可以翻面了', '点击铲子，把煎饼翻过来', 'flip'],
+    ['加一份甜面酱', '点甜面酱，先把酱放到饼上', 'food:sweet'],
+    ['刷匀酱料', '拖动刷酱，刷到喜欢的浓淡就收手', 'scrape'],
+    ['放入果篦儿', '点击脆片托盘，加一片果篦儿', 'food:crisp'],
+    ['向上折饼', '按住饼的下沿，向上拖拢', 'fold'],
+    ['装进纸袋', '点击纸袋，准备交给顾客', 'bag'],
+    ['交给这位顾客', '点击正在制作的顾客完成交餐', 'customer'],
+];
+const tutorialStepCount = tutorialSteps.length;
+function tutorialAction(g) {
+    const p = g.cooking;
+    if (p.heldEgg)
+        return eggAction(g, 3);
+    if (p.stage === 'folding')
+        return foldAction(g);
+    const indexByStage = {
+        empty: 0,
+        batter: 1,
+        egg: !p.ingredients.egg ? 2 : p.eggSpread < 1 ? 3 : 4,
+        flipped: !p.ingredients.sweet ? 5 : p.brushTravel < 35 ? 6 : !p.ingredients.crisp ? 7 : 8,
+        folded: 9,
+        bagged: 10,
+    };
+    const i = indexByStage[p.stage];
+    if (i === 6)
+        return sauceBrushAction(Math.min(1, p.brushTravel / 35), 7);
+    const [key, detail, target] = tutorialSteps[i];
+    const focus = target === 'customer' ? (g.target ? ['customer:' + g.target.id] : []) : target === 'fold' ? ['fold', 'fold:edge'] : [target];
+    const progress = i === 1 ? p.spread : i === 3 ? p.eggSpread : 0;
+    return { step: i + 1, key, detail, focus: p.stage === 'folded' && p.foldTime < .22 ? [] : focus, progress };
+}
+function tutorialAllows(g, id) { return !g.tutorial || (id === 'scrape' && g.cooking.stage === 'flipped' && !!g.cooking.ingredients.sweet) || (id === 'fold' && ['folding', 'folded'].includes(g.cooking.stage)) || (id === 'food:egg' && !!g.cooking.heldEgg) || ['discard', 'boss'].includes(id) || tutorialAction(g).focus.includes(id); }
+function restockPhase(remaining) { return remaining <= 0 ? 'ready' : remaining > 3.7 ? 'fetch' : remaining > 2.5 ? 'carry' : 'pour'; }
+function clawGeometry(g) { const th = g.theft; if (!th)
+    return null; const ci = g.customers.findIndex(c => c.id === th.customer), sx = customerX(Math.max(0, ci), g.profile.shop), sy = 286, r = stationRect(foods.findIndex(f => f[0] === th.food)); const extension = th.slapped ? Math.max(0, th.remaining / .65) * (th.reach ?? 1) : theftReach(th.remaining), e = extension * extension * (3 - 2 * extension); return { sx, sy, hx: sx + (r.x + r.w / 2 - sx) * e, hy: sy + (r.y + r.h / 2 - sy) * e, extension }; }
+
+
+const frames = {
+    pan: [2, 2, 592, 318], tray: [600, 2, 310, 142], jug: [917, 2, 152, 174], bowl: [1078, 2, 158, 115],
+    carton: [600, 149, 210, 134], cutlet: [816, 179, 220, 104], egg: [1084, 150, 52, 66], crepe: [2, 324, 408, 178],
+    sweetGlaze: [962, 325, 108, 60], chiliOil: [1077, 325, 108, 60], scallion: [416, 325, 170, 61], cilantro: [592, 325, 176, 60], sesame: [774, 325, 178, 49],
+};
+const turn = Math.PI * 2;
+function drawProp(c, atlas, name, x, y, w, h) {
+    const [sx, sy, sw, sh] = frames[name];
+    c.drawImage(atlas, sx, sy, sw, sh, x, y, w, h);
+}
+function oval(c, x, y, rx, ry, fill) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, turn);
+    c.fillStyle = fill;
+    c.fill();
+}
+let shadowStamp;
+function contactShadow(c, x, y, w, h) {
+    if (!shadowStamp) {
+        const tile = document.createElement('canvas');
+        tile.width = 128;
+        tile.height = 20;
+        const b = tile.getContext('2d');
+        b.scale(64, 10);
+        const shade = b.createRadialGradient(1, 1, 0, 1, 1, 1);
+        shade.addColorStop(0, '#45240c78');
+        shade.addColorStop(.7, '#45240c45');
+        shade.addColorStop(1, '#45240c00');
+        b.fillStyle = shade;
+        b.fillRect(0, 0, 2, 2);
+        shadowStamp = tile;
+    }
+    c.drawImage(shadowStamp, x, y, w, h);
+}
+function drawIron(c, atlas) {
+    contactShadow(c, 365, 599, 549, 32);
+    const [x, y, w, h] = frames.pan;
+    // The circular cooking surface projects further into depth than the front of the burner.
+    c.drawImage(atlas, x, y, w, 272, 380, 399, 520, 211);
+    c.drawImage(atlas, x, y + 272, w, h - 272, 380, 610, 520, 16);
+}
+function shownStock(m, clock) {
+    const u = m.duration ? Math.max(0, Math.min(1, (clock - m.since) / m.duration)) : 1;
+    const count = u === 1 ? m.to : m.from + (m.to - m.from) * u * u * (3 - 2 * u);
+    const wave = u === 1 ? 0 : Math.sign(m.to - m.from) * Math.sin(u * Math.PI * 3) * Math.sin(u * Math.PI) * (1 - u);
+    return { count, wave };
+}
+function paintJug(c, atlas, level, wave) {
+    if (level > 0) {
+        c.save();
+        c.globalAlpha = Math.min(1, level / .06);
+        c.beginPath();
+        c.moveTo(22, 25);
+        c.quadraticCurveTo(53, 15, 88, 25);
+        c.lineTo(78, 85);
+        c.bezierCurveTo(77, 95, 34, 99, 28, 86);
+        c.closePath();
+        c.clip();
+        const cx = 53.9 + 1.5 * level, cy = 83.9 - 55.6 * level, rx = 23.5 + 7.7 * level, ry = 8.3 + 5.4 * level, tilt = wave * .06;
+        const body = c.createLinearGradient(25, 0, 83, 0);
+        body.addColorStop(0, '#c69b60');
+        body.addColorStop(.16, '#efd29b');
+        body.addColorStop(.63, '#f5dbac');
+        body.addColorStop(1, '#cfaa72');
+        c.beginPath();
+        c.moveTo(cx - rx, cy);
+        c.lineTo(cx + rx, cy);
+        c.lineTo(78, 85);
+        c.bezierCurveTo(76, 96, 34, 98, 29, 85);
+        c.closePath();
+        c.fillStyle = body;
+        c.fill();
+        c.save();
+        c.clip();
+        for (let i = 0; i < 25; i++) {
+            const x = 32 + (i * 19.3) % 45, y = 34 + (i * 13.7) % 55;
+            if (y > cy + ry * .65)
+                oval(c, x, y, .34, .27, '#b6915654');
+        }
+        c.restore();
+        c.translate(cx, cy);
+        c.rotate(tilt);
+        const surface = c.createRadialGradient(-7, -3, 0, 0, 1, rx);
+        surface.addColorStop(0, '#fff1c8');
+        surface.addColorStop(.82, '#f6dea8');
+        surface.addColorStop(1, '#d4b278');
+        oval(c, 0, 0, rx, ry, surface);
+        c.beginPath();
+        c.ellipse(0, 0, rx - .5, ry - .3, 0, .1, Math.PI * .89);
+        c.strokeStyle = '#fff5d4b0';
+        c.lineWidth = 1;
+        c.stroke();
+        for (let i = 0; i < 8; i++) {
+            const angle = 3.12 + i * .35;
+            oval(c, Math.cos(angle) * rx * .86, Math.sin(angle) * ry * .79, .58 + (i % 3) * .17, .34, '#c6a1699c');
+        }
+        c.restore();
+    }
+    drawProp(c, atlas, 'jug', 0, 0, 100, 100);
+}
+function paintBowl(c, atlas, chili, level, wave) {
+    c.save();
+    c.translate(3, 15);
+    c.scale(.94, .84);
+    drawProp(c, atlas, 'bowl', 0, 0, 100, 100);
+    if (level > 0) {
+        c.save();
+        c.globalAlpha = Math.min(1, level / .055);
+        c.beginPath();
+        c.ellipse(50, 38.8, 43.4, 33.7, 0, 0, turn);
+        c.clip();
+        const cx = 50, cy = 57.8 - 17 * level, rx = 13 + 29.4 * Math.sqrt(level), ry = 8.2 + 23.7 * Math.sqrt(level);
+        c.translate(cx, cy);
+        c.rotate(wave * .08);
+        const glaze = c.createRadialGradient(-rx * .4, -ry * .44, 0, 0, 0, rx);
+        glaze.addColorStop(0, chili ? '#ce4222' : '#794027');
+        glaze.addColorStop(.55, chili ? '#ad3017' : '#5b2c1c');
+        glaze.addColorStop(.95, chili ? '#7e2414' : '#412017');
+        glaze.addColorStop(1, chili ? '#e77934' : '#925c32');
+        oval(c, 0, 0, rx, ry, glaze);
+        c.beginPath();
+        c.ellipse(0, 0, rx - .65, ry - .5, 0, 0, turn);
+        c.clip();
+        c.globalAlpha *= .86;
+        drawProp(c, atlas, chili ? 'chiliOil' : 'sweetGlaze', -rx, -ry, rx * 2, ry * 2);
+        c.restore();
+    }
+    // The visible length of the spoon changes where the surface meets its handle.
+    const tipY = 56 - 22 * level, tipX = 82 - (tipY + 10) * .51;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(tipX, tipY);
+    c.quadraticCurveTo(65, 24, 82, -10);
+    c.strokeStyle = '#694026';
+    c.lineWidth = 7;
+    c.stroke();
+    c.strokeStyle = '#c18b51';
+    c.lineWidth = 4.6;
+    c.stroke();
+    c.beginPath();
+    c.moveTo(tipX - .6, tipY - 2);
+    c.lineTo(81, -9.5);
+    c.strokeStyle = '#e6b777';
+    c.lineWidth = 1;
+    c.stroke();
+    c.save();
+    c.translate(tipX, tipY);
+    c.rotate(.48);
+    oval(c, 0, 0, 3.5, 5.1, level > .02 ? (chili ? '#a54021' : '#68331b') : '#ad7547');
+    c.restore();
+    c.restore();
+}
+function paintCarton(c, atlas, count) {
+    drawProp(c, atlas, 'carton', 0, 0, 100, 100);
+    for (let i = 0; i < Math.ceil(count); i++) {
+        const col = i % 4, row = Math.floor(i / 4), portion = Math.min(1, count - i);
+        const x = 16.9 + 21.8 * col + .45 * (col - 1.5) * row, y = 20.5 + row * 25.6;
+        c.save();
+        c.globalAlpha = portion;
+        oval(c, x, y + 8, 8.7, 3.1, '#53352370');
+        drawProp(c, atlas, 'egg', x - 8.2, y - 16 - (1 - portion) * 5, 16.4, 28);
+        c.restore();
+    }
+}
+function paintHerbs(c, atlas, id, level) {
+    // Clip the original grains and leaves at their native size as the mound recedes.
+    const radius = Math.sqrt(level), cx = 46 + 3 * level, cy = 64 - 20 * level, rx = 43 * radius, ry = 31 * radius;
+    c.beginPath();
+    for (let i = 0; i < 72; i++) {
+        const a = i * turn / 72, f = 1 + .041 * Math.sin(7 * a + .64) + .029 * Math.cos(11 * a + .16) + .024 * Math.sin(19 * a);
+        const x = cx + Math.cos(a) * rx * f, y = cy + Math.sin(a) * ry * f;
+        if (i)
+            c.lineTo(x, y);
+        else
+            c.moveTo(x, y);
+    }
+    c.closePath();
+    c.clip();
+    // Anchor texture coordinates to the tray, even as a small pile settles toward its front.
+    drawProp(c, atlas, id, 2, 9, 96, 70);
+}
+const trayCuts = { ham: [3, 3, 108, 81], sausage: [120, 3, 184, 68], youtiao: [309, 3, 244, 48], lettuce: [3, 92, 132, 80] };
+function trayPiece(c, atlas, foodArt, id, w, h, piece) {
+    if (id === 'chicken') {
+        drawProp(c, atlas, 'cutlet', -w / 2, -h / 2, w, h);
+        return;
+    }
+    if (id === 'crisp' || id === 'pork') {
+        c.drawImage(piece(id), -w / 2, -h / 2, w, h);
+        return;
+    }
+    const [x, y, sw, sh] = trayCuts[id];
+    c.drawImage(foodArt, x, y, sw, sh, -w / 2, -h / 2, w, h);
+}
+// First fill the far side. Successive pieces sit closer to the player or on top of the stack.
+const piles = {
+    chicken: { w: 51, h: 66, places: [[39, 52, -.13], [61, 55, .12], [36, 55, -.08], [61, 54, .13], [44, 47, -.09], [58, 42, .09], [43, 34, -.11], [54, 28, .035]] },
+    ham: { w: 22, h: 70, places: [[74, 43, .05], [68, 43, .07], [61, 44, .04], [55, 45, .025], [48, 46, .015], [41, 47, -.01], [34, 48, -.03], [27, 49, -.08]] },
+    sausage: { w: 37, h: 47, places: [[28, 41, -.13], [58, 38, .04], [76, 47, .13], [35, 52, -.21], [60, 55, .11], [24, 64, -.15], [53, 61, -.045], [76, 64, .11]] },
+    lettuce: { w: 28, h: 72, places: [[20, 44, -.12], [40, 38, .20], [59, 45, .25], [78, 41, .17], [27, 55, -.28], [45, 53, -.12], [60, 54, .16], [75, 52, .29]] },
+    youtiao: { w: 59, h: 43, places: [[37, 40, -.1], [62, 40, -.025], [41, 47, -.03], [63, 53, .04], [42, 63, .045], [61, 63, -.055], [48, 47, -.10], [53, 35, -.08]] },
+    crisp: { w: 66, h: 58, places: [[42, 59, -.06], [55, 59, .06], [45, 52, -.07], [53, 52, .05], [44, 46, .06], [54, 43, -.05], [45, 36, .04], [51, 30, -.05]] },
+    pork: { w: 48, h: 48, places: [[31, 41, -.12], [59, 39, .08], [75, 48, .06], [30, 54, -.08], [52, 52, .20], [70, 59, -.13], [37, 62, -.08], [57, 61, .07]] },
+};
+function paintTray(c, atlas, foodArt, id, count, piece, aspect) {
+    drawProp(c, atlas, 'tray', 0, 0, 100, 100);
+    if (count <= 0)
+        return;
+    c.save();
+    c.beginPath();
+    c.moveTo(10, 6);
+    c.quadraticCurveTo(49, -4, 90, 6);
+    c.quadraticCurveTo(94, 7, 95.6, 17);
+    c.lineTo(98, 70);
+    c.quadraticCurveTo(98, 81, 90, 81.2);
+    c.lineTo(10, 81.2);
+    c.quadraticCurveTo(2, 81, 2.8, 71);
+    c.lineTo(5.6, 17);
+    c.quadraticCurveTo(6, 9, 10, 6);
+    c.closePath();
+    c.clip();
+    if (id === 'scallion' || id === 'cilantro' || id === 'sesame') {
+        const level = count / stockCapacity(id);
+        c.save();
+        paintHerbs(c, atlas, id, level);
+        c.restore();
+        const radius = Math.sqrt(level), cx = 46 + 3 * level, cy = 64 - 20 * level;
+        for (let i = 0; i < Math.ceil(15 * level); i++) {
+            const a = i * 2.4, dist = Math.sqrt((i + .3) / 15) * radius;
+            const x = cx + 35 * Math.cos(a) * dist, y = cy + 23 * Math.sin(a) * dist, w = (id === 'sesame' ? 2.3 : id === 'cilantro' ? 12 : 5.4) / Math.max(1, aspect / 3);
+            c.save();
+            c.translate(x, y);
+            c.scale(1 / aspect, 1);
+            c.rotate(Math.sin(i * 5) * .35);
+            c.scale(aspect, 1);
+            contactShadow(c, -w * .5, 0, w, id === 'sesame' ? 2 : 6);
+            c.drawImage(piece(id), -w / 2, -w * .32 * aspect, w, w * .64 * aspect);
+            c.restore();
+        }
+    }
+    else {
+        const { w, h, places } = piles[id];
+        for (let i = 0; i < Math.ceil(count); i++) {
+            const [x, y, angle] = places[i], part = Math.min(1, count - i), scale = .93 + (i % 3) * .034;
+            c.save();
+            c.globalAlpha = part;
+            c.translate(x, y - (1 - part) * 9);
+            c.scale(1 / aspect, 1);
+            c.rotate(angle);
+            c.scale(aspect * scale, scale);
+            contactShadow(c, -w * .53, h * .10, w * 1.08, h * .53);
+            trayPiece(c, atlas, foodArt, id, w, h, piece);
+            c.restore();
+        }
+    }
+    c.restore();
+    // The original front steel lip sits in front of the bottom row at every stock level.
+    const [sx, sy, sw, sh] = frames.tray, lip = Math.ceil(sh * .82);
+    c.drawImage(atlas, sx, sy + lip, sw, sh - lip, 0, lip / sh * 100, 100, 100 - lip / sh * 100);
+}
+class CounterStock {
+    constructor() {
+        this.tiles = new Map();
+    }
+    bind(inventory) { if (this.inventory !== inventory) {
+        this.tiles.clear();
+        this.inventory = inventory;
+    } }
+    draw(c, atlas, foodArt, id, quantity, r, clock, piece, focus) {
+        const target = Math.max(0, Math.min(stockCapacity(id), quantity));
+        let cached = this.tiles.get(id);
+        if (!cached) {
+            const tile = document.createElement('canvas');
+            tile.width = Math.ceil(r.w * 1.3);
+            tile.height = Math.ceil(r.h * 1.3);
+            cached = { tile, motion: { from: target, to: target, since: clock, duration: 0 }, last: -1 };
+            this.tiles.set(id, cached);
+        }
+        if (target !== cached.motion.to) {
+            const from = shownStock(cached.motion, clock).count;
+            cached.motion = { from, to: target, since: clock, duration: target > from ? .74 : .52 };
+        }
+        const { count, wave } = shownStock(cached.motion, clock), tile = cached.tile;
+        if (count !== cached.last) {
+            const b = tile.getContext('2d');
+            b.setTransform(tile.width / 100, 0, 0, tile.height / 100, 0, 0);
+            b.clearRect(0, 0, 100, 100);
+            if (id === 'batter')
+                paintJug(b, atlas, count / stockCapacity(id), wave);
+            else if (id === 'sweet' || id === 'chili')
+                paintBowl(b, atlas, id === 'chili', count / stockCapacity(id), wave);
+            else if (id === 'egg')
+                paintCarton(b, atlas, count);
+            else
+                paintTray(b, atlas, foodArt, id, count, piece, r.w / r.h);
+            cached.last = count;
+        }
+        contactShadow(c, r.x, r.y + r.h * .86, r.w, r.h * .18);
+        c.drawImage(tile, r.x, r.y, r.w, r.h);
+        if (focus) {
+            c.beginPath();
+            c.moveTo(r.x + r.w * .31, r.y + r.h * .97);
+            c.quadraticCurveTo(r.x + r.w * .5, r.y + r.h + 2, r.x + r.w * .7, r.y + r.h * .97);
+            c.strokeStyle = '#ffe5aa';
+            c.lineCap = 'round';
+            c.lineWidth = 2;
+            c.stroke();
+        }
+    }
+}
+
+
+
+
+
+
+
+const herbStyles = {
+    scallion: { width: 5, height: 2.5 },
+    cilantro: { width: 6, height: 3.2 },
+    sesame: { width: 3, height: 1.4 },
+};
+const herbs = Object.keys(herbStyles);
+function herbScatter(id, portion) {
+    const rotation = herbs.indexOf(id) * .96 + portion * 2.4;
+    const bands = [{ count: 1, radius: .06 }, { count: 4, radius: .25 }, { count: 8, radius: .59 }, { count: 12, radius: .91 }];
+    return bands.flatMap(({ count, radius }, band) => Array.from({ length: count }, (_, i) => {
+        const angle = rotation + (i + .42 * Math.sin(i * 3 + portion) + band * .5) * 2 * Math.PI / count;
+        const r = radius + .045 * Math.sin(i * 6 + portion + band);
+        return { x: 640 + Math.cos(angle) * 190 * r, y: 502 + Math.sin(angle) * 79 * r, angle, size: .72 + .4 * (1 + Math.sin(i * 5 + portion)) / 2, delay: (i % 6) * .022 };
+    }));
+}
+const herbPortions = Object.fromEntries(herbs.map(id => [id, Array.from({ length: 5 }, (_, i) => herbScatter(id, i))]));
+const fillingLanes = {
+    ham: { points: [[-115, -13], [0, -15], [94, -16]], w: 64, h: 27 },
+    pork: { points: [[-113, 25], [-12, 28], [90, 24]], w: 63, h: 23 },
+    sausage: { points: [[-133, 4], [-45, 6], [54, 5]], w: 53, h: 20 },
+    chicken: { points: [[-82, 40], [25, 42], [116, 33]], w: 61, h: 26 },
+    lettuce: { points: [[-115, -34], [-58, -36], [1, -34], [61, -35], [115, -33]], w: 74, h: 42 },
+    crisp: { points: [[-69, 8], [8, 6], [78, 4]], w: 65, h: 32 },
+};
+const pieceCuts = {
+    ham: { tilt: .22, edge: [[6, 457], [19, 444], [104, 403], [120, 398], [131, 400], [142, 414], [145, 430], [139, 450], [119, 475], [79, 499], [69, 501], [48, 482], [18, 480], [8, 473]] },
+    pork: { tilt: .38, edge: [[231, 520], [249, 509], [269, 505], [298, 490], [328, 478], [351, 460], [372, 447], [385, 448], [396, 457], [397, 475], [386, 492], [356, 503], [325, 519], [292, 531], [268, 545], [246, 550], [234, 544]] },
+    sausage: { tilt: .66, edge: [[464, 523], [469, 510], [489, 491], [520, 471], [544, 454], [565, 443], [580, 443], [594, 450], [594, 468], [580, 487], [544, 514], [511, 540], [491, 548], [479, 548], [467, 542]] },
+    chicken: { tilt: -.70, edge: [[9, 667], [22, 640], [30, 632], [45, 633], [55, 642], [66, 645], [78, 657], [94, 663], [107, 678], [119, 682], [131, 699], [145, 713], [152, 733], [148, 743], [133, 751], [114, 747], [95, 737], [81, 723], [66, 716], [49, 704], [36, 699], [22, 682]] },
+    lettuce: { tilt: .57, edge: [[658, 541], [669, 523], [681, 493], [697, 467], [714, 447], [730, 432], [744, 425], [749, 419], [759, 424], [765, 416], [776, 420], [778, 431], [785, 433], [789, 443], [786, 453], [794, 460], [789, 469], [793, 480], [785, 487], [785, 497], [773, 504], [763, 503], [758, 516], [742, 522], [728, 524], [710, 538], [694, 541], [684, 555], [673, 555]] },
+    crisp: { tilt: .18, edge: [[603, 245], [755, 201], [769, 204], [794, 306], [784, 317], [764, 322], [750, 333], [744, 350], [624, 384], [613, 367]] },
+    youtiao: { tilt: 1.08, edge: [[207, 750], [207, 690], [307, 543], [326, 531], [348, 534], [360, 549], [374, 542], [390, 550], [391, 578], [305, 767], [289, 776], [250, 770], [247, 760], [225, 762]] },
+    scallion: { tilt: 0, edge: [[474, 161], [477, 155], [484, 151], [493, 151], [501, 155], [505, 163], [505, 174], [502, 179], [494, 183], [482, 182], [476, 178], [474, 172]] },
+    cilantro: { tilt: .3, edge: [[612, 94], [614, 83], [620, 81], [618, 72], [624, 67], [634, 67], [632, 61], [642, 57], [651, 62], [656, 73], [663, 68], [670, 74], [670, 87], [679, 92], [687, 103], [677, 100], [664, 97], [656, 102], [646, 95], [637, 100], [627, 95], [621, 97]] },
+    sesame: { tilt: 0, edge: [[93, 342], [101, 341], [108, 343], [110, 347], [105, 351], [98, 352], [92, 348]] },
+};
+function easeFold(value) { const u = Math.max(0, Math.min(1, value)); return u * u * (3 - 2 * u); }
+function packingPose(time) {
+    const lift = easeFold(time / .32), insert = easeFold((time - .32) / .38);
+    return { scale: 1 - .41 * lift, centerY: 502 - 82 * lift + 72 * insert, bagY: 567 - 118 * lift, opacity: lift };
+}
+const fillingOrder = ['lettuce', 'ham', 'pork', 'chicken', 'sausage', 'crisp', 'youtiao'];
+const landingDelay = (id) => id === 'lettuce' ? .12 : .073;
+const portionOffsets = [0, -8, 8, -15, 15];
+function fillingPieces(id, portion) {
+    const offset = portionOffsets[portion] ?? 0;
+    if (id === 'youtiao')
+        return [{ x: 640 + offset * .6, y: 502 + offset * 1.2, w: 165, h: 22, angle: offset * .006 }];
+    const { points, w, h } = fillingLanes[id];
+    return points.map(([dx, dy], i) => ({
+        x: 640 + dx + offset * .52, y: 502 + dy + offset, w, h,
+        angle: (i % 2 === 0 ? -.15 : .12) + offset * .009
+    }));
+}
+class Scene {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.trayFood = new Image();
+        this.market = new Image();
+        this.background = new Image();
+        this.neighbors = new Image();
+        this.kitchen = new Image();
+        this.foodAtlas = new Image();
+        this.hands = new Image();
+        this.hits = [];
+        this.upgradeAge = 0;
+        this.clock = 0;
+        this.pointer = { x: -100, y: -100 };
+        this.dragging = false;
+        this.toolAngle = 0;
+        this.muted = false;
+        this.tutorialDone = false;
+        this.refillPrevious = 0;
+        this.refillFlash = 0;
+        this.flipAge = 1;
+        this.toast = '';
+        this.toastAge = 0;
+        this.touchFocus = '';
+        this.touchAge = 0;
+        this.effects = [];
+        this.visibleFold = 0;
+        this.counter = new CounterStock();
+        this.pieces = new Map();
+        this.crackedEgg = null;
+        this.crackTime = -1;
+        this.eggPullDirection = new WeakMap();
+        this.sauceTexture = new WeakMap();
+        this.ingredientArrivals = new WeakMap();
+        this.arrivals = new Map();
+        this.departures = [];
+        this.previousCustomers = [];
+        this.ctx = canvas.getContext('2d');
+        this.market.src = art[0];
+        this.trayFood.src = art[1];
+        this.background.src = art[2];
+        this.neighbors.src = art[3];
+        this.foodAtlas.src = art[4];
+        this.hands.src = art[5];
+        this.kitchen.src = art[6];
+    }
+    box(x, y, w, h, color, r = 12) { const c = this.ctx; c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+    panel(x, y, w, h, color = '#fff3d9', r = 16) { const c = this.ctx; c.save(); c.shadowColor = '#2e170d55'; c.shadowBlur = 16; c.shadowOffsetY = 5; this.box(x, y, w, h, color, r); c.restore(); c.strokeStyle = '#fff9e955'; c.lineWidth = 1; c.beginPath(); c.roundRect(x + .5, y + .5, w - 1, h - 1, r); c.stroke(); }
+    text(s, x, y, size = 18, color = '#452e25', align = 'center', maxWidth = 1180, bold = false) { const c = this.ctx; c.font = `${bold || size >= 22 ? '600 ' : ''}${size}px system-ui,-apple-system,sans-serif`; c.fillStyle = color; c.textAlign = align; c.fillText(t(s), x, y, maxWidth); }
+    ellipse(x, y, rx, ry, color) { const c = this.ctx; c.fillStyle = color; c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2); c.fill(); }
+    path(points, fill, stroke = '#704632', width = 2) { const c = this.ctx; c.beginPath(); points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = stroke; c.lineWidth = width; c.stroke(); }
+    hit(id, x, y, w, h) { this.hits.push({ id, x, y, w, h }); }
+    hovered(id) { const h = this.hits.find(v => v.id === id); return !!h && this.pointer.x >= h.x && this.pointer.x <= h.x + h.w && this.pointer.y >= h.y && this.pointer.y <= h.y + h.h; }
+    sprite(index, x, y, w, h = w) { if (index === 20) {
+        const c = this.ctx;
+        c.save();
+        c.translate(x + w * .5, y + h * .5);
+        c.rotate(-.25);
+        for (let n = 0; n < 2; n++) {
+            this.box(-w * .23 + n * w * .24, -h * .36, w * .23, h * .72, '#c28233', w * .08);
+            this.box(-w * .20 + n * w * .24, -h * .34, w * .12, h * .65, '#edb95c', w * .06);
+        }
+        c.restore();
+        return;
+    } const im = this.kitchen, c = this.ctx; if (im.complete && im.naturalWidth) {
+        const xs = [0, 294, 566, 846, 1122], ys = [0, 279, 538, 793, 1067, 1402], col = index % 4, row = Math.floor(index / 4), sx = im.naturalWidth / 1122, sy = im.naturalHeight / 1402;
+        c.drawImage(im, xs[col] * sx, ys[row] * sy, (xs[col + 1] - xs[col]) * sx, (ys[row + 1] - ys[row]) * sy, x, y, w, h);
+    }
+    else {
+        this.ellipse(x + w / 2, y + h / 2, w * .3, h * .28, foods[index]?.[2] || '#dcb569');
+    } }
+    atlasFood(index, x, y, w, h) { const im = this.foodAtlas; if (!im.complete || !im.naturalWidth)
+        return; const cells = [[.02, .025, .235, .22], [.28, .035, .18, .21], [.50, .05, .235, .19], [.75, .03, .24, .21], [.01, .28, .24, .18], [.26, .28, .23, .17], [.50, .28, .23, .17], [.75, .25, .24, .225], [0, .49, .245, .18], [.255, .485, .235, .19], [.50, .48, .235, .19], [.75, .475, .24, .21], [0, .70, .25, .24], [.255, .66, .235, .30], [.50, .685, .24, .26], [.75, .70, .24, .25]]; const [sx, sy, sw, sh] = cells[index], scale = Math.min(w / (sw * im.naturalWidth), h / (sh * im.naturalHeight)), dw = sw * im.naturalWidth * scale, dh = sh * im.naturalHeight * scale; const dx = x + (w - dw) / 2, dy = y + (h - dh) / 2, c = this.ctx; c.save(); if (index === 13) {
+        c.beginPath();
+        [[.55, 0], [1, 0], [1, .44], [.35, 1], [0, 1], [0, .68]].forEach(([px, py], i) => i ? c.lineTo(dx + px * dw, dy + py * dh) : c.moveTo(dx + px * dw, dy + py * dh));
+        c.closePath();
+        c.clip();
+    } c.drawImage(im, sx * im.naturalWidth, sy * im.naturalHeight, sw * im.naturalWidth, sh * im.naturalHeight, dx, dy, dw, dh); c.restore(); }
+    foodArt(id, x, y, w, h) { const index = foods.findIndex(f => f[0] === id); if (index >= 0)
+        this.atlasFood(index, x, y, w, h); }
+    handArt(index, x, y, w, h) { const im = this.hands; if (!im.complete || !im.naturalWidth)
+        return; const ranges = [[0, .36], [.36, .32], [.715, .285]], r = ranges[index]; this.ctx.drawImage(im, r[0] * im.naturalWidth, 0, r[1] * im.naturalWidth, im.naturalHeight, x, y, w, h); }
+    person(look, x, y, w = 182, h = 208) { const im = this.neighbors, c = this.ctx; if (im.complete && im.naturalWidth) {
+        const cw = im.naturalWidth / 2, ch = im.naturalHeight / 2;
+        c.drawImage(im, look % 2 * cw, Math.floor(look / 2) * ch, cw, ch, x - w / 2, y, w, h);
+    }
+    else {
+        this.ellipse(x, y + h * .25, w * .18, h * .2, '#e7b580');
+        this.box(x - w * .27, y + h * .4, w * .54, h * .6, ['#68846a', '#ca8864', '#42756f', '#ca693c'][look]);
+    } }
+    focusRing(r, color = '#ffe29a') { const c = this.ctx; c.save(); c.shadowColor = color; c.shadowBlur = 10; c.strokeStyle = color; c.lineWidth = 2.2; c.beginPath(); c.roundRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 12); c.stroke(); c.restore(); }
+    crackEgg(p) { this.crackedEgg = p.heldEgg; this.crackTime = this.clock; }
+    dropEgg(p, direction) {
+        const layer = p.eggLayers[p.eggLayers.length - 1];
+        if (layer)
+            this.eggPullDirection.set(layer, Math.sign(direction) || 1);
+    }
+    notify(message, id = '', g) {
+        this.toast = message;
+        this.toastAge = 3;
+        this.touchFocus = id;
+        this.touchAge = 1.5;
+        if (id === 'flip')
+            this.flipAge = 0;
+        if (id.startsWith('food:')) {
+            const food = id.slice(5);
+            if (g && food !== 'batter') {
+                const portions = this.ingredientArrivals.get(g.cooking) ?? new Map();
+                const times = portions.get(food) ?? [];
+                times[(g.cooking.ingredients[food] || 1) - 1] = this.clock;
+                portions.set(food, times);
+                this.ingredientArrivals.set(g.cooking, portions);
+            }
+            else {
+                const index = foods.findIndex(f => f[0] === food), r = stationRect(index);
+                this.effects.push({ kind: 'food', age: 0, life: food === 'batter' ? .68 : .37, x: r.x + r.w / 2, y: r.y + r.h / 2, tx: 640, ty: 496, index: index === 13 ? 20 : index });
+            }
+        }
+        if (id === 'serve' && g) {
+            for (let n = 0; n < 5; n++)
+                this.effects.push({ kind: 'coin', age: -n * .07, life: .9, x: 640 + n * 13, y: 295, tx: 654, ty: 49, index: 19 });
+            this.effects.push({ kind: 'text', age: 0, life: 1.3, x: 640, y: 440, tx: 640, ty: 412, index: 0, label: message, color: '#fce4a6' });
+        }
+    }
+    draw(g, dt) {
+        const c = this.ctx;
+        this.clock += dt;
+        this.hits = [];
+        this.flipAge += dt;
+        this.toastAge = Math.max(0, this.toastAge - dt);
+        this.touchAge = Math.max(0, this.touchAge - dt);
+        c.clearRect(0, 0, 1280, 720);
+        const street = this.background, seam = Math.round(street.naturalHeight * .595), counterY = 327;
+        c.drawImage(street, 0, 0, street.naturalWidth, seam, 0, 0, 1280, counterY);
+        const shade = c.createLinearGradient(0, 0, 0, 400);
+        shade.addColorStop(0, '#35251b55');
+        shade.addColorStop(1, '#6c432000');
+        c.fillStyle = shade;
+        c.fillRect(0, 0, 1280, 400);
+        this.panel(20, 17, 310, 65, '#452d24ed', 15);
+        this.text('煎饼摊传奇', 42, 49, 25, '#ffe4b2', 'left', 268);
+        this.text((getLanguage() === 'zh' ? `第 ${g.profile.days} 天 · ` : `DAY ${g.profile.days} · `) + (g.profile.mode === 'tianjin' ? t('纯血天津人模式') : t(g.profile.shop ? '街角小店' : '街角煎饼摊')), 43, 69, 11, '#c7b197', 'left', 260);
+        this.drawDecor(g);
+        if (g.streak > 1)
+            this.text((getLanguage() === 'zh' ? `连对 ${g.streak} 单 · 连单分 ${g.bonusPoints}` : `${g.streak} in a row · ${g.bonusPoints} combo pts`), 42, 113, 13, '#fff1ae', 'left', 280);
+        const stats = [['今日收入', '¥ ' + g.money, 567], ['剩余时间', `${Math.floor(Math.ceil(g.time) / 60)}:${String(Math.ceil(g.time) % 60).padStart(2, '0')}`, 716], ['顾客满意', String(g.satisfaction) + '%', 865]];
+        for (const [label, value, x] of stats) {
+            this.panel(x, 19, 136, 60, '#fff2dceF', 13);
+            this.text(label, x + 16, 40, 11, '#8c6a4c', 'left', 106);
+            this.text(value, x + 16, 66, 23, g.time < 30 && label === '剩余时间' ? '#b34e3a' : '#553529', 'left', 106);
+        }
+        const customers = g.started ? g.customers : ([{ id: -1, look: 0, patience: 100, max: 100 }, { id: -2, look: 1, patience: 100, max: 100 }, { id: -3, look: 2, patience: 100, max: 100 }]);
+        for (const old of this.previousCustomers)
+            if (!customers.some(v => v.id === old.id))
+                this.departures.push({ look: old.look, x: old.x, age: 0 });
+        const action = nextAction(g);
+        customers.forEach((v, i) => {
+            const x = customerX(i, g.profile.shop);
+            let age = this.arrivals.get(v.id) ?? 0;
+            age += dt;
+            this.arrivals.set(v.id, age);
+            const enter = Math.min(1, age / .4);
+            c.save();
+            c.globalAlpha = enter;
+            const selected = v.id === g.target?.id;
+            if (selected && g.started) {
+                this.ellipse(x, 305, 88, 19, '#ffe0a060');
+                this.panel(x - 61, 104, 122, 27, '#c25e38', 9);
+                this.text('正在制作', x, 123, 12, '#fff5d6');
+            }
+            else {
+                this.panel(x - 55, 104, 110, 27, '#fff1d7e8', 9);
+                this.text(['学生', '上班族', '老街坊'][v.look], x, 123, 12, '#74513c');
+            }
+            this.person(v.look, x, 135 + (1 - enter) * 24 + Math.sin(this.clock * 1.6 + i) * 1.5, g.profile.shop ? 134 : 174, 191);
+            if (g.started) {
+                this.box(x - 53, 320, 106, 5, '#503c2b80', 3);
+                this.box(x - 53, 320, 106 * Math.max(0, v.patience / v.max), 5, v.patience < 30 ? '#c6563f' : '#8ea968', 3);
+                if (v.patience < 25)
+                    this.text('!', x + 66, 171, 24, '#fff1cc');
+                if ('recipe' in v) {
+                    const entries = Object.entries(v.recipe).filter(([id]) => id !== 'batter').slice(0, 3);
+                    this.panel(x - 59, 269, 118, 35, '#fff1d8eb', 8);
+                    entries.forEach(([id, n], k) => { this.foodArt(id, x - 53 + k * 37, 271, 25, 22); this.text(String(n), x - 25 + k * 37, 297, 9, '#65462e'); });
+                }
+                this.hit('customer:' + v.id, x - (g.profile.shop ? 66 : 84), 102, g.profile.shop ? 132 : 168, 224);
+                if (selected && g.cooking.stage === 'bagged')
+                    this.focusRing({ x: x - 84, y: 134, w: 168, h: 184 });
+            }
+            c.restore();
+        });
+        this.previousCustomers = customers.map((v, i) => ({ id: v.id, look: v.look, x: customerX(i, g.profile.shop) }));
+        this.departures = this.departures.filter(d => (d.age += dt) < .4);
+        for (const d of this.departures) {
+            c.save();
+            c.globalAlpha = 1 - d.age / .4;
+            this.person(d.look, d.x + d.age * 90, 135, 174, 191);
+            c.restore();
+        }
+        const refill = g.inventory.refill, elapsed = 5 * (1 - refill / g.inventory.refillSeconds), phase = restockPhase(5 - elapsed), bossX = 1157 + (phase === 'fetch' ? Math.sin(elapsed / 1.3 * Math.PI) * 38 : phase === 'carry' ? -Math.sin((elapsed - 1.3) / 1.2 * Math.PI) * 45 : 0), bossBob = refill ? Math.sin(elapsed * 9) * 2 : 0;
+        this.person(3, bossX, 132 + bossBob, 143, 136);
+        this.hit('boss', 1068, 131, 184, 166);
+        this.panel(1075, 265, 177, 30, '#4b4934ed', 9);
+        const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
+        const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : this.refillFlash > 0 ? t('补满') : t('库存充足');
+        this.text(refillText, 1163, 285, 13, '#ffefcd', 'center', 159);
+        if (refill)
+            this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
+        // The near edge of the same street painting hides the feet of the people behind the counter.
+        c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, counterY, 1280, 720 - counterY);
+        drawIron(c, this.market);
+        this.counter.bind(g.inventory);
+        const heldEggs = g.pans.reduce((n, pan) => n + (pan.heldEgg ? 1 : 0), 0);
+        for (const [id] of g.availableFoods) {
+            const i = foods.findIndex(f => f[0] === id), r = stationRect(i), key = 'food:' + id;
+            this.hit(key, r.x, r.y, r.w, r.h);
+            const focus = this.hovered(key) || (g.started && !g.ended && action.focus.includes(key));
+            const count = g.inventory.stock[id] - (id === 'egg' ? heldEggs : 0);
+            this.counter.draw(c, this.market, this.trayFood, id, count, r, this.clock, food => this.servingSprite(food), focus);
+        }
+        const p = g.cooking;
+        if (g.started && !g.ended && p.stage !== 'empty')
+            this.drawCookingStatus(p);
+        const goal = p.stage === 'folded' ? 1 : p.stage === 'folding' ? p.foldProgress : 0;
+        if (p.stage === 'folded' || p.stage === 'folding') {
+            this.visibleFold += Math.sign(goal - this.visibleFold) * Math.min(Math.abs(goal - this.visibleFold), dt * 5.5);
+        }
+        else {
+            this.visibleFold = 0;
+            if (p.stage !== 'bagged')
+                this.foldFaces = undefined;
+        }
+        if (p.stage !== 'empty') {
+            c.save();
+            const turn = p.stage === 'flipped' ? Math.min(1, p.flippedFor / .38) : 1;
+            const lift = 4 * turn * (1 - turn);
+            const settle = p.stage === 'flipped' && turn === 1 ? 1 - Math.min(1, (p.flippedFor - .38) / .10) : 0;
+            c.translate(640 + 12 * lift, 505 - lift * 51);
+            c.rotate(-.075 * lift);
+            c.scale(1 + .025 * settle, Math.max(.08, Math.abs(Math.cos(turn * Math.PI))) - .08 * settle);
+            c.translate(-640, -505);
+            if (p.stage === 'bagged') {
+                if (g.warmingActive)
+                    this.drawWarmer();
+                this.drawFilledBag(p);
+            }
+            else if (p.stage === 'folding' || p.stage === 'folded') {
+                const spring = p.stage === 'folded' && p.foldTime < .22 ? Math.sin(p.foldTime / .22 * Math.PI) * (1 - p.foldTime / .22) : 0;
+                c.translate(640, 516);
+                c.scale(1 + .045 * spring, 1 - .08 * spring);
+                c.translate(-640, -516);
+                this.drawWrapped(p, this.visibleFold);
+            }
+            else
+                this.drawPancake(p, p.stage === 'egg' || turn < .5);
+            c.restore();
+            if (p.stage !== 'bagged')
+                for (let n = 0; n < 4; n++) {
+                    const f = (this.clock * .35 + n * .25) % 1;
+                    c.save();
+                    c.globalAlpha = (1 - f) * .22;
+                    c.strokeStyle = '#fff7df';
+                    c.lineWidth = 3;
+                    c.beginPath();
+                    c.moveTo(555 + n * 56, 446 - f * 45);
+                    c.bezierCurveTo(530 + n * 56, 427 - f * 45, 578 + n * 56, 416 - f * 45, 555 + n * 56, 395 - f * 45);
+                    c.stroke();
+                    c.restore();
+                }
+        }
+        if (p.stage === 'bagged' && !g.tutorial) {
+            const temperature = Math.round(g.servingWarmth);
+            this.panel(718, 551, 153, 29, '#4b3427f3', 8);
+            this.text((getLanguage() === 'zh' ? '温度 ' : 'Heat ') + temperature + '%', 794, 570, 14, temperature >= 75 ? '#ffe8ac' : '#ffc6a0');
+        }
+        if (p.stage === 'egg')
+            this.drawEggOpening(p, !g.tutorial);
+        if (p.stage === 'flipped' && p.flippedFor < .42) {
+            const u = p.flippedFor / .42;
+            c.save();
+            c.translate(700 - u * 65, 555 - Math.sin(u * Math.PI) * 65);
+            c.rotate(-.5 - u * .7);
+            this.sprite(14, -15, -55, 90, 80);
+            c.restore();
+        }
+        // Tools sit in a single physical rail and reveal names on hover/touch.
+        this.panel(362, 627, 561, 57, '#563c2bea', 12);
+        toolIds.forEach((id, i) => { const r = toolRect(i), enabled = toolEnabled(g, id); this.hit(id, r.x, r.y, r.w, r.h); const hover = this.hovered(id); this.ellipse(r.x + 52, r.y + 49, 31, 4, '#25180f66'); c.save(); c.globalAlpha = (enabled || !g.started) ? .98 : .47; if (id === 'bag')
+            this.atlasFood(15, r.x + 18, r.y - 2, 68, 58);
+        else if (id === 'fold') {
+            this.path([[r.x + 26, r.y + 7], [r.x + 76, r.y + 7], [r.x + 68, r.y + 44], [r.x + 32, r.y + 44]], '#ecc985', '#a47242', 1.5);
+            this.path([[r.x + 26, r.y + 7], [r.x + 53, r.y + 26], [r.x + 76, r.y + 7]], '#f7dba2', '#a47242', 1.5);
+            if (['folding', 'folded'].includes(p.stage))
+                this.text('↶', r.x + 52, r.y + 34, 27, '#80532e');
+        }
+        else
+            this.sprite([13, 14, 15, 16, 17][i], r.x + 20, r.y - 2, 65, 58); c.restore(); if (hover)
+            this.focusRing(r); if (action.focus.includes(id) && g.started && !g.ended)
+            this.focusRing(r, '#e9c780'); });
+        // The selected recipe is a single icon checklist, with the no-cilantro exception explicit.
+        if (g.target && g.started && !g.ended)
+            this.drawTicket(g);
+        // A short hand holds telescoping metal sections. Only the tool extends.
+        const claw = clawGeometry(g);
+        if (g.theft && claw) {
+            const th = g.theft, { sx, sy, hx, hy, extension } = claw, angle = Math.atan2(hy - sy, hx - sx), distance = Math.hypot(hx - sx, hy - sy);
+            c.save();
+            c.translate(sx, sy);
+            c.rotate(angle);
+            c.lineCap = 'round';
+            for (let i = 0; i < 3; i++) {
+                const end = distance * (i + 1) / 3;
+                c.strokeStyle = '#3f4b48';
+                c.lineWidth = 12 - i * 3;
+                c.beginPath();
+                c.moveTo(i * distance / 3, 0);
+                c.lineTo(end, 0);
+                c.stroke();
+                c.strokeStyle = ['#c8d4ce', '#e3eae3', '#f7f4df'][i];
+                c.lineWidth = 7 - i * 2;
+                c.beginPath();
+                c.moveTo(i * distance / 3, -1);
+                c.lineTo(end, -1);
+                c.stroke();
+            }
+            this.box(-13, -10, 37, 20, '#985537', 6);
+            this.box(-9, -7, 27, 5, '#d58a55', 3);
+            c.translate(distance, 0);
+            const jaw = extension > .8 ? 6 : 13;
+            c.strokeStyle = th.slapped ? '#e3ac63' : '#4a5d55';
+            c.lineWidth = 6;
+            for (const sign of [-1, 1]) {
+                c.beginPath();
+                c.moveTo(-8, sign * 4);
+                c.lineTo(13, sign * jaw);
+                c.lineTo(24, sign * jaw * .55);
+                c.stroke();
+            }
+            c.strokeStyle = '#dce4d7';
+            c.lineWidth = 2;
+            for (const sign of [-1, 1]) {
+                c.beginPath();
+                c.moveTo(-7, sign * 4);
+                c.lineTo(13, sign * jaw);
+                c.lineTo(24, sign * jaw * .55);
+                c.stroke();
+            }
+            if (!th.slapped && th.remaining < 1.4)
+                this.foodArt(th.food, 6, -14, 27, 27);
+            c.restore();
+            c.save();
+            c.translate(sx - 7, sy - 2);
+            c.rotate(angle + Math.PI * .2);
+            this.handArt(2, -5, -8, 45, 47);
+            c.restore();
+            if (th.slapped) {
+                c.strokeStyle = '#fff1be';
+                c.lineWidth = 3;
+                for (let j = 0; j < 5; j++) {
+                    const a = j * 1.25;
+                    c.beginPath();
+                    c.moveTo(hx + Math.cos(a) * 25, hy + Math.sin(a) * 25);
+                    c.lineTo(hx + Math.cos(a) * 35, hy + Math.sin(a) * 35);
+                    c.stroke();
+                }
+            }
+            const labelX = Math.max(72, Math.min(1208, hx));
+            this.panel(labelX - 70, hy - 56, 140, 23, th.slapped ? '#e2ebc4' : '#ffe3ab', 7);
+            this.text(th.slapped ? '夹子收好啦' : '快点夹子！ ' + th.remaining.toFixed(1), labelX, hy - 40, 11, '#663b27', 'center', 132);
+            this.hit('slap', hx - 38, hy - 29, 76, 70);
+            this.hit('slap', sx - 24, sy - 19, 49, 51);
+        }
+        if (p.stage === 'batter') {
+            c.save();
+            c.lineWidth = 3;
+            for (let i = 0; i < 16; i++) {
+                c.strokeStyle = p.batterSectors[i] ? '#c7e5a0' : '#ffe9b580';
+                c.beginPath();
+                c.ellipse(640, 505, 146, 65, 0, i / 16 * Math.PI * 2 + .035, (i + 1) / 16 * Math.PI * 2 - .035);
+                c.stroke();
+            }
+            const a = rotorWorking(g) ? p.rotorAngle : ((p.batterSectors.indexOf(false) + .5) / 16) * Math.PI * 2;
+            c.fillStyle = '#fff5c1';
+            c.beginPath();
+            c.arc(640 + Math.cos(a) * 146, 505 + Math.sin(a) * 65, 6, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = '#795339';
+            c.lineWidth = 2;
+            c.stroke();
+            c.restore();
+        }
+        this.drawRotor(g);
+        this.drawFoldGuide(g, action.focus.includes('fold:edge') || (!g.tutorial && p.canFold()));
+        const brushing = p.stage === 'flipped' && !!(p.ingredients.sweet || p.ingredients.chili);
+        if (brushing && this.dragging && insideGriddle(this.pointer.x, this.pointer.y)) {
+            this.drawSauceBrush(this.pointer.x, this.pointer.y, this.toolAngle, p.ingredients.chili ? '#922d19' : '#71411f');
+        }
+        else if (brushing && p.brushTravel < 35 && action.key === '刷匀酱料' && !g.paused) {
+            this.drawBrushGuide();
+        }
+        if (this.dragging && !p.heldEgg && ['batter', 'egg'].includes(p.stage)) {
+            c.save();
+            c.beginPath();
+            c.rect(335, 405, 610, 210);
+            c.clip();
+            c.translate(this.pointer.x, this.pointer.y);
+            c.rotate(this.toolAngle * .45);
+            this.handArt(0, -55, -37, 205, 187);
+            c.restore();
+        }
+        this.effects = this.effects.filter(f => (f.age += dt) < f.life);
+        for (const f of this.effects) {
+            if (f.age < 0)
+                continue;
+            const u = Math.min(1, f.age / f.life), ease = 1 - (1 - u) ** 2, x = f.x + (f.tx - f.x) * ease, y = f.y + (f.ty - f.y) * ease - Math.sin(u * Math.PI) * (f.kind === 'coin' ? 70 : 44);
+            c.save();
+            c.globalAlpha = f.kind === 'text' ? 1 - u : 1;
+            if (f.kind === 'text')
+                this.text(f.label || '', x, y, 17, f.color || '#fff');
+            else if (f.kind === 'food') {
+                const id = f.index === 20 ? 'youtiao' : foods[f.index][0];
+                if (id === 'batter') {
+                    this.drawLadle(f.x, f.y, f.tx, f.ty, u);
+                }
+                else if (id !== 'egg' || u < .68) {
+                    c.translate(x, y);
+                    c.rotate(Math.sin(u * Math.PI) * .35);
+                    this.foodArt(id, -25, -18, 50, 36);
+                }
+            }
+            else
+                this.sprite(f.index, x - 20, y - 20, 40, 40);
+            c.restore();
+        }
+        this.drawRestock(g, dt, bossX);
+        const hovered = [...this.hits].reverse().find(h => this.pointer.x >= h.x && this.pointer.x < h.x + h.w && this.pointer.y >= h.y && this.pointer.y < h.y + h.h);
+        const tip = hovered?.id || (this.touchAge ? this.touchFocus : '');
+        const hint = tip.startsWith('food:') || tip.startsWith('order:') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') :
+            tip === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'][toolIds.indexOf(tip)];
+        const feedback = this.toastAge > 0 ? this.toast : hint;
+        if (feedback || (!g.tutorial && action.key !== '刷匀酱料')) {
+            this.panel(361, 689, 563, 27, '#3c3028ef', 9);
+            this.text(feedback || (this.tutorialDone ? action.key : action.detail), 642, 707, 14, '#ffedce', 'center', 533);
+            if (!feedback && action.progress > 0 && action.progress < 1)
+                this.box(379, 712, 527 * action.progress, 2, '#e6bd78', 1);
+        }
+        if (!g.tutorial && g.started && !g.ended && !g.paused && action.key === '刷匀酱料') {
+            this.panel(20, 110, 305, 127, '#fff5dff5', 16);
+            this.text(action.key, 40, 143, 22, '#a24a31', 'left', 225, true);
+            this.drawInstruction(action.detail, 40, 173);
+            this.text(getLanguage() === 'zh' ? '随时可以加料或折饼' : 'Add fillings or fold whenever you like', 40, 215, 14, '#855632', 'left', 265);
+        }
+        this.text(`出餐 ${g.served}  ·  离开 ${g.lost}`, 29, 699, 12, '#ffedcc', 'left', 280);
+        this.text('手作热煎饼 · 现做现吃', 1248, 699, 11, '#ffedcc', 'right', 280);
+        if (g.tutorial && g.started && !g.paused && !g.ended) {
+            this.panel(20, 110, 305, 174, '#fff5dff5', 16);
+            this.text('实操新手教程', 40, 136, 16, '#6a432b', 'left', 205);
+            this.text(`${action.step} / ${tutorialStepCount}`, 304, 136, 14, '#a24a31', 'right', 58);
+            this.text(action.key, 40, 169, 24, '#a24a31', 'left', 265, true);
+            this.drawInstruction(action.detail, 40, 196);
+            if (action.key === '刷匀酱料')
+                this.text(getLanguage() === 'zh' ? '先横刷一笔，再放果篦儿' : 'Brush once, then add a crisp', 40, 231, 14, '#855632', 'left', 265);
+            this.box(40, 245, 265, 29, '#f1dfbe', 7);
+            this.text('跳过教程', 172, 265, 14, '#803b25');
+            this.hit('skip', 40, 243, 265, 35);
+            const focus = action.focus[0], h = focus === 'egg:crack' ? { x: 585, y: 464, w: 110, h: 65 } : focus === 'egg:open' && p.heldEgg ? { x: p.heldEgg.x - 55, y: p.heldEgg.y - 60, w: 110, h: 65 } : focus === 'scrape' ? (p.stage === 'batter' || brushing ? undefined : { x: 575, y: 460, w: 130, h: 60 }) : this.hits.find(v => v.id === focus);
+            if (h) {
+                const x = h.x + h.w / 2, y = h.y - 12 - Math.sin(this.clock * 4) * 4;
+                this.path([[x - 10, y - 15], [x + 10, y - 15], [x, y]], '#fff1b5', '#a8662f');
+                if (!focus.startsWith('food:') && (focus !== 'fold:edge' || !p.foldDragging))
+                    this.focusRing(h);
+            }
+        }
+        if (g.reaction && !g.ended && !g.paused) {
+            const reaction = g.reaction, x = customerX(reaction.slot, g.profile.shop);
+            c.save();
+            c.globalAlpha = Math.min(1, (2.8 - reaction.age) * 3);
+            this.panel(x - 133, 130, 266, 57, '#fff5df', 13);
+            this.person(reaction.customer.look, x - 111, 137, 31, 36);
+            this.text(customerComment(reaction.customer, reaction.actual, reaction.taste), x + 11, 153, 14, '#583b2d', 'center', 223, true);
+            const paid = getLanguage() === 'zh' ? '实付' : 'Paid';
+            const bonusLabel = getLanguage() === 'zh' ? '连单分' : 'combo pts';
+            this.text(paid + ' ¥' + reaction.earned + (reaction.bonus ? '  ·  +' + reaction.bonus + ' ' + bonusLabel : ''), x + 9, 175, 13, '#975331', 'center', 200);
+            c.restore();
+        }
+        if (!g.started || g.ended || g.paused)
+            this.overlay(g);
+    }
+    drawRotor(g) {
+        if (!g.profile.rotorOwned || g.tutorial)
+            return;
+        const c = this.ctx, p = g.cooking, d = p.rotorDeploy, working = rotorWorking(g), angle = p.rotorAngle;
+        c.save();
+        if (this.upgradeAge > 0)
+            c.translate(0, -85 * (this.upgradeAge / 1.2) ** 2);
+        // A parked mast, hinged arm and radial wooden blade are tied to real machine state.
+        const metal = c.createLinearGradient(880, 0, 930, 0);
+        metal.addColorStop(0, '#627973');
+        metal.addColorStop(.45, '#e5e9da');
+        metal.addColorStop(1, '#79948b');
+        this.ellipse(903, 580, 35, 9, '#1b2b2544');
+        this.box(877, 553, 53, 25, '#496b5d', 8);
+        this.box(890, 425, 23, 137, metal, 6);
+        this.box(877, 421, 51, 32, '#5c8874', 8);
+        this.ellipse(903, 437, 9, 9, '#e0dfb1');
+        const cx = 902 + (640 - 902) * d, cy = 442 + (503 - 442) * d;
+        c.lineCap = 'round';
+        c.strokeStyle = '#3e5a4c';
+        c.lineWidth = 17;
+        c.beginPath();
+        c.moveTo(899, 432);
+        c.lineTo(cx, cy - 44);
+        c.stroke();
+        c.strokeStyle = '#c0d4bd';
+        c.lineWidth = 11;
+        c.stroke();
+        this.ellipse(cx, cy - 44, 10, 8, '#447663');
+        this.ellipse(cx, cy - 44, 5, 4, '#e5db9c');
+        c.strokeStyle = '#9bb3a2';
+        c.lineWidth = 8;
+        c.beginPath();
+        c.moveTo(cx, cy - 40);
+        c.lineTo(cx, cy);
+        c.stroke();
+        this.ellipse(cx, cy, 9, 5, '#465e4d');
+        const bx = cx + Math.cos(angle) * 135 * d, by = cy + Math.sin(angle) * 58 * d, ux = -Math.sin(angle) * 30, uy = Math.cos(angle) * 13;
+        c.strokeStyle = '#65442d';
+        c.lineWidth = 9;
+        c.beginPath();
+        c.moveTo(cx, cy);
+        c.lineTo(bx, by);
+        c.moveTo(bx - ux, by - uy);
+        c.lineTo(bx + ux, by + uy);
+        c.stroke();
+        c.strokeStyle = '#c69256';
+        c.lineWidth = 5;
+        c.stroke();
+        this.ellipse(902, 568, 4, 4, working ? '#dceba0' : g.profile.rotorOn ? '#9cc37b' : '#b7aaa0');
+        if (working) {
+            this.panel(767, 581, 163, 23, '#3e6350ef', 7);
+            this.text('旋转刮板工作中', 849, 597, 10, '#fff0bd', 'center', 151);
+        }
+        c.restore();
+    }
+    drawLadle(sx, sy, tx, ty, u) {
+        const c = this.ctx, move = easeFold(Math.min(1, u / .61)), x = sx + (tx - sx) * move, y = sy + (ty - sy - 33) * move - Math.sin(move * Math.PI) * 56;
+        const pour = easeFold((u - .56) / .35), tilt = pour * .9;
+        c.save();
+        c.globalAlpha = Math.min(1, (1 - u) * 9);
+        c.translate(x, y);
+        if (pour > 0 && pour < 1) {
+            c.beginPath();
+            c.moveTo(8, 0);
+            c.quadraticCurveTo(10, 16, 3, 34);
+            c.lineWidth = 2 + 4 * Math.sin(pour * Math.PI);
+            c.strokeStyle = '#f2d498';
+            c.lineCap = 'round';
+            c.stroke();
+        }
+        c.rotate(tilt);
+        c.beginPath();
+        c.moveTo(-2, -1);
+        c.lineTo(-31, -26);
+        c.lineCap = 'round';
+        c.strokeStyle = '#604730';
+        c.lineWidth = 6;
+        c.stroke();
+        c.strokeStyle = '#c69a67';
+        c.lineWidth = 3;
+        c.stroke();
+        this.ellipse(0, 0, 12, 6, '#6d6a5b');
+        this.ellipse(0, -2, 11, 4, pour > .85 ? '#aaa28c' : '#f3d69e');
+        c.restore();
+    }
+    drawTicket(g) {
+        const target = g.target, p = g.cooking, items = foods.filter(([id]) => id !== 'batter' && (target.recipe[id] || p.ingredients[id]));
+        const r = ticketSpace, rows = items.length > 7 ? 2 : 1, columns = Math.ceil(items.length / rows);
+        const tagWidth = target.noCilantro && !g.tutorial ? 100 : 78;
+        const cell = Math.min(55, (r.w - tagWidth - 14) / Math.max(1, columns)), w = tagWidth + cell * columns + 14, x = r.x + (r.w - w) / 2;
+        this.panel(x, r.y, w, r.h, '#fff3ddf8', 10);
+        this.text('当前订单', x + 12, r.y + 27, 14, '#705033', 'left', tagWidth - 17, true);
+        if (target.noCilantro && !g.tutorial)
+            this.text('不要香菜', x + 12, r.y + 46, 13, '#a13d2a', 'left', tagWidth - 17, true);
+        items.forEach(([id], i) => {
+            const status = ingredientStatus(g, id), left = x + tagWidth + (i % columns) * cell, top = r.y + 5 + Math.floor(i / columns) * 25;
+            const color = status === 'extra' ? '#a53c22' : '#355236', height = rows === 1 ? 47 : 23;
+            this.hit('order:' + id, left, top, cell - 3, height);
+            this.box(left, top, cell - 3, height, status === 'done' ? '#e3eacb' : status === 'extra' ? '#f5d4c6' : '#eee1c3', 7);
+            if (rows === 1) {
+                this.foodArt(id, left + (cell - 31) / 2, top + 1, 28, 27);
+                this.text(`${p.ingredients[id] || 0}/${target.recipe[id] || 0}`, left + (cell - 3) / 2, top + 42, 13, color);
+            }
+            else {
+                this.foodArt(id, left + 2, top + 1, cell * .45, 21);
+                this.text(`${p.ingredients[id] || 0}/${target.recipe[id] || 0}`, left + cell * .7, top + 16, 12, color, 'center', cell * .45);
+            }
+        });
+    }
+    drawLobby(night) {
+        const c = this.ctx;
+        this.hits = [];
+        c.clearRect(0, 0, 1280, 720);
+        c.drawImage(this.background, 0, 0, 1280, 720);
+        const shade = c.createLinearGradient(0, 0, 1170, 120);
+        shade.addColorStop(0, night ? '#202a2bf9' : '#39281efa');
+        shade.addColorStop(.45, night ? '#27302ce9' : '#453025eb');
+        shade.addColorStop(1, night ? '#28323b81' : '#75452a24');
+        c.fillStyle = shade;
+        c.fillRect(0, 0, 1280, 720);
+        this.ellipse(922, 578, 205, 38, '#241a166e');
+        this.ellipse(919, 557, 200, 45, '#986f46');
+        this.ellipse(917, 550, 201, 42, '#f2d5a2');
+        this.atlasFood(14, 722, 285, 374, 282);
+    }
+    drawWorkshop(g, dt) {
+        const c = this.ctx;
+        this.clock += dt;
+        this.upgradeAge = Math.max(0, this.upgradeAge - dt);
+        c.clearRect(0, 0, 1280, 720);
+        this.box(0, 0, 1280, 720, '#eed5a5', 0);
+        for (let i = 0; i < 12; i++) {
+            c.strokeStyle = '#d7b884';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(i * 118, 0);
+            c.lineTo(i * 118, 401);
+            c.stroke();
+        }
+        this.panel(34, 30, 1212, 102, '#76523b', 17);
+        this.text('厨具升级屋', 65, 76, 30, '#fff0cc', 'left', 1140);
+        this.text('免费试用台 · 只比较摊糊，不扣钱或库存', 66, 111, 17, '#efdcb3', 'left', 1140);
+        this.box(0, 394, 1280, 326, '#a77343', 0);
+        for (let i = 0; i < 7; i++)
+            this.box(0, 414 + i * 49, 1280, 3, '#875735', 0);
+        this.panel(53, 179, 278, 366, '#f8e8c4', 14);
+        this.text('手动刮板', 192, 221, 23, '#785036', 'center', 250);
+        c.save();
+        c.translate(177, 357);
+        c.rotate(-.23);
+        c.strokeStyle = '#835831';
+        c.lineCap = 'round';
+        c.lineWidth = 16;
+        c.beginPath();
+        c.moveTo(-71, 0);
+        c.lineTo(65, 0);
+        c.moveTo(0, 0);
+        c.lineTo(0, -95);
+        c.stroke();
+        c.strokeStyle = '#c29558';
+        c.lineWidth = 9;
+        c.stroke();
+        c.restore();
+        this.text('亲手绕圈摊开', 192, 432, 16, '#8b6242', 'center', 250);
+        this.text('随时可以保留手动操作', 192, 463, 13, '#8b6242', 'center', 250);
+        this.panel(969, 181, 254, 282, '#f8e8c4', 14);
+        this.text('自动旋转刮板', 1096, 224, 22, '#785036', 'center', 230);
+        this.text('Lv. 1', 1096, 265, 29, '#567d54');
+        this.text('腾出手接单、补货、拦夹子', 1096, 309, 14, '#8b6242', 'center', 230);
+        this.text('鸡蛋、配料、折叠仍由你做', 1096, 342, 14, '#8b6242', 'center', 230);
+        this.text('营业前可以关闭', 1096, 389, 16, '#567d54', 'center', 230);
+        this.ellipse(640, 525, 242, 108, '#3c3c2c55');
+        this.ellipse(640, 516, 235, 105, '#222f29');
+        this.ellipse(640, 505, 226, 96, '#3b5144');
+        this.ellipse(640, 505, 211, 89, '#293f34');
+        if (g.cooking.stage !== 'empty')
+            this.drawPancake(g.cooking);
+        this.drawRotor(g);
+        this.panel(365, 622, 572, 54, '#4d5f40', 14);
+        this.text(g.cooking.stage === 'egg' ? '摊好了，试试另一种方式' : g.profile.rotorOn ? '自动旋转摊糊，观察刮板走过的地方' : '按住铁板绕圈，亲手铺开面糊', 651, 655, 18, '#fff0c5', 'center', 544);
+        if (this.dragging && !g.profile.rotorOn && g.cooking.stage === 'batter') {
+            c.save();
+            c.beginPath();
+            c.rect(350, 405, 595, 205);
+            c.clip();
+            this.handArt(0, this.pointer.x - 55, this.pointer.y - 37, 205, 187);
+            c.restore();
+        }
+        if (this.upgradeAge > 0) {
+            const u = 1 - this.upgradeAge / 1.2;
+            for (let i = 0; i < 12; i++) {
+                const a = i / 12 * Math.PI * 2;
+                this.text('✦', 902 + Math.cos(a) * (25 + u * 70), 453 + Math.sin(a) * (20 + u * 50), 19, '#fff1a7');
+            }
+            this.panel(444, 153, 400, 40, '#527a4a', 12);
+            this.text('安装完成，下一局就能用！', 644, 179, 19, '#fff0b9', 'center', 380);
+        }
+    }
+    drawInstruction(message, x, y) {
+        const c = this.ctx, value = t(message), english = getLanguage() === 'en';
+        const parts = english ? value.split(' ') : Array.from(value), sep = english ? ' ' : '';
+        c.font = '600 16px system-ui,-apple-system,sans-serif';
+        let line = '', row = 0;
+        for (const part of parts) {
+            const next = line ? line + sep + part : part;
+            if (line && c.measureText(next).width > 263) {
+                this.text(line, x, y + row++ * 20, 16, '#59412f', 'left', 263, true);
+                line = part;
+            }
+            else
+                line = next;
+        }
+        if (line)
+            this.text(line, x, y + row * 20, 16, '#59412f', 'left', 263, true);
+    }
+    drawBrushGuide() {
+        const c = this.ctx, u = (this.clock * .42) % 1;
+        const from = 540, to = 675, y = 484;
+        c.save();
+        c.strokeStyle = '#fff3cf9c';
+        c.lineWidth = 2;
+        c.lineCap = 'round';
+        c.setLineDash([6, 9]);
+        c.beginPath();
+        c.moveTo(from, y);
+        c.quadraticCurveTo((from + to) / 2, y - 5, to, y);
+        c.stroke();
+        c.setLineDash([]);
+        c.globalAlpha = .65;
+        this.drawSauceBrush(from + (to - from) * u, y - 8 * u * (1 - u), .18, '#a36b42');
+        c.restore();
+    }
+    drawSauceBrush(x, y, tilt, tip) {
+        const c = this.ctx;
+        this.ellipse(x, y + 4, 20, 5, '#25180e28');
+        c.save();
+        c.translate(x, y);
+        c.rotate(-.6 + tilt * .55);
+        this.box(-5, -63, 10, 47, '#8e512c', 5);
+        this.box(-3, -60, 3, 39, '#c58751', 2);
+        this.box(-10, -24, 20, 13, '#bcb49c', 3);
+        this.box(-12, -14, 24, 19, '#d7ab6f', 4);
+        this.box(-12, -1, 24, 7, tip, 3);
+        c.strokeStyle = '#79462577';
+        c.lineWidth = 1;
+        for (let i = -9; i <= 9; i += 3) {
+            c.beginPath();
+            c.moveTo(i, -12);
+            c.lineTo(i, 3);
+            c.stroke();
+        }
+        c.restore();
+    }
+    drawSauce(p) {
+        const c = this.ctx, hot = !!p.ingredients.chili;
+        c.save();
+        c.beginPath();
+        c.ellipse(640, 502, 199, 85, 0, 0, 7);
+        c.clip();
+        const pool = Math.max(0, 1 - p.brushTravel / 310);
+        for (const kind of ['sweet', 'chili']) {
+            if (!p.ingredients[kind] || pool <= 0)
+                continue;
+            const hot = kind === 'chili', drops = this.ingredientArrivals.get(p)?.get(kind);
+            const lastArrival = drops?.[drops.length - 1] ?? -1;
+            const age = this.clock - lastArrival, fall = Math.min(1, age / .26);
+            const x = 640 + (hot ? 12 : -9), y = 503 - 38 * (1 - fall * fall);
+            const spread = .54 + .46 * Math.min(1, Math.max(0, (age - .25) / .18));
+            const tint = c.createRadialGradient(x - 8, y - 5, 1, x, y, 34);
+            tint.addColorStop(0, hot ? '#bd633b' : '#a2633d');
+            tint.addColorStop(.50, hot ? '#943521' : '#6a341e');
+            tint.addColorStop(1, hot ? '#5a2219' : '#3f2418');
+            c.fillStyle = tint;
+            c.beginPath();
+            c.ellipse(x, y, (13 + 20 * pool) * spread, (5 + 9 * pool) * spread, -.09, 0, Math.PI * 2);
+            c.fill();
+            this.ellipse(x - 6, y - 3, 7 * spread, 1.5 * spread, '#ffcf8f62');
+            if (hot)
+                for (let i = 0; i < 7; i++)
+                    this.ellipse(x + Math.sin(i * 2.2) * 11 * spread, y + Math.cos(i * 3) * 3 * spread, 1.5, .8, '#eab349');
+        }
+        if (p.strokes.length) {
+            const flavor = hot ? (p.ingredients.sweet ? 'mixed' : 'hot') : 'sweet';
+            let texture = this.sauceTexture.get(p);
+            if (!texture || texture.flavor !== flavor) {
+                const surface = document.createElement('canvas');
+                surface.width = 410;
+                surface.height = 184;
+                texture = { surface, painted: 0, flavor };
+                this.sauceTexture.set(p, texture);
+            }
+            const ink = texture.surface.getContext('2d');
+            for (; texture.painted < p.strokes.length; texture.painted++) {
+                const { x, y, angle, thin } = p.strokes[texture.painted], i = texture.painted;
+                ink.save();
+                ink.translate(x - 435, y - 410);
+                ink.scale(1, .56);
+                ink.rotate(Math.atan2(Math.sin(angle) / .56, Math.cos(angle)));
+                const r = thin ? 31 : 27;
+                ink.beginPath();
+                ink.ellipse(0, 0, r, r * (.96 + .04 * Math.sin(i)), 0, 0, Math.PI * 2);
+                // Each regular stroke deposits glaze on the existing surface.
+                ink.fillStyle = flavor === 'hot' ? '#b64221' : flavor === 'mixed' ? '#963c21' : '#824725';
+                ink.globalAlpha = thin ? .095 : .22;
+                ink.fill();
+                ink.lineCap = 'round';
+                ink.lineWidth = thin ? .65 : 1.3;
+                for (let j = -2; j <= 2; j++) {
+                    const y = j * 7 + Math.sin(i * .4 + j) * 1.6;
+                    ink.beginPath();
+                    ink.moveTo(-15, y);
+                    ink.quadraticCurveTo(-2, y - 1.4, 12, y + .5);
+                    ink.strokeStyle = j % 2 ? '#602815' : '#ffc176';
+                    ink.globalAlpha = thin ? .046 : .19;
+                    ink.stroke();
+                }
+                if (hot && i % 3 === 0) {
+                    ink.fillStyle = '#f9b344';
+                    ink.globalAlpha = .72;
+                    ink.beginPath();
+                    ink.ellipse(4, -7, 2.2, 1.2, .3, 0, 7);
+                    ink.fill();
+                }
+                ink.restore();
+            }
+            c.drawImage(texture.surface, 435, 410);
+            // The metered brush carries a fixed wet charge. Its thicker edge travels over a thin base coat.
+            if (p.meteredBrush && p.brushTail.length) {
+                if (!texture.wet) {
+                    texture.wet = document.createElement('canvas');
+                    texture.wet.width = 410;
+                    texture.wet.height = 184;
+                    texture.stamp = document.createElement('canvas');
+                    texture.stamp.width = 48;
+                    texture.stamp.height = 28;
+                    const tip = texture.stamp.getContext('2d');
+                    tip.scale(1, 28 / 48);
+                    const glaze = tip.createRadialGradient(24, 24, 1, 24, 24, 24);
+                    glaze.addColorStop(0, hot ? '#a53b21' : '#69381d');
+                    glaze.addColorStop(.72, hot ? '#a23f23cc' : '#724122cc');
+                    glaze.addColorStop(1, '#9b552500');
+                    tip.fillStyle = glaze;
+                    tip.fillRect(0, 0, 48, 48);
+                }
+                if (texture.lastTravel !== p.brushTravel) {
+                    const wet = texture.wet.getContext('2d');
+                    wet.clearRect(0, 0, 410, 184);
+                    for (const mark of p.brushTail) {
+                        const age = p.brushTravel - mark.travel;
+                        wet.globalAlpha = .35 * Math.min(1, Math.max(0, (p.brushReach - age) / (.22 * p.brushReach)));
+                        wet.drawImage(texture.stamp, mark.x - 435 - 24, mark.y - 410 - 14);
+                    }
+                    texture.lastTravel = p.brushTravel;
+                }
+                c.drawImage(texture.wet, 435, 410);
+            }
+        }
+        c.restore();
+    }
+    drawBatterTrail(p) {
+        const c = this.ctx, trail = p.batterTrail;
+        c.save();
+        c.lineCap = 'round';
+        for (let i = 1; i < trail.length; i++) {
+            const a = trail[i - 1], b = trail[i], fade = 1 - (p.heat - b.time) / .65;
+            if (b.start || fade <= 0)
+                continue;
+            c.globalAlpha = fade * .63;
+            for (const offset of [-8, 0, 7]) {
+                c.beginPath();
+                c.moveTo(a.x - a.dy * offset, a.y + a.dx * offset * .6);
+                c.quadraticCurveTo(b.x - b.dx * 4 - b.dy * offset, b.y - b.dy * 4 + b.dx * offset * .6, b.x - b.dy * offset, b.y + b.dx * offset * .6);
+                c.strokeStyle = offset === 0 ? '#b98848' : '#fff0bb';
+                c.lineWidth = offset === 0 ? 2 : 1.6;
+                c.stroke();
+            }
+        }
+        const tip = trail[trail.length - 1];
+        if (tip) {
+            c.globalAlpha = Math.max(0, 1 - (p.heat - tip.time) / .23);
+            c.translate(tip.x + tip.dx * 5, tip.y + tip.dy * 5);
+            c.scale(1, .65);
+            c.rotate(Math.atan2(tip.dy / .65, tip.dx));
+            const dough = c.createLinearGradient(-3, 0, 9, 0);
+            dough.addColorStop(0, '#b17d3f');
+            dough.addColorStop(.38, '#f0c982');
+            dough.addColorStop(.68, '#fff1c5');
+            dough.addColorStop(1, '#dfb36a');
+            c.beginPath();
+            c.moveTo(-3, -22);
+            c.bezierCurveTo(9, -21, 12, -9, 10, 1);
+            c.bezierCurveTo(10, 13, 4, 20, -4, 23);
+            c.bezierCurveTo(2, 10, 4, -8, -3, -22);
+            c.fillStyle = dough;
+            c.fill();
+        }
+        c.restore();
+    }
+    drawCookingStatus(p) {
+        const zh = getLanguage() === 'zh', state = p.doneness;
+        const labels = { raw: zh ? '生饼' : 'Raw', ready: zh ? '已熟' : 'Ready', scorched: zh ? '焦边' : 'Scorched', charred: zh ? '焦糊' : 'Burnt through' };
+        const sauce = !!(p.ingredients.sweet || p.ingredients.chili) && p.stage !== 'bagged';
+        this.box(567, 82, sauce ? 339 : 146, 21, '#483222ee', 6);
+        const ink = state === 'scorched' || state === 'charred' ? '#ffad82' : '#ffedc5';
+        this.text((zh ? '火候 · ' : 'Griddle · ') + labels[state], 578, 97, 13, ink, 'left', 130, true);
+        if (sauce) {
+            const amount = p.salty ? (zh ? '偏咸' : 'Salty') : p.sauceDose < .48 ? (zh ? '薄酱' : 'Light') : zh ? '适口' : 'Balanced';
+            this.text((p.meteredBrush ? (zh ? '定量刷' : 'Metered') : (zh ? '酱量' : 'Sauce')) + ' · ' + amount, 713, 97, 13, p.salty ? '#ffad82' : '#ffebc5', 'left', 126);
+            this.box(836, 90, 57, 5, '#8d765e', 2);
+            this.box(836, 90, 57 * Math.min(1, p.sauceDose / saltyDose), 5, p.salty ? '#f48b65' : '#e4c775', 2);
+        }
+    }
+    toastedSurface() {
+        if (this.scorchTexture)
+            return this.scorchTexture;
+        const surface = document.createElement('canvas');
+        surface.width = 410;
+        surface.height = 180;
+        const c = surface.getContext('2d');
+        c.translate(205, 90);
+        c.scale(1, .435);
+        const rim = c.createRadialGradient(-7, -12, 12, 0, 0, 204);
+        rim.addColorStop(0, '#52332198');
+        rim.addColorStop(.67, '#603722b0');
+        rim.addColorStop(.89, '#482a1bdc');
+        rim.addColorStop(1, '#291d17fa');
+        c.fillStyle = rim;
+        c.fillRect(-205, -207, 410, 414);
+        // Soft adjoining blisters follow the iron's hot spots; the rim catches more strongly.
+        let seed = 2703;
+        const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+        for (let i = 0; i < 145; i++) {
+            const a = random() * Math.PI * 2, r = Math.sqrt(random()), w = 3 + random() * 15;
+            const x = Math.cos(a) * r * 199, y = Math.sin(a) * r * 199;
+            c.save();
+            c.translate(x, y);
+            c.rotate(random() * Math.PI);
+            c.scale(w, w * (.36 + random() * .58));
+            const spot = c.createRadialGradient(-.12, 0, 0, 0, 0, 1);
+            spot.addColorStop(0, '#2a201bd9');
+            spot.addColorStop(.5, '#3f281da8');
+            spot.addColorStop(1, '#4c322100');
+            c.fillStyle = spot;
+            c.fillRect(-1, -1, 2, 2);
+            c.restore();
+        }
+        this.scorchTexture = surface;
+        return surface;
+    }
+    drawDough(p) {
+        const c = this.ctx;
+        c.save();
+        c.beginPath();
+        if (p.stage === 'batter') {
+            const points = Array.from({ length: 32 }, (_, i) => {
+                const a = i * Math.PI / 16, k = Math.floor(i / 2), covered = Number(p.batterSectors[k]) * .5 + Number(p.batterSectors[(k + 15) % 16]) * .25 + Number(p.batterSectors[(k + 1) % 16]) * .25, r = 58 + 144 * covered;
+                return { x: 640 + Math.cos(a) * r, y: 502 + Math.sin(a) * r * .435 };
+            });
+            c.moveTo((points[31].x + points[0].x) / 2, (points[31].y + points[0].y) / 2);
+            points.forEach((point, i) => { const n = points[(i + 1) % 32]; c.quadraticCurveTo(point.x, point.y, (point.x + n.x) / 2, (point.y + n.y) / 2); });
+            c.closePath();
+        }
+        else
+            c.ellipse(640, 502, 202, 88, 0, 0, Math.PI * 2);
+        c.fillStyle = '#f6e4b9';
+        c.fill();
+        c.strokeStyle = '#c8a377';
+        c.lineWidth = 2;
+        c.stroke();
+        c.clip();
+        c.globalAlpha = .08 + .92 * p.browning;
+        drawProp(c, this.market, 'crepe', 435, 412, 410, 180);
+        c.globalAlpha = 1;
+        if (p.charring > 0) {
+            c.globalAlpha = p.charring;
+            c.drawImage(this.toastedSurface(), 435, 412);
+            c.globalAlpha = 1;
+        }
+        if (p.stage === 'batter')
+            this.drawBatterTrail(p);
+        c.restore();
+    }
+    drawPancake(p, showEggSide = p.stage === 'egg', outside = false) {
+        this.drawDough(p);
+        if (p.stage === 'egg' && !p.eggLayers.length)
+            this.drawBatterTrail(p);
+        if (showEggSide && !outside)
+            this.drawEggs(p);
+        if (!showEggSide && (p.ingredients.sweet || p.ingredients.chili))
+            this.drawSauce(p);
+        this.drawHerbs(p, showEggSide);
+        if (!outside)
+            this.drawFillings(p, showEggSide);
+    }
+    drawFillings(p, showEggSide) {
+        const c = this.ctx, arrivals = this.ingredientArrivals.get(p);
+        const portions = [];
+        for (const id of fillingOrder) {
+            const under = p.underside[id] || 0, total = p.ingredients[id] || 0;
+            const from = showEggSide ? 0 : under, to = showEggSide ? under : total;
+            for (let n = from; n < to; n++)
+                portions.push({ id, start: arrivals?.get(id)?.[n] ?? -1, portion: n - from });
+        }
+        for (const { id, start, portion } of portions.sort((a, b) => a.start - b.start)) {
+            const pieces = fillingPieces(id, portion);
+            for (const [i, piece] of pieces.entries()) {
+                const age = this.clock - start - i * landingDelay(id);
+                if (age < 0)
+                    continue;
+                const u = Math.min(1, age / .29), settled = u * u * (3 - 2 * u);
+                const rise = (id === 'lettuce' ? 44 : 32) * (1 - settled);
+                this.ellipse(piece.x, piece.y + 4, piece.w * .4, piece.h * .29, '#50311b28');
+                c.save();
+                c.translate(piece.x + ((i % 2 ? -1 : 1) * 20) * (1 - settled), piece.y - rise);
+                c.rotate(piece.angle + (i % 2 ? 1 : -1) * .26 * (1 - settled));
+                if (id === 'lettuce')
+                    c.scale(1, 1 - .36 * (1 - settled));
+                const { w, h } = piece;
+                this.drawServingPiece(id, w, h);
+                c.restore();
+            }
+        }
+    }
+    servingSprite(id) {
+        let sprite = this.pieces.get(id);
+        if (!sprite) {
+            const { edge, tilt } = pieceCuts[id], cos = Math.cos(tilt), sin = Math.sin(tilt);
+            const xs = edge.map(([x, y]) => x * cos - y * sin), ys = edge.map(([x, y]) => x * sin + y * cos);
+            const left = Math.min(...xs) - 1, top = Math.min(...ys) - 1;
+            sprite = document.createElement('canvas');
+            sprite.width = Math.ceil(Math.max(...xs) - left + 1);
+            sprite.height = Math.ceil(Math.max(...ys) - top + 1);
+            const c = sprite.getContext('2d');
+            c.translate(-left, -top);
+            c.rotate(tilt);
+            c.beginPath();
+            edge.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+            c.closePath();
+            c.clip();
+            c.drawImage(this.foodAtlas, 0, 0, 800, 800);
+            this.pieces.set(id, sprite);
+        }
+        return sprite;
+    }
+    drawServingPiece(id, w, h) {
+        if (!this.foodAtlas.naturalWidth)
+            return;
+        if (id === 'chicken') {
+            drawProp(this.ctx, this.market, 'cutlet', -w / 2, -h / 2, w, h);
+            return;
+        }
+        this.ctx.drawImage(this.servingSprite(id), -w / 2, -h / 2, w, h);
+    }
+    drawHerbs(p, showEggSide) {
+        const c = this.ctx, times = this.ingredientArrivals.get(p);
+        for (const id of herbs) {
+            const total = p.ingredients[id] || 0, under = p.underside[id] || 0;
+            const from = showEggSide ? 0 : under, to = showEggSide ? under : total;
+            const style = herbStyles[id];
+            for (let n = from; n < to; n++) {
+                const age = this.clock - (times?.get(id)?.[n] ?? -1), pieces = herbPortions[id][n];
+                for (const piece of pieces) {
+                    if (age < piece.delay)
+                        continue;
+                    const drop = Math.min(1, (age - piece.delay) / .26);
+                    const height = (1 - drop * drop) * 48;
+                    const x = piece.x + (1 - drop) * (640 - piece.x) * .43;
+                    const w = style.width * piece.size, h = style.height * piece.size;
+                    if (height > 0)
+                        this.ellipse(piece.x, piece.y, w * .65, h * .6, '#49372128');
+                    c.save();
+                    c.translate(x, piece.y - height);
+                    c.rotate(piece.angle + (1 - drop) * 2);
+                    this.drawServingPiece(id, w * 2.45, h * 2.9);
+                    c.restore();
+                }
+            }
+        }
+    }
+    foldSurfaces(p) {
+        const heatBand = Math.floor(p.browning * 12) + Math.floor(p.charring * 30) * 16;
+        if (this.foldFaces?.dish === p && this.foldFaces.heatBand === heatBand)
+            return this.foldFaces;
+        const makeFace = (eggSide) => {
+            const surface = document.createElement('canvas');
+            surface.width = 420;
+            surface.height = 190;
+            const original = this.ctx, now = this.clock;
+            try {
+                this.ctx = surface.getContext('2d');
+                this.ctx.translate(-430, -407);
+                this.clock += 2;
+                this.drawPancake(p, eggSide, eggSide);
+            }
+            finally {
+                this.ctx = original;
+                this.clock = now;
+            }
+            return surface;
+        };
+        const front = makeFace(false), back = makeFace(true);
+        const strip = document.createElement('canvas');
+        strip.width = 420;
+        strip.height = 190;
+        const c = strip.getContext('2d');
+        c.translate(-430, -407);
+        this.drawTuckedSides(c, front, back, 1, 1);
+        return this.foldFaces = { dish: p, heatBand, front, back, strip };
+    }
+    drawTuckedSides(c, front, back, left, right) {
+        const x0 = 536, x1 = 744;
+        c.drawImage(front, x0 - 430, 0, x1 - x0, 190, x0, 407, x1 - x0, 190);
+        for (const side of [-1, 1]) {
+            const hinge = side < 0 ? x0 : x1, u = side < 0 ? left : right, theta = Math.PI * u;
+            const start = side < 0 ? 430 : x1, width = side < 0 ? x0 - start : 850 - start;
+            if (Math.abs(Math.cos(theta)) < .001)
+                continue;
+            c.save();
+            c.translate(hinge, 0);
+            c.transform(Math.cos(theta), -side * .29 * Math.sin(theta), 0, 1, 0, 0);
+            c.translate(-hinge, 0);
+            c.drawImage(u < .5 ? front : back, start - 430, 0, width, 190, start, 407, width, 190);
+            c.restore();
+        }
+    }
+    drawWrapped(p, t = p.stage === 'folding' ? p.foldProgress : 1) {
+        if (t <= 0) {
+            this.drawPancake(p);
+            return;
+        }
+        const c = this.ctx, { front, back, strip } = this.foldSurfaces(p);
+        const left = easeFold(t / .34), right = easeFold((t - .07) / .34), close = easeFold((t - .41) / .59);
+        if (close === 0) {
+            this.drawTuckedSides(c, front, back, left, right);
+            return;
+        }
+        const crease = 502, angle = Math.PI * close;
+        c.save();
+        c.translate(640, crease + 44 * close);
+        c.rotate(-.065 * close);
+        c.scale(1, 1 + .28 * close);
+        c.translate(-640, -crease);
+        // Far half lies still. The near half hinges over it and reveals its actual egg side.
+        if (close > .15) {
+            c.save();
+            c.globalAlpha = Math.min(1, (close - .15) * 2);
+            this.ellipse(640, 497, 102, 9, '#5136194a');
+            c.restore();
+        }
+        c.drawImage(strip, 0, 0, 420, crease - 407, 430, 407, 420, crease - 407);
+        if (close > .55) {
+            c.save();
+            c.globalAlpha = Math.min(1, (close - .55) * 3);
+            const exposed = fillingOrder.filter(id => p.ingredients[id]);
+            exposed.forEach((id, i) => {
+                const x = 640 + (i - (exposed.length - 1) / 2) * Math.min(34, 151 / Math.max(1, exposed.length - 1)), y = 421 + Math.pow((x - 640) / 100, 2) * 9;
+                c.save();
+                c.translate(x, y);
+                c.rotate(Math.sin(i * 4) * .16);
+                this.drawServingPiece(id, exposed.length === 1 ? 64 : 39, 13);
+                c.restore();
+            });
+            c.restore();
+        }
+        const projection = Math.cos(angle) - .34 * Math.sin(angle);
+        if (Math.abs(projection) > .001) {
+            c.save();
+            c.translate(0, crease);
+            c.transform(1, 0, 0, projection, 0, 0);
+            if (projection > 0)
+                c.drawImage(strip, 0, crease - 407, 420, 597 - crease, 430, 0, 420, 597 - crease);
+            else {
+                const lid = () => {
+                    c.beginPath();
+                    c.moveTo(541, 0);
+                    c.bezierCurveTo(579, -3, 665, 2, 727, -1);
+                    c.quadraticCurveTo(745, -2, 744, 10);
+                    c.lineTo(741, 59);
+                    c.quadraticCurveTo(740, 68, 727, 69);
+                    c.bezierCurveTo(690, 74, 666, 85, 629, 83);
+                    c.bezierCurveTo(589, 84, 572, 75, 545, 71);
+                    c.quadraticCurveTo(536, 70, 537, 56);
+                    c.lineTo(535, 12);
+                    c.quadraticCurveTo(535, 2, 541, 0);
+                    c.closePath();
+                };
+                c.save();
+                c.translate(0, -3);
+                lid();
+                c.fillStyle = '#a57142';
+                c.fill();
+                c.restore();
+                lid();
+                c.fillStyle = '#efbc73';
+                c.fill();
+                c.save();
+                c.clip();
+                c.drawImage(back, 106, crease - 407, 208, 597 - crease, 536, 0, 208, 597 - crease);
+                const shade = c.createLinearGradient(0, 0, 0, 83);
+                shade.addColorStop(0, '#9f5c3088');
+                shade.addColorStop(.10, '#d9a05030');
+                shade.addColorStop(.45, '#fff2c020');
+                shade.addColorStop(.88, '#dbac6133');
+                shade.addColorStop(1, '#a6653473');
+                c.fillStyle = shade;
+                c.fillRect(532, -4, 216, 95);
+                c.restore();
+                lid();
+                c.lineWidth = 1.4;
+                c.strokeStyle = '#ab743fc0';
+                c.stroke();
+            }
+            c.restore();
+        }
+        c.restore();
+    }
+    drawToastMarks(cx, cy, rx, ry, count) {
+        const c = this.ctx;
+        for (let i = 0; i < count; i++) {
+            const a = i * 2.39996, r = Math.sqrt((i + .35) / count), x = cx + rx * Math.cos(a) * r, y = cy + ry * Math.sin(a) * r;
+            const w = rx * (.005 + .012 * ((i * 11) % 5)), h = ry * (.013 + .012 * (i % 4));
+            c.save();
+            c.translate(x, y);
+            c.rotate(Math.sin(i * 3.4) * .43);
+            c.beginPath();
+            c.moveTo(-w, 0);
+            c.bezierCurveTo(-w * .56, -h * 1.5, w * .34, -h * .5, w, .2 * h);
+            c.bezierCurveTo(w * .36, h * 1.2, -w * .5, h * .75, -w, 0);
+            c.fillStyle = i % 4 ? '#ad6f344a' : '#9458226e';
+            c.fill();
+            this.ellipse(w * 1.29, h * .64, Math.max(.7, w * .14), .7, '#a2663c70');
+            c.restore();
+        }
+    }
+    drawFilledBag(p) {
+        const c = this.ctx, { scale, centerY, bagY, opacity } = packingPose(p.foldTime);
+        // Both passes use the same painted bag. Only the front panel occludes the food.
+        const bag = (front) => {
+            c.save();
+            c.globalAlpha = opacity;
+            c.translate(553, bagY);
+            c.scale(.96, .65);
+            c.translate(-607, -567);
+            if (front) {
+                const rim = [[608, 730], [629, 595], [637, 596], [643, 603], [651, 600], [658, 607], [665, 604], [673, 612], [680, 607], [687, 613], [694, 609], [701, 615], [709, 610], [716, 616], [723, 612], [730, 617], [739, 609], [747, 601], [754, 598], [765, 585], [772, 584], [790, 735], [732, 772]];
+                c.beginPath();
+                rim.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+                c.closePath();
+                c.clip();
+            }
+            const im = this.foodAtlas;
+            c.drawImage(im, 607 / 800 * im.naturalWidth, 567 / 800 * im.naturalHeight, 182 / 800 * im.naturalWidth, 204 / 800 * im.naturalHeight, 607, 567, 182, 204);
+            c.restore();
+        };
+        this.ellipse(640, 574, 86 * opacity, 7 * opacity, '#2b261c48');
+        bag(false);
+        c.save();
+        c.translate(640, centerY);
+        c.scale(scale, scale);
+        c.translate(-640, -502);
+        this.drawWrapped(p, 1);
+        c.restore();
+        bag(true);
+    }
+    drawWarmer() {
+        this.ellipse(640, 560, 116, 27, '#37271f');
+        this.ellipse(640, 554, 108, 24, '#8a5741');
+        this.ellipse(640, 551, 90, 17, '#f5ab56');
+        this.ellipse(640, 550, 78, 13, '#ca693d');
+        this.ellipse(726, 559, 4, 3, '#ffe5a0');
+    }
+    drawFoldGuide(g, show) {
+        const p = g.cooking, h = foldTarget;
+        if (!g.started || g.ended || g.paused || !show)
+            return;
+        this.hit('fold:edge', h.x - h.w / 2, h.y - 11, h.w, 29);
+        if (p.foldDragging)
+            return;
+        const c = this.ctx, y = h.y;
+        c.save();
+        c.lineCap = 'round';
+        c.strokeStyle = '#81512fe6';
+        c.lineWidth = 9;
+        c.beginPath();
+        c.moveTo(600, y);
+        c.quadraticCurveTo(640, y + 8, 680, y);
+        c.stroke();
+        c.strokeStyle = '#ffebaa';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(600, y - 1);
+        c.quadraticCurveTo(640, y + 7, 680, y - 1);
+        c.stroke();
+        const arrowY = 520 + 3 * Math.sin(this.clock * 5);
+        c.beginPath();
+        c.moveTo(630, arrowY + 6);
+        c.lineTo(640, arrowY - 5);
+        c.lineTo(650, arrowY + 6);
+        c.stroke();
+        c.restore();
+    }
+    drawEggs(p) {
+        const c = this.ctx;
+        c.save();
+        c.beginPath();
+        c.ellipse(640, 502, 199, 85, 0, 0, Math.PI * 2);
+        c.clip();
+        for (const egg of p.eggLayers) {
+            if (egg.age < .16)
+                continue;
+            const settle = Math.min(1, (egg.age - .16) / .18), spread = egg.spread;
+            const whites = c.createRadialGradient(egg.x - 8, egg.y - 5, 2, egg.x, egg.y, 54);
+            whites.addColorStop(0, '#fff9dd');
+            whites.addColorStop(1, '#fff0b5c0');
+            c.fillStyle = whites;
+            const pool = Array.from({ length: 24 }, (_, j) => { const a = j / 24 * Math.PI * 2, wobble = 1 + Math.sin(a * 3) * .06 + Math.cos(a * 5) * .035; return { x: egg.x + Math.cos(a) * 34 * settle * wobble, y: egg.y + Math.sin(a) * 17 * settle * wobble }; });
+            c.save();
+            c.globalAlpha = egg.broken ? Math.max(.15, 1 - spread) : 1;
+            c.beginPath();
+            c.moveTo((pool[23].x + pool[0].x) / 2, (pool[23].y + pool[0].y) / 2);
+            for (let j = 0; j < 24; j++) {
+                const v = pool[j], next = pool[(j + 1) % 24];
+                c.quadraticCurveTo(v.x, v.y, (v.x + next.x) / 2, (v.y + next.y) / 2);
+            }
+            c.closePath();
+            c.fill();
+            c.restore();
+            if (egg.strokes.length) {
+                c.save();
+                c.scale(1, .45);
+                c.lineCap = 'round';
+                c.lineJoin = 'round';
+                for (const [color, width] of [['#fff0b1c0', 88], ['#ffcc55c9', 73], ['#ffe48b70', 48]]) {
+                    c.strokeStyle = color;
+                    c.lineWidth = width;
+                    c.beginPath();
+                    egg.strokes.forEach((v, i) => { if (!i || v.move)
+                        c.moveTo(v.x, v.y / .45);
+                    else
+                        c.lineTo(v.x, v.y / .45); });
+                    c.stroke();
+                }
+                c.restore();
+            }
+            if (spread < 1) {
+                const size = (egg.broken ? Math.max(0, 1 - spread * 1.8) : 1) * settle;
+                const yolk = c.createRadialGradient(egg.x - 4, egg.y - 4, 1, egg.x, egg.y, 17);
+                yolk.addColorStop(0, '#fff2a4');
+                yolk.addColorStop(.3, '#ffc83d');
+                yolk.addColorStop(1, '#e79816');
+                this.ellipse(egg.x, egg.y + 2, 17 * size, 10 * size, '#bb841d55');
+                this.ellipse(egg.x, egg.y, 16 * size, 10 * size, yolk);
+                this.ellipse(egg.x - 5 * size, egg.y - 3 * size, 4 * size, 2 * size, '#fff5ce');
+            }
+        }
+        c.restore();
+        const current = p.eggLayers.find(e => e.broken && e.spread < 1);
+        if (current && !p.heldEgg) {
+            for (const [i, area] of eggAreas.entries())
+                if (!current.covered[i])
+                    this.ellipse(area.x, area.y, 3, 1.5, '#fff3bd99');
+        }
+    }
+    eggShell(x, y, open, direction = 0, contact = 0) {
+        const c = this.ctx;
+        c.save();
+        c.translate(x, y);
+        c.scale(1 + contact * .08, 1 - contact * .15);
+        for (const side of [-1, 1]) {
+            const travel = side === direction ? 35 : direction ? 22 : 29;
+            c.save();
+            c.translate(side * open * travel, -open * 6);
+            c.rotate(side * open * .46);
+            c.beginPath();
+            c.moveTo(0, -22);
+            c.bezierCurveTo(side * 24, -20, side * 26, 14, side * 10, 21);
+            c.quadraticCurveTo(side * 4, 24, 0, 21);
+            c.lineTo(side * 4, 12);
+            c.lineTo(-side * 2, 6);
+            c.lineTo(side * 4, -1);
+            c.lineTo(-side * 2, -9);
+            c.lineTo(side * 3, -15);
+            c.closePath();
+            const shell = c.createLinearGradient(0, -22, side * 18, 22);
+            shell.addColorStop(0, '#fff6dc');
+            shell.addColorStop(1, side < 0 ? '#e4b17c' : '#ce9968');
+            c.fillStyle = shell;
+            c.fill();
+            c.strokeStyle = '#97623e';
+            c.lineWidth = 1.6;
+            c.stroke();
+            c.restore();
+        }
+        c.restore();
+    }
+    drawEggOpening(p, showHint = true) {
+        const c = this.ctx, held = p.heldEgg;
+        for (const egg of p.eggLayers) {
+            const age = egg.age;
+            if (age >= .47)
+                continue;
+            const direction = this.eggPullDirection.get(egg) ?? 1;
+            const recoil = Math.min(1, age / .22);
+            c.save();
+            c.globalAlpha = 1 - Math.max(0, (age - .16) / .31);
+            this.eggShell(egg.x + direction * 9 * recoil, egg.y - 32 - 21 * recoil, 1 + .33 * recoil, direction);
+            c.restore();
+            if (age < .16) {
+                const fall = age / .16, dropY = egg.y - 27 * (1 - fall * fall);
+                c.strokeStyle = '#fff1c8cf';
+                c.lineWidth = 4;
+                c.lineCap = 'round';
+                c.beginPath();
+                c.moveTo(egg.x, dropY - 10);
+                c.lineTo(egg.x + 2, dropY);
+                c.stroke();
+                this.ellipse(egg.x + 2, dropY, 7 + fall * 3, 10 - fall * 3, '#ffc641');
+            }
+            else if (age < .29) {
+                const splash = (age - .16) / .13;
+                c.save();
+                c.globalAlpha = 1 - splash;
+                for (let i = 0; i < 6; i++) {
+                    const angle = i * Math.PI / 3;
+                    this.ellipse(egg.x + Math.cos(angle) * (11 + splash * 25), egg.y + Math.sin(angle) * (5 + splash * 9) - 5 * Math.sin(Math.PI * splash), 2.1, 1.3, '#fff3c4');
+                }
+                c.restore();
+            }
+        }
+        if (!held)
+            return;
+        if (held.phase === 'held') {
+            c.save();
+            c.setLineDash([7, 8]);
+            c.lineWidth = 2;
+            c.strokeStyle = '#fff0b6b0';
+            c.beginPath();
+            c.ellipse(640, 502, 164, 68, 0, 0, Math.PI * 2);
+            c.stroke();
+            c.restore();
+            const x = this.pointer.x >= 340 && this.pointer.x <= 940 ? this.pointer.x : 640;
+            const y = this.pointer.y >= 420 && this.pointer.y < 600 ? this.pointer.y - 30 : 465;
+            this.ellipse(x, y + 28, 16, 4, '#3d2a2940');
+            c.save();
+            c.translate(x, y);
+            c.rotate(-.18);
+            const shell = c.createRadialGradient(-6, -8, 1, 0, 0, 25);
+            shell.addColorStop(0, '#fff8dc');
+            shell.addColorStop(1, '#d9a56e');
+            this.ellipse(0, 0, 17, 23, shell);
+            c.strokeStyle = '#a6774d';
+            c.lineWidth = 1.5;
+            c.stroke();
+            this.ellipse(-5, -7, 4, 8, '#fff9e5');
+            c.restore();
+            if (showHint) {
+                this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
+                this.text('点饼面中央敲一下 · 再点蛋盘可放回', 640, 590, 11, '#fff1c9', 'center', 318);
+            }
+            return;
+        }
+        const age = held === this.crackedEgg ? this.clock - this.crackTime : 1;
+        const recoil = age < .16 ? Math.sin(Math.PI * Math.min(1, age / .16)) * 7 : 0;
+        const direction = p.eggGrabX === null ? 0 : Math.sign(this.pointer.x - p.eggGrabX);
+        this.eggShell(held.x, held.y - 29 - recoil, held.open, direction, Math.max(0, 1 - age / .075));
+        if (held.open > .14)
+            this.ellipse(held.x, held.y - 10, 5 * held.open, 4 * held.open, '#ffc957');
+        if (age < .12) {
+            c.save();
+            c.globalAlpha = 1 - age / .12;
+            for (const side of [-1, 1])
+                for (let i = 0; i < 3; i++)
+                    this.ellipse(held.x + side * (16 + age * 120 + i * 4), held.y - 18 - i * 5, 2, 1.4, '#fff4d8');
+            c.restore();
+        }
+        if (held.open < .08)
+            for (const sign of [-1, 1]) {
+                const x = held.x + sign * (54 + Math.sin(this.clock * 4) * 4);
+                c.strokeStyle = '#ffe9aa';
+                c.lineWidth = 3;
+                c.beginPath();
+                c.moveTo(held.x + sign * 28, held.y - 25);
+                c.lineTo(x, held.y - 25);
+                c.lineTo(x - sign * 8, held.y - 31);
+                c.moveTo(x, held.y - 25);
+                c.lineTo(x - sign * 8, held.y - 19);
+                c.stroke();
+            }
+        if (showHint) {
+            this.panel(474, 573, 332, 25, '#4c3a2af0', 8);
+            this.text('按住蛋壳，向左或右拉开', 640, 590, 12, '#fff1c9', 'center', 318);
+        }
+    }
+    drawRestock(g, dt, bossX) {
+        const remaining = g.inventory.refill, c = this.ctx;
+        if (this.refillPrevious > 0 && !remaining)
+            this.refillFlash = 1;
+        this.refillPrevious = remaining;
+        this.refillFlash = Math.max(0, this.refillFlash - dt);
+        if (remaining) {
+            const elapsed = 5 * (1 - remaining / g.inventory.refillSeconds), phase = restockPhase(5 - elapsed);
+            if (phase !== 'fetch') {
+                c.save();
+                c.translate(bossX, 279);
+                if (phase === 'pour')
+                    c.rotate(-Math.sin((elapsed - 2.5) / 2.5 * Math.PI) * .24);
+                this.panel(-51, -14, 102, 52, '#b87a42', 7);
+                this.box(-43, -6, 86, 8, '#e5bc79', 2);
+                this.box(-43, 20, 86, 5, '#80542f', 2);
+                for (let j = 0; j < 3; j++) {
+                    c.strokeStyle = '#80542f';
+                    c.lineWidth = 3;
+                    c.beginPath();
+                    c.moveTo(-25 + j * 25, -10);
+                    c.lineTo(-25 + j * 25, 36);
+                    c.stroke();
+                }
+                if (g.inventory.refillSeconds < 5) {
+                    this.ellipse(-35, 40, 7, 7, '#423527');
+                    this.ellipse(35, 40, 7, 7, '#423527');
+                }
+                this.text(g.inventory.refillSeconds < 5 ? (getLanguage() === 'zh' ? '备料推车' : 'Supply cart') : '新鲜食材', 0, 18, 11, '#fff0c0', 'center', 90);
+                c.restore();
+            }
+        }
+        // Stock tiles take over when the delivery completes. The work surface stays clear during transit.
+    }
+    drawDecor(g) { const p = g.profile, c = this.ctx; const owned = (id) => p.equipped.includes(id); if (p.shop) {
+        this.box(333, 86, 609, 13, '#815233', 3);
+        for (const x of [333, 930])
+            this.box(x, 90, 12, 240, '#815233', 2);
+        this.panel(488, 85, 290, 25, '#795134', 5);
+        this.text('街角小店', 633, 104, 13, '#ffebc4');
+    } if (owned('awning')) {
+        for (let i = 0; i < 11; i++)
+            this.box(334 + i * 56, 83, 56, 20, i % 2 ? '#e9cf92' : '#a95c41', 6);
+    } if (owned('sign')) {
+        this.panel(28, 270, 205, 32, '#745235', 6);
+        this.text('手作热煎饼', 130, 293, 17, '#ffe8b5');
+    } if (owned('plant'))
+        for (const x of [50, 290]) {
+            this.box(x - 13, 303, 26, 21, '#aa6843', 4);
+            for (let j = 0; j < 5; j++)
+                this.ellipse(x + Math.sin(j * 2) * 13, 299 - Math.abs(Math.cos(j)) * 18, 8, 15, '#698e4c');
+        } if (owned('spring'))
+        for (const x of [353, 918]) {
+            this.box(x - 1, 107, 2, 25, '#e2b56c');
+            this.ellipse(x, 151, 19, 25, '#b94836');
+            this.box(x - 6, 173, 12, 5, '#e7b45e');
+            this.box(x - 1, 178, 2, 18, '#e7b45e');
+        } if (owned('dragon'))
+        for (const x of [355, 916])
+            this.path([[x, 119], [x - 22, 160], [x + 22, 160]], '#52774b', '#d5ba6b', 3); if (owned('autumn')) {
+        this.ellipse(913, 150, 27, 27, '#fff0af');
+        this.ellipse(907, 149, 8, 12, '#d1a75a');
+        this.ellipse(902, 135, 3, 9, '#d1a75a');
+        this.ellipse(910, 135, 3, 9, '#d1a75a');
+    } if (owned('spring-reward')) {
+        c.save();
+        c.translate(280, 277);
+        c.rotate(.785);
+        this.box(-19, -19, 38, 38, '#bb4d36', 2);
+        c.restore();
+        this.text('福', 280, 284, 21, '#f8d67e');
+    } if (owned('dragon-reward'))
+        for (let j = 0; j < 5; j++)
+            this.box(354 + j * 6, 180, 4, 55, ['#d16045', '#c7b951', '#53875e', '#618b9c', '#99647a'][j], 2); if (owned('autumn-reward'))
+        for (let j = 0; j < 5; j++)
+            this.text('✦', 380 + j * 115, 90, 18, '#ffe5a4'); this.text((getLanguage() === 'zh' ? `钱包 ¥${p.wallet} · 魅力 ${charm(p)} · 等待 +` : `Wallet ¥${p.wallet} · Charm ${charm(p)} · Wait +`) + Math.round((patienceMultiplier(p) - 1) * 100) + '%', 25, 96, 11, '#ffebc4', 'left', 300); }
+    overlay(g) {
+        if (!g.paused)
+            return;
+        this.box(0, 0, 1280, 720, '#201b18a6', 0);
+        this.panel(421, 235, 438, 250, '#fff1d6', 20);
+        this.text('休息一下', 640, 312, 34, '#583927');
+        this.text('时间、顾客耐心和补货都已暂停', 640, 352, 16, '#73553c');
+        this.panel(475, 387, 330, 55, '#ab5737', 10);
+        this.text('继续营业', 640, 421, 22, '#fff7dc');
+        this.hit('resume', 475, 387, 330, 55);
+    }
+}
+
+
+
+
+
+
+
+
+const canvas = document.querySelector('#game');
+const languageButton = document.querySelector('#language');
+const pauseButton = document.querySelector('#pause');
+const soundButton = document.querySelector('#sound');
+const orientation = document.querySelector('#orientation');
+const help = document.querySelector('#accessible');
+const titleKey = document.title, ariaKey = canvas.getAttribute('aria-label'), helpKey = help.textContent;
+const scene = new Scene(canvas), sound = new Sound();
+const loading = document.querySelector('#loading');
+let profile = restoreProfile(null);
+try {
+    profile = restoreProfile(localStorage.getItem('jianbing-legend:progress'));
+}
+catch { }
+let game = new Game(Math.random, profile), dragging = false, eggDragging = false, foldDragging = false, activePointer = null, last = { x: 0, y: 0 }, saved = false;
+try {
+    if (localStorage.getItem('jianbing-legend:language') === 'en')
+        setLanguage('en');
+    scene.tutorialDone = profile.tutorial;
+    sound.muted = localStorage.getItem('jianbing-legend:muted') === 'true';
+}
+catch { }
+let screen = 'home';
+let lobbyBackdrop = '';
+const element = (id) => document.querySelector('#' + id);
+function toolbar() {
+    const live = screen === 'service';
+    if (!live || game.paused)
+        sound.stopReview();
+    element('lobby').hidden = live;
+    element('toolbar').hidden = !live;
+    const home = screen === 'home', summary = screen === 'summary', cn = getLanguage() === 'zh';
+    element('end-day').hidden = !live || !game.paused || game.tutorial || game.ended;
+    element('end-day').textContent = bi('提前收摊并结算', 'Close early and settle');
+    element('pause-settings').hidden = !game.paused;
+    element('pause-settings').textContent = bi('设置', 'Settings');
+    element('leave-practice').hidden = !game.paused || !game.tutorial;
+    element('leave-practice').textContent = bi('退出练习', 'Leave practice');
+    const shownDay = summary && !game.tutorial ? Math.max(1, profile.days - 1) : profile.days;
+    document.documentElement.lang = cn ? 'zh-CN' : 'en';
+    document.title = t(titleKey);
+    canvas.setAttribute('aria-label', t(ariaKey));
+    help.textContent = t(helpKey);
+    orientation.textContent = t('横屏体验更好，转动手机后再开摊');
+    element('lobby-day').textContent = bi('第 ' + shownDay + ' 天', 'DAY ' + shownDay) + '   ·   ¥' + profile.wallet;
+    element('lobby-title').textContent = home ? bi('煎饼摊传奇', 'Jianbing Legend') : summary ? (game.tutorial ? bi('练习完成', 'Practice complete') : bi('今日收摊', 'Stall closed')) : bi('我的摊位', 'My stall');
+    element('lobby-summary').textContent = summary ? bi('今日收入 ¥' + game.money + '　出餐 ' + game.served + ' 份　满意度 ' + game.satisfaction + '%' + (game.tutorial ? '' : '　连单分 ' + game.bonusPoints + '　最高连对 ' + game.bestStreak + ' 单'), 'Earned ¥' + game.money + ' · Served ' + game.served + ' · Rating ' + game.satisfaction + '%' + (game.tutorial ? '' : ' · Combo points ' + game.bonusPoints + ' · Best streak ' + game.bestStreak)) : bi(profile.mode === 'classic' ? '普通模式' : '天津模式', profile.mode === 'classic' ? 'Classic recipes' : 'Tianjin recipes') + '   ·   ' + bi(profile.panCount + ' 口煎锅', profile.panCount + ' griddle' + (profile.panCount > 1 ? 's' : ''));
+    element('open-day').textContent = home ? bi('开始营业', 'Open the stall') : bi('第 ' + profile.days + ' 天 · 开摊', 'Open day ' + profile.days);
+    element('hub-open').hidden = !home;
+    element('hub-open').textContent = bi('摊位经营', 'Manage stall');
+    element('learn').hidden = !home;
+    element('settings-open').hidden = !home;
+    const homeButton = element('home-open'), homeLabel = bi('返回主菜单', 'Return to main menu');
+    homeButton.hidden = home || live;
+    homeButton.title = homeLabel;
+    homeButton.setAttribute('aria-label', homeLabel);
+    for (const id of ['equipment-open', 'shop-open', 'mode-open'])
+        element(id).hidden = home;
+    element('equipment-open').textContent = bi('设备商店', 'Equipment');
+    element('shop-open').textContent = bi('装饰与经营', 'Decor & business');
+    element('mode-open').textContent = bi('玩法模式', 'Recipe mode');
+    element('learn').textContent = bi('新手练习', 'Practice');
+    element('settings-open').textContent = bi('设置', 'Settings');
+    element('settings-title').textContent = bi('设置', 'Settings');
+    element('settings-close').textContent = bi('返回', 'Back');
+    languageButton.textContent = bi('语言　中文 / English', 'Language　English / 中文');
+    soundButton.textContent = bi('游戏音效　', 'Game sound　') + (sound.muted ? bi('关', 'Off') : bi('开', 'On'));
+    soundButton.setAttribute('aria-pressed', String(!sound.muted));
+    pauseButton.textContent = game.paused ? '▶' : 'Ⅱ';
+    pauseButton.setAttribute('aria-label', t(game.paused ? '继续营业' : '暂停'));
+    if (equipmentDialog.open)
+        renderEquipment();
+    if (shopDialog.open)
+        renderShop();
+    renderPanControls();
+}
+let panControlState = '';
+function renderPanControls() {
+    const live = screen === 'service' && !game.tutorial && !game.paused;
+    element('pans').hidden = !live || game.pans.length < 2;
+    const timer = element('flip-timer'), seconds = Math.ceil(3 - game.cooking.autoFlipTime);
+    timer.hidden = !live || game.cooking.autoFlipTime <= 0;
+    if (!timer.hidden)
+        timer.textContent = bi('自动翻面 · ' + seconds + ' 秒', 'Auto flip · ' + seconds + 's');
+    if (!live || game.pans.length < 2) {
+        panControlState = '';
+        return;
+    }
+    const cn = getLanguage() === 'zh';
+    const labels = { empty: ['空锅', 'Empty'], batter: ['摊糊', 'Batter'], egg: ['鸡蛋', 'Egg'], flipped: ['加料', 'Fill'], folding: ['折饼', 'Fold'], folded: ['待装袋', 'Pack'], bagged: ['待交餐', 'Serve'] };
+    const markup = game.pans.map((p, i) => `<button data-pan="${i}" aria-pressed="${game.activePan === i}">${cn ? '锅' : 'Pan '}${i + 1} · ${labels[p.stage][cn ? 0 : 1]}</button>`).join('');
+    if (markup !== panControlState) {
+        element('pans').innerHTML = markup;
+        panControlState = markup;
+    }
+}
+const equipmentDialog = document.querySelector('#equipment-dialog');
+let benchGame = null, benchScene = null, benchPaused = false, benchPointer = null, benchLast = { x: 0, y: 0 };
+const shopDialog = document.querySelector('#shop-dialog');
+let previewItem = '';
+let resumeAfterShop = false, lastProgress = '', storageFailed = false;
+function saveProgress() { const raw = JSON.stringify(profile); if (raw === lastProgress)
+    return; try {
+    localStorage.setItem('jianbing-legend:progress', raw);
+    lastProgress = raw;
+    storageFailed = false;
+}
+catch {
+    storageFailed = true;
+    document.querySelector('#save-status').textContent = t('浏览器无法保存，进度仅在本次打开期间保留');
+} }
+function stopGesture() { dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
+function begin(tutorial = false) { screen = 'service'; stopGesture(); game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.flipAge = 1; scene.toastAge = 0; scene.touchAge = 0; scene.refillPrevious = 0; scene.refillFlash = 0; scene.pointer = { x: -100, y: -100 }; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
+const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
+function renderShop() {
+    const active = game.started && !game.ended;
+    const title = bi('装饰与经营', 'Decorate & grow');
+    const body = document.querySelector('#shop-body');
+    document.querySelector('#shop-title').textContent = title;
+    document.querySelector('#shop-close').textContent = bi('返回经营中心', 'Back to management');
+    body.innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet} · ${bi('魅力', 'Charm')} ${charm(profile)} · ${bi('新顾客等待', 'New customer patience')} +${Math.round((patienceMultiplier(profile) - 1) * 100)}%</p>
+ <section class="equipment-details"><div><h3>${bi('保温台', 'Warming tray')}</h3><p>${bi('装袋后保温时间从 3 秒延长到 15 秒，冷了会影响评分和收入。', 'Keeps bagged orders hot for 15s instead of 3s. Cooler orders earn less and rate lower.')}</p></div><button data-action="warmer" ${!warmerAvailable(game) || (!profile.warmerOwned && profile.wallet < warmerCost) ? 'disabled' : ''}>${profile.warmerOwned ? (profile.warmerOn ? bi('保温已开 · 关闭', 'Warming on · Switch off') : bi('保温已关 · 开启', 'Warming off · Switch on')) : bi('购买保温台 · ¥', 'Buy warming tray · ¥') + warmerCost}</button></section>
+ <p>${profile.shop ? bi('已完成开店目标', 'Shop goal complete') : bi('距离开店还差 ¥', 'Remaining to open: ¥') + Math.max(0, 180 - profile.wallet)}</p><p>${previewItem ? bi('正在预览：', 'Previewing: ') + (getLanguage() === 'zh' ? decorations.find(d => d.id === previewItem)?.zh : decorations.find(d => d.id === previewItem)?.en) : bi('当前摊位', 'Current stall')}</p><canvas id="decor-preview" width="640" height="360" aria-label="${bi('摊位装饰预览', 'Stall decoration preview')}"></canvas><p>${bi('预览不花钱，购买后才扣款。', 'Preview is free. Only buying spends coins.')}</p><p>${bi('魅力每点延长等待 2%，上限 50%；装饰可叠加，卸下后不再加成。', 'Each charm point adds 2% patience, up to 50%. Equipped decorations stack.')}</p>
+ <section class="shop-settings"><div><h3>${bi('经营升级', 'Grow your business')}</h3><p>${profile.shop ? bi('已开店：最多五位顾客，每五秒来客。', 'Shop open: five customers, arrivals every five seconds.') : bi('¥180 开店：三位顾客 → 五位，来客更快。', 'Open for ¥180: three → five customers, faster arrivals.')}</p><button data-action="upgrade" ${profile.shop || profile.wallet < 180 ? 'disabled' : ''}>${profile.shop ? bi('已开店', 'Shop opened') : bi('开店 · ¥180', 'Open shop · ¥180')}</button></div>
+ </section>
+
+ <h3>${bi('节日活动', 'Festival events')}</h3><p>${bi('可随时选择主题体验，不受现实日期限制。当前主题正确出餐六份，即获限定奖励；进度跨局保留。', 'Choose any theme, regardless of the calendar. Serve six correct orders in a theme for its exclusive reward; progress carries over.')}</p><div class="festival-tabs">${['spring', 'dragon', 'autumn'].map((f, i) => `<button data-festival="${f}" aria-pressed="${profile.festival === f}" ${active ? 'disabled' : ''}>${getLanguage() === 'zh' ? ['春节', '端午', '中秋'][i] : ['Spring Festival', 'Dragon Boat', 'Mid-Autumn'][i]} · ${Math.min(6, profile.events[f])}/6</button>`).join('')}</div>
+ <div class="decor-grid">${decorations.filter(d => !d.festival || d.festival === profile.festival).map(d => { const owned = profile.owned.includes(d.id), on = profile.equipped.includes(d.id), reward = d.id.endsWith('-reward'); return `<article><h3>${getLanguage() === 'zh' ? d.zh : d.en}</h3><p>+${d.charm} ${bi('魅力', 'charm')} · ${reward ? bi('活动奖励', 'Event reward') : '¥' + d.cost}</p><button data-preview="${d.id}">${bi('预览', 'Preview')}</button> <button data-item="${d.id}" ${!owned && (reward || profile.wallet < d.cost) ? 'disabled' : ''}>${owned ? (on ? bi('已装上 · 卸下', 'Equipped · Remove') : bi('装上', 'Equip')) : reward ? bi('六份正确订单解锁', 'Unlock: six correct orders') : bi('购买并装上', 'Buy & equip')}</button></article>`; }).join('')}</div>
+ <p>${storageFailed ? t('浏览器无法保存，进度仅在本次打开期间保留') : bi('钱包、装饰和活动进度自动保存在当前浏览器。教程不产生收入或活动进度。', 'Wallet, decorations and events save in this browser. Tutorials do not earn money or event progress.')}</p>`;
+    const previewCanvas = document.querySelector('#decor-preview');
+    const previewProfile = { ...profile, equipped: [...profile.equipped] };
+    if (previewItem && !previewProfile.equipped.includes(previewItem))
+        previewProfile.equipped.push(previewItem);
+    const previewGame = new Game(() => .5, previewProfile);
+    const previewScene = new Scene(previewCanvas);
+    copyArtwork(previewScene);
+    previewScene.ctx.scale(.5, .5);
+    previewGame.started = true;
+    previewScene.draw(previewGame, 0);
+}
+function showShop() { if (screen === 'service')
+    return; resumeAfterShop = game.started && !game.ended && !game.paused; game.paused = game.started && !game.ended; stopGesture(); renderShop(); shopDialog.showModal(); toolbar(); }
+document.querySelector('#shop-open').addEventListener('click', showShop);
+const modeDialog = document.querySelector('#mode-dialog');
+const settings = document.querySelector('#settings-dialog');
+function modeOptions() {
+    element('mode-title').textContent = bi('玩法模式', 'Recipe mode');
+    element('mode-close').textContent = bi('返回', 'Back');
+    element('mode-options').innerHTML = ['classic', 'tianjin'].map(m => `<button data-mode="${m}" aria-pressed="${profile.mode === m}">${m === 'classic' ? bi('普通模式 · 全部配料', 'Classic · All ingredients') : bi('天津模式 · 果子、果篦儿与传统小料', 'Tianjin · Youtiao, guobier and traditional toppings')}</button>`).join('');
+}
+element('mode-open').addEventListener('click', () => { if (screen === 'service')
+    return; modeOptions(); modeDialog.showModal(); });
+element('mode-options').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.mode; if (screen !== 'service' && (m === 'classic' || m === 'tianjin')) {
+    game.switchMode(m);
+    saveProgress();
+    modeOptions();
+    toolbar();
+} });
+element('mode-close').addEventListener('click', () => modeDialog.close());
+element('settings-open').addEventListener('click', () => settings.showModal());
+element('end-day').addEventListener('click', () => { if (screen === 'service' && game.closeDay()) {
+    stopGesture();
+    toolbar();
+} });
+element('pause-settings').addEventListener('click', () => { if (game.paused)
+    settings.showModal(); });
+element('leave-practice').addEventListener('click', () => { if (!game.paused || !game.tutorial)
+    return; stopGesture(); game = new Game(Math.random, profile); screen = 'hub'; toolbar(); });
+element('settings-close').addEventListener('click', () => settings.close());
+element('hub-open').addEventListener('click', () => { screen = 'hub'; toolbar(); });
+element('home-open').addEventListener('click', () => { screen = 'home'; toolbar(); });
+element('open-day').addEventListener('click', () => begin(false));
+element('pans').addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (!button || activePointer !== null)
+        return;
+    if (game.switchPan(Number(button.dataset.pan))) {
+        stopGesture();
+        scene.toastAge = 0;
+        scene.touchAge = 0;
+        renderPanControls();
+    }
+});
+function closeShop() { previewItem = ''; shopDialog.close(); if (resumeAfterShop)
+    game.paused = false; toolbar(); }
+document.querySelector('#shop-close').addEventListener('click', closeShop);
+shopDialog.addEventListener('cancel', e => { e.preventDefault(); closeShop(); });
+document.querySelector('#shop-body').addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (!button || button.disabled)
+        return;
+    if (button.dataset.preview) {
+        previewItem = button.dataset.preview;
+        renderShop();
+        document.querySelector('#decor-preview').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+    }
+    const id = button.dataset.item;
+    if (id) {
+        if (profile.owned.includes(id)) {
+            profile.equipped = profile.equipped.includes(id) ? profile.equipped.filter(v => v !== id) : [...profile.equipped, id];
+        }
+        else
+            purchase(profile, id);
+    }
+    if (button.dataset.action === 'upgrade')
+        openShop(profile);
+    if (button.dataset.action === 'warmer') {
+        if (profile.warmerOwned)
+            toggleWarmer(game);
+        else if (buyWarmer(game)) {
+            sound.start();
+            sound.play('coin');
+        }
+    }
+    if (button.dataset.mode === 'classic' || button.dataset.mode === 'tianjin') {
+        game.switchMode(button.dataset.mode);
+        scene.notify(game.message);
+    }
+    if ((!game.started || game.ended) && button.dataset.festival)
+        profile.festival = button.dataset.festival;
+    saveProgress();
+    toolbar();
+});
+function copyArtwork(target) { target.trayFood = scene.trayFood; target.market = scene.market; target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
+function benchReset() { if (!benchGame)
+    return; benchGame.cooking = new Cooking(); benchGame.inventory.stock.batter = 8; benchGame.addFood('batter'); benchPaused = false; benchPointer = null; if (benchScene)
+    benchScene.dragging = false; }
+function kitchenUpgradeCards() {
+    const details = {
+        meteredBrush: [bi('定量酱刷', 'Metered sauce brush'), bi('选薄、标准或浓酱。刷到设定量后，刷头会带走后方的湿酱，往前推开。', 'Choose a light, regular or rich coat. At the set dose the brush moves wet sauce forward.')],
+        heavyPlate: [bi('厚底匀热锅', 'Heavy griddle plate'), bi('同样约四秒熟，焦边从第 48 秒延后到第 68 秒。', 'Cooks in the same four seconds and delays scorching from 48 to 68 seconds.')],
+        supplyCart: [bi('备料推车', 'Supply cart'), bi('老板推车补货，等候从五秒缩短到三秒。', 'The owner brings a cart and restocks in three seconds instead of five.')],
+    };
+    return kitchenTools.map(id => {
+        const owned = profile.kitchenOwned.includes(id), on = profile.kitchenEnabled.includes(id), price = kitchenPrices[id], [name, desc] = details[id];
+        const label = owned ? (on ? bi('已开启 · 关闭', 'On · Disable') : bi('已关闭 · 开启', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + price;
+        const dose = id === 'meteredBrush' && on ? `<label class="brush-dose">${bi('每张出酱量', 'Dose per pancake')} <select id="brush-dose">${[bi('薄酱', 'Light'), bi('标准', 'Regular'), bi('浓酱', 'Rich')].map((s, i) => `<option value="${i + 1}" ${profile.brushSetting === i + 1 ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : '';
+        return `<section class="equipment-details"><div><h3>${name}</h3><p>${desc}</p>${dose}</div><button data-kitchen="${id}" ${owned ? 'aria-pressed="' + on + '"' : ''} ${!owned && profile.wallet < price ? 'disabled' : ''}>${label}</button></section>`;
+    }).join('');
+}
+function renderEquipment() {
+    if (!benchGame) {
+        benchGame = new Game(() => .5, { ...profile, owned: [...profile.owned], equipped: [...profile.equipped], events: { ...profile.events }, rotorOwned: true, rotorOn: true });
+        benchGame.started = true;
+        benchReset();
+    }
+    benchPointer = null;
+    benchGame.cooking.endStroke();
+    const owned = profile.rotorOwned, canBuy = equipmentPreparation(game) && !owned && profile.wallet >= rotorEquipment.cost, auto = benchGame.profile.rotorOn;
+    document.querySelector('#equipment-title').textContent = bi('厨具升级屋', 'Equipment workshop');
+    document.querySelector('#equipment-close').textContent = bi('返回经营中心', 'Back to management');
+    document.querySelector('#equipment-body').innerHTML = `<section class="equipment-details"><div><h3>${bi('自动旋转刮板', 'Rotating spreader')}</h3><p>${bi('当前等级', 'Current level')} ${owned ? '1' : '0'} → ${bi('试用外观 Lv.1', 'Trial appearance Lv.1')} · ${bi('钱包', 'Wallet')} ¥${profile.wallet}</p><p>${bi('约四秒自动绕圈摊糊；腾出手接单、补货和拦夹子。打蛋、配料和折叠由你完成。', 'Circles the batter in about four seconds, freeing your hand for customers, restock and claws. Eggs, fillings and folding stay yours.')}</p></div><div><button id="buy-rotor" ${canBuy ? '' : 'disabled'}>${owned ? bi('已安装 Lv.1', 'Installed Lv.1') : bi('确认升级 · ¥', 'Confirm upgrade · ¥') + rotorEquipment.cost}</button> <button id="rotor-switch" aria-pressed="${owned && profile.rotorOn}" ${owned && equipmentPreparation(game) ? '' : 'disabled'}>${profile.rotorOn ? bi('下次营业：自动开启', 'Next service: automatic ON') : bi('下次营业：手动制作', 'Next service: manual')}</button><p>${owned ? bi('开关与设备自动保存；教程始终手动。', 'Ownership and switch save automatically. Tutorial stays manual.') : bi('还差 ¥', 'Need ¥') + Math.max(0, rotorEquipment.cost - profile.wallet)}</p></div></section>
+ <section class="equipment-details"><div><h3>${bi('加装煎锅', 'Extra griddle')}</h3><p>${bi('已有 ' + profile.panCount + ' 口锅。切换时，每张饼继续在自己的锅上制作。', 'Installed: ' + profile.panCount + '. Each pancake stays on its own griddle.')}</p></div><button id="buy-pan" ${profile.panCount >= 3 || profile.wallet < panPrices[profile.panCount - 1] ? 'disabled' : ''}>${profile.panCount >= 3 ? bi('已装满', 'Fully installed') : bi('加一口锅', 'Add griddle') + ' · ¥' + panPrices[profile.panCount - 1]}</button></section>
+ <section class="equipment-details"><div><h3>${bi('定时翻面器', 'Timed flipper')}</h3><p>${bi('订单所需鸡蛋摊匀后，等三秒自动翻面。可提前手动翻面。', 'After the ordered eggs are spread, wait three seconds for a flip, or flip by hand.')}</p></div><button id="flipper" ${!profile.flipperOwned && profile.wallet < flipperPrice ? 'disabled' : ''}>${profile.flipperOwned ? (profile.flipperOn ? bi('自动已开 · 关闭', 'On · Disable') : bi('手动 · 开启自动', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + flipperPrice}</button></section>
+ ${kitchenUpgradeCards()}
+ <h3>${bi('免费比较手动 / 自动', 'Compare manual / automatic for free')}</h3><p>${bi('下方仅是摊糊试用台，不会购买设备、花钱、消耗真实库存或产生收入。可暂停观察，倒面糊重试。', 'This batter-only trial does not buy equipment, spend money, use real stock or earn income. Pause to inspect; pour again to retry.')}</p><canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台', 'Free rotating-spreader trial')}"></canvas>
+ <div class="bench-controls" role="group" aria-label="${bi('选择试用方式', 'Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用', 'Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用', 'Try manual')}</button><button id="bench-pour">${bi('倒面糊重试', 'Pour and retry')}</button><button id="bench-pause">${benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial')}</button></div><p id="bench-status" role="status"></p>`;
+    const el = document.querySelector('#equipment-preview');
+    benchScene = new Scene(el);
+    copyArtwork(benchScene);
+    const point = (e) => { const r = el.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1280 / r.width, y: (e.clientY - r.top) * 720 / r.height }; };
+    el.addEventListener('pointerdown', e => { if (!benchGame || !benchScene || benchPaused || benchGame.profile.rotorOn || benchPointer !== null)
+        return; const p = point(e); if (!insideGriddle(p.x, p.y))
+        return; benchGame.cooking.endStroke(); benchPointer = e.pointerId; benchLast = p; benchScene.dragging = true; benchScene.pointer = p; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => { if (!benchGame || !benchScene || benchPaused || benchPointer !== e.pointerId)
+        return; const p = point(e); benchScene.pointer = p; benchGame.cooking.drag(p.x, p.y, Math.hypot(p.x - benchLast.x, p.y - benchLast.y)); benchLast = p; });
+    const release = (e) => { if (benchPointer === null || benchPointer === e.pointerId) {
+        benchPointer = null;
+        benchGame?.cooking.endStroke();
+        if (benchScene)
+            benchScene.dragging = false;
+    } };
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
+        el.addEventListener(name, release);
+    const select = (auto) => { if (!benchGame)
+        return; benchGame.profile.rotorOn = auto; benchReset(); renderEquipment(); };
+    document.querySelector('#bench-auto').addEventListener('click', () => select(true));
+    document.querySelector('#bench-manual').addEventListener('click', () => select(false));
+    document.querySelector('#bench-pour').addEventListener('click', () => { benchReset(); renderEquipment(); });
+    document.querySelector('#bench-pause').addEventListener('click', () => { benchPaused = !benchPaused; renderEquipment(); });
+    document.querySelector('#buy-rotor').addEventListener('click', () => { if (buyRotor(game)) {
+        saveProgress();
+        sound.start();
+        sound.play('coin');
+        benchReset();
+        renderEquipment();
+        if (benchScene)
+            benchScene.upgradeAge = 1.2;
+    } });
+    document.querySelector('#rotor-switch').addEventListener('click', () => { if (setRotor(game, !profile.rotorOn)) {
+        saveProgress();
+        renderEquipment();
+    } });
+    element('buy-pan').addEventListener('click', () => { if (buyPan(game)) {
+        saveProgress();
+        toolbar();
+    } });
+    element('flipper').addEventListener('click', () => { if (profile.flipperOwned ? setFlipper(game, !profile.flipperOn) : buyFlipper(game)) {
+        saveProgress();
+        toolbar();
+    } });
+    document.querySelectorAll('[data-kitchen]').forEach(button => button.onclick = () => { if (changeKitchenTool(game, button.dataset.kitchen)) {
+        saveProgress();
+        renderEquipment();
+    } });
+    const dose = document.querySelector('#brush-dose');
+    if (dose)
+        dose.onchange = () => { if (setBrushDose(game, Number(dose.value)))
+            saveProgress(); };
+    updateBenchStatus();
+    benchScene.drawWorkshop(benchGame, 0);
+}
+function updateBenchStatus() { if (!benchGame)
+    return; const message = benchScene && benchScene.upgradeAge > 0 ? bi('正在安装旋转刮板…', 'Installing the rotating spreader…') : benchPaused ? bi('试用已暂停，面糊与设备保持当前位置', 'Trial paused: batter and machine stay in place') : benchGame.cooking.stage === 'egg' ? bi('摊好了！可以换一种方式比较，或倒面糊重试。', 'Batter spread! Compare the other method, or pour again.') : benchGame.profile.rotorOn ? bi('正在自动摊糊，等待刮板绕完一圈', 'Spreading automatically; let the blade complete its circle') : bi('按住试用铁板绕圈摊开面糊', 'Hold and circle the trial griddle to spread the batter'); const status = document.querySelector('#bench-status'); if (status && status.textContent !== message)
+    status.textContent = message; }
+function closeEquipment() { equipmentDialog.close(); benchGame = null; benchScene = null; benchPointer = null; benchPaused = false; toolbar(); }
+document.querySelector('#equipment-open').addEventListener('click', () => { if (!equipmentPreparation(game))
+    return; stopGesture(); sound.start(); renderEquipment(); equipmentDialog.showModal(); });
+document.querySelector('#equipment-close').addEventListener('click', closeEquipment);
+equipmentDialog.addEventListener('cancel', e => { e.preventDefault(); closeEquipment(); });
+document.querySelector('#learn').addEventListener('click', () => { if (screen !== 'service')
+    begin(true); });
+toolbar();
+languageButton.addEventListener('click', () => { setLanguage(getLanguage() === 'zh' ? 'en' : 'zh'); toolbar(); try {
+    localStorage.setItem('jianbing-legend:language', getLanguage());
+}
+catch { } });
+pauseButton.addEventListener('click', () => { if (game.started && !game.ended) {
+    game.paused = !game.paused;
+    stopGesture();
+    toolbar();
+} });
+soundButton.addEventListener('click', () => { sound.muted = !sound.muted; if (!sound.muted)
+    sound.start(); toolbar(); try {
+    localStorage.setItem('jianbing-legend:muted', String(sound.muted));
+}
+catch { } });
+function position(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1280 / r.width, y: (e.clientY - r.top) * 720 / r.height }; }
+canvas.addEventListener('pointerdown', e => {
+    if (activePointer !== null || screen !== 'service')
+        return;
+    const p = position(e);
+    last = p;
+    scene.pointer = p;
+    const hit = [...scene.hits].reverse().find(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h);
+    if (!game.started || game.ended || game.paused) {
+        if (hit?.id === 'resume') {
+            game.paused = false;
+            toolbar();
+        }
+        return;
+    }
+    if (hit?.id === 'skip') {
+        begin(false);
+        return;
+    }
+    sound.start();
+    if (game.cooking.heldEgg && (insideGriddle(p.x, p.y) || game.cooking.heldEgg.phase === 'cracked' && Math.abs(p.x - game.cooking.heldEgg.x) <= 85 && Math.abs(p.y - (game.cooking.heldEgg.y - 20)) <= 65)) {
+        const held = game.cooking.heldEgg, focus = held.phase === 'held' ? 'egg:crack' : 'egg:open';
+        if (!tutorialAllows(game, focus))
+            return;
+        if (game.cooking.beginEgg(p.x, p.y)) {
+            if (focus === 'egg:crack') {
+                scene.crackEgg(game.cooking);
+                sound.play('egg');
+            }
+            game.message = '按住蛋壳，向左或右拉开';
+            scene.notify(game.message);
+            eggDragging = true;
+            activePointer = e.pointerId;
+            canvas.setPointerCapture(e.pointerId);
+        }
+        else
+            scene.notify(held.phase === 'held' ? '点饼面中央敲蛋，边缘容易滑落' : '按住蛋壳，向左或右拉开');
+        return;
+    }
+    if (hit?.id === 'fold:edge' && tutorialAllows(game, 'fold:edge')) {
+        if (game.cooking.beginFold(p.x, p.y)) {
+            foldDragging = true;
+            activePointer = e.pointerId;
+            canvas.setPointerCapture(e.pointerId);
+        }
+        else
+            scene.notify('按住饼的下沿，向上拖拢');
+        return;
+    }
+    let effect = '', success = true;
+    if (hit) {
+        const id = hit.id;
+        if (!tutorialAllows(game, id)) {
+            scene.notify('请先完成箭头指向的步骤');
+            return;
+        }
+        if (id.startsWith('food:')) {
+            const food = id.slice(5), before = game.inventory.stock[food], held = game.cooking.heldEgg;
+            game.message = game.addFood(food);
+            success = food === 'egg' ? held !== game.cooking.heldEgg : game.inventory.stock[food] < before;
+            effect = success && food !== 'egg' ? id : '';
+            scene.touchFocus = id;
+            scene.touchAge = 1.5;
+        }
+        else if (id.startsWith('customer:')) {
+            game.next = Number(id.split(':')[1]);
+            if (game.cooking.stage === 'bagged') {
+                success = game.serve();
+                const review = game.reaction;
+                if (review && (review.taste.salty || review.taste.doneness !== 'ready'))
+                    sound.speakReview(customerComment(review.customer, review.actual, review.taste), getLanguage());
+                effect = success ? 'serve' : '';
+                sound.play(success ? 'coin' : 'error');
+                if (success && game.tutorial) {
+                    game.ended = true;
+                    scene.tutorialDone = true;
+                    toolbar();
+                }
+                saveProgress();
+            }
+            else
+                game.message = '已接单，请看铁板上方的完整订单';
+        }
+        else if (id === 'boss') {
+            success = game.inventory.request();
+            game.message = success ? (game.inventory.refillSeconds === 3 ? bi('老板：推车来了，三秒补齐！', 'Supply cart coming. Three seconds!') : '老板：来了来了，五秒补齐！') : '老板：库存还满着，或正在路上！';
+            if (success)
+                sound.play('fold');
+        }
+        else if (id === 'flip') {
+            success = game.cooking.flip();
+            game.message = success && !game.tutorial ? '翻面完成，开始刷酱加配料' : nextAction(game).detail;
+            effect = success ? id : '';
+        }
+        else if (id === 'fold') {
+            const undo = ['folding', 'folded'].includes(game.cooking.stage);
+            success = undo ? game.cooking.undoFold() : game.cooking.fold();
+            game.message = success ? (undo ? '已展开，可以重新折饼' : '按住饼的下沿，向上拖拢') : nextAction(game).detail;
+        }
+        else if (id === 'bag') {
+            success = game.cooking.bag();
+            effect = success ? 'bag' : '';
+            game.message = success ? '装袋完成，点击顾客交餐' : nextAction(game).detail;
+        }
+        else if (id === 'discard') {
+            stopGesture();
+            game.cooking = game.newPan();
+            game.message = '清空铁板，已用食材不会退回';
+        }
+        else if (id === 'slap') {
+            success = game.slap();
+            game.message = success ? '叮！夹子收回去，想吃得先点单！' : game.message;
+            sound.play('flip');
+        }
+        else if (id === 'scrape')
+            game.message = nextAction(game).detail;
+        else if (id.startsWith('order:')) {
+            scene.touchFocus = id;
+            scene.touchAge = 2;
+            return;
+        }
+        if (!id.startsWith('order:')) {
+            scene.notify(game.message, effect, game);
+            if (!effect && (id.startsWith('food:') || ['scrape', 'flip', 'fold', 'bag', 'discard'].includes(id))) {
+                scene.touchFocus = id;
+                scene.touchAge = 1.5;
+            }
+            if (!success)
+                sound.play('error');
+            else if (id.startsWith('food:') && id !== 'food:egg')
+                sound.play(id === 'food:crisp' ? 'crisp' : id === 'food:batter' || id === 'food:sweet' || id === 'food:chili' ? 'pour' : 'sprinkle');
+            else if (id === 'flip' || id === 'bag')
+                sound.play(id);
+        }
+    }
+    if (!game.cooking.heldEgg && game.cooking.stage !== 'folding' && insideGriddle(p.x, p.y) && tutorialAllows(game, 'scrape')) {
+        game.cooking.endStroke();
+        game.cooking.beginBrush(p.x, p.y);
+        dragging = true;
+        activePointer = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
+    }
+});
+canvas.addEventListener('pointermove', e => {
+    const p = position(e);
+    if (activePointer !== null && activePointer !== e.pointerId)
+        return;
+    scene.pointer = p;
+    const canCook = game.started && !game.ended && !game.paused;
+    if (foldDragging && canCook && game.cooking.pullFold(p.x, p.y)) {
+        foldDragging = false;
+        game.message = '折好了，装进纸袋吧';
+        scene.notify(game.message);
+        sound.play('fold');
+    }
+    const eggPull = p.x - (game.cooking.eggGrabX ?? p.x);
+    if (eggDragging && canCook && game.cooking.pullEgg(p.x, p.y, game.inventory)) {
+        eggDragging = false;
+        scene.dropEgg(game.cooking, eggPull);
+        game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
+        scene.notify(game.message);
+        sound.play('eggDrop');
+    }
+    if (dragging && canCook) {
+        if (insideGriddle(p.x, p.y))
+            game.cooking.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y)));
+        else
+            game.cooking.endStroke();
+    }
+    if (dragging)
+        scene.toolAngle += ((Math.max(-.5, Math.min(.5, (p.x - last.x) * .04))) - scene.toolAngle) * .25;
+    last = p;
+    canvas.style.cursor = scene.hits.some(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h) ? 'pointer' : insideGriddle(p.x, p.y) ? 'crosshair' : 'default';
+});
+canvas.addEventListener('pointerleave', () => { if (!dragging && !eggDragging && !foldDragging)
+    scene.pointer = { x: -100, y: -100 }; });
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(event, (e) => { if (activePointer === null || activePointer === e.pointerId)
+        stopGesture(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !settings.open && !modeDialog.open && !shopDialog.open && !equipmentDialog.open && game.started && !game.ended) {
+    game.paused = !game.paused;
+    stopGesture();
+    toolbar();
+} });
+document.addEventListener('visibilitychange', () => { if (document.hidden && equipmentDialog.open) {
+    benchPaused = true;
+    benchPointer = null;
+    benchGame?.cooking.endStroke();
+    if (benchScene)
+        benchScene.dragging = false;
+    renderEquipment();
+} if (document.hidden) {
+    sound.activity(false);
+    sound.motorActivity(false);
+} if (document.hidden && game.started && !game.ended) {
+    game.paused = true;
+    stopGesture();
+    toolbar();
+} });
+let previous = performance.now();
+function frame(now) { const dt = Math.min(.1, (now - previous) / 1000); previous = now; if (!document.hidden) {
+    if (equipmentDialog.open && benchGame && benchScene) {
+        if (!benchPaused && benchScene.upgradeAge <= 0) {
+            tickRotor(benchGame, dt);
+            benchGame.cooking.tick(dt);
+        }
+        benchScene.drawWorkshop(benchGame, benchPaused ? 0 : dt);
+        updateBenchStatus();
+    }
+    const wasRefilling = game.inventory.refill > 0;
+    game.tick(dt);
+    if (wasRefilling && !game.inventory.refill)
+        sound.play('sprinkle');
+    saveProgress();
+    if (game.started && !game.ended && !game.paused)
+        sound.tick(dt, !['empty', 'bagged', 'folded'].includes(game.cooking.stage), dragging, game.cooking.stage === 'flipped');
+    else
+        sound.activity(false);
+    sound.motorActivity(equipmentDialog.open ? !!benchGame && !benchPaused && rotorWorking(benchGame) : game.started && !game.ended && !game.paused && rotorWorking(game));
+    scene.dragging = dragging;
+    scene.muted = sound.muted;
+    if (screen === 'service') {
+        lobbyBackdrop = '';
+        scene.draw(game, game.paused ? 0 : dt);
+        renderPanControls();
+    }
+    else if (screen !== lobbyBackdrop) {
+        scene.drawLobby(screen === 'summary');
+        lobbyBackdrop = screen;
+    }
+    if (!loading.hidden)
+        loading.hidden = true;
+    if (game.ended && !saved) {
+        screen = 'summary';
+        stopGesture();
+        if (!game.tutorial) {
+            profile.days++;
+            saveProgress();
+            try {
+                localStorage.setItem('jianbing-legend:last-day', JSON.stringify({ version: 2, money: game.money, served: game.served, satisfaction: game.satisfaction, bonusPoints: game.bonusPoints, bestStreak: game.bestStreak, date: new Date().toISOString() }));
+            }
+            catch { }
+        }
+        saved = true;
+        toolbar();
+    }
+} requestAnimationFrame(frame); }
+const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands, scene.market, scene.trayFood];
+const loadingBar = document.querySelector('#loading-progress');
+const loadingPercent = document.querySelector('#loading-percent');
+const loadingStatus = document.querySelector('#loading-status');
+function showLoadingProgress(value) {
+    loadingBar.value = value;
+    loadingPercent.textContent = value + '%';
+}
+let decoded = 0;
+loadingStatus.textContent = bi('正在摆好摊位…', 'Setting up the stall…');
+showLoadingProgress(90);
+Promise.all(artwork.map(async (image) => {
+    await image.decode();
+    showLoadingProgress(90 + Math.round(++decoded * 10 / artwork.length));
+})).then(() => { previous = performance.now(); requestAnimationFrame(frame); }, () => { loadingStatus.textContent = bi('美术加载失败，请刷新页面重试。', 'Artwork failed to load. Refresh to try again.'); });
+})(document.currentScript.stallArt);

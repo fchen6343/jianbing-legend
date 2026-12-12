@@ -6,7 +6,8 @@ export const foods = [
 ];
 export function stockCapacity(id) { return id === 'egg' ? 12 : 8; }
 export class Inventory {
-    constructor() {
+    constructor(refillSeconds = 5) {
+        this.refillSeconds = refillSeconds;
         this.stock = Object.fromEntries(foods.map(([id]) => [id, stockCapacity(id)]));
         this.refill = 0;
         this.refillFoods = [];
@@ -14,7 +15,7 @@ export class Inventory {
     take(id, n = 1) { if (this.stock[id] < n)
         return false; this.stock[id] -= n; return true; }
     request() { if (this.refill || !foods.some(([id]) => this.stock[id] < stockCapacity(id)))
-        return false; this.refillFoods = foods.filter(([id]) => this.stock[id] < stockCapacity(id)).map(([id]) => id); this.refill = 5; return true; }
+        return false; this.refillFoods = foods.filter(([id]) => this.stock[id] < stockCapacity(id)).map(([id]) => id); this.refill = this.refillSeconds; return true; }
     tick(dt) { if (this.refill > 0) {
         this.refill = Math.max(0, this.refill - dt);
         if (!this.refill)
@@ -25,11 +26,16 @@ export class Inventory {
 // Twenty-five sample areas describe the real coating, independent of input distance.
 export const eggAreas = [{ x: 640, y: 502 }, ...Array.from({ length: 8 }, (_, i) => ({ x: 640 + Math.cos(i / 8 * Math.PI * 2) * 73, y: 502 + Math.sin(i / 8 * Math.PI * 2) * 32 })), ...Array.from({ length: 16 }, (_, i) => ({ x: 640 + Math.cos(i / 16 * Math.PI * 2) * 145, y: 502 + Math.sin(i / 16 * Math.PI * 2) * 63 }))];
 export function theftReach(remaining) { return remaining < .8 ? Math.max(0, remaining / .8) : Math.min(1, (3 - remaining) / 1.1); }
+export const cookTimes = { ready: 4, scorch: 48, char: 78 };
+export const saltyDose = 1.55;
 const sauceAreas = Array.from({ length: 21 * 15 }, (_, i) => ({ x: 640 + (i % 21 - 10) * 19, y: 502 + (Math.floor(i / 21) - 7) * 12 }))
     .filter(({ x, y }) => ((x - 640) / 196) ** 2 + ((y - 502) / 84) ** 2 <= 1);
 const sauceGoal = Math.ceil(sauceAreas.length * .65);
 export class Cooking {
-    constructor() {
+    constructor(meteredBrush = false, heavyPlate = false, brushLimit = 1) {
+        this.meteredBrush = meteredBrush;
+        this.heavyPlate = heavyPlate;
+        this.brushLimit = brushLimit;
         this.autoFlipTime = 0;
         this.flippedFor = 1;
         this.stage = 'empty';
@@ -45,9 +51,12 @@ export class Cooking {
         this.batterAngle = null;
         this.sauce = 0;
         this.strokes = [];
+        this.sauceDose = 0;
+        this.brushTravel = 0;
+        this.brushTail = [];
+        // Limit stored paint by spatial cells. Accepted brush travel still adds seasoning after a cell is opaque.
         this.sauceVisits = new Map();
         this.sauceCovered = new Set();
-        this.brushTravel = 0;
         this.brushTip = null;
         this.batterTrail = [];
         this.batterTip = null;
@@ -59,6 +68,14 @@ export class Cooking {
         this.rotorAngle = 0;
         this.rotorDeploy = 0;
     }
+    get scorchAt() { return cookTimes.scorch + (this.heavyPlate ? 20 : 0); }
+    get charAt() { return cookTimes.char + (this.heavyPlate ? 25 : 0); }
+    get doneness() { return this.heat < cookTimes.ready ? 'raw' : this.heat < this.scorchAt ? 'ready' : this.heat < this.charAt ? 'scorched' : 'charred'; }
+    get brushReach() { return Math.max(100, (this.brushLimit - .08) * 1000); }
+    get salty() { return this.sauceDose > saltyDose; }
+    get browning() { return Math.min(1, this.heat / 12); }
+    get charring() { return Math.max(0, Math.min(1, (this.heat - (this.scorchAt - 10)) / (this.charAt - this.scorchAt + 10))); }
+    addSauceDose(amount) { this.sauceDose = this.meteredBrush ? Math.min(this.brushLimit, this.sauceDose + amount) : this.sauceDose + amount; }
     get eggSpread() { return this.eggLayers.length ? Math.min(...this.eggLayers.map(e => e.spread)) : 0; }
     add(id, inventory) {
         if (id === 'egg')
@@ -82,6 +99,8 @@ export class Cooking {
         this.ingredients[id] = (this.ingredients[id] || 0) + 1;
         if (id === 'batter')
             this.stage = 'batter';
+        if (id === 'sweet' || id === 'chili')
+            this.addSauceDose(.08);
         if (this.stage === 'egg')
             this.underside[id] = (this.underside[id] || 0) + 1;
         return `${foods.find(f => f[0] === id)[1]}，加好了`;
@@ -173,18 +192,17 @@ export class Cooking {
             return;
         this.brushTip = { x, y };
         const count = Math.ceil(length / 7), angle = Math.atan2(dy, dx);
+        this.addSauceDose(length / 1000);
         for (let i = 1; i <= count; i++) {
             const px = last.x + dx * i / count, py = last.y + dy * i / count;
             this.brushTravel += length / count;
-            const key = Math.floor((py - 410) / 7) * 64 + Math.floor((px - 435) / 8);
-            const previous = this.sauceVisits.get(key);
-            if (previous && (previous.thin || this.brushTravel - previous.travel < 36))
+            if (this.meteredBrush)
+                this.brushTail.push({ x: px, y: py, angle, travel: this.brushTravel });
+            const key = Math.floor((py - 410) / 7) * 64 + Math.floor((px - 435) / 8), lastCoat = this.sauceVisits.get(key);
+            if (lastCoat && (lastCoat.coats >= (this.meteredBrush ? 1 : 4) || this.brushTravel - lastCoat.travel < 32))
                 continue;
-            const thin = !!previous || [-64, 64, -128, 128, -1, 1].some(offset => {
-                const neighbor = this.sauceVisits.get(key + offset);
-                return neighbor && this.brushTravel - neighbor.travel > 50;
-            });
-            this.sauceVisits.set(key, { travel: this.brushTravel, thin });
+            this.sauceVisits.set(key, { travel: this.brushTravel, coats: (lastCoat?.coats || 0) + 1 });
+            const thin = this.meteredBrush;
             this.strokes.push({ x: px, y: py, angle, thin });
             if (this.sauce >= 1)
                 continue;
@@ -194,6 +212,8 @@ export class Cooking {
             });
             this.sauce = Math.min(1, this.sauceCovered.size / sauceGoal);
         }
+        if (this.meteredBrush)
+            this.brushTail = this.brushTail.filter(mark => this.brushTravel - mark.travel < this.brushReach);
     }
     spreadEgg(x, y, distance) {
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(distance) || distance <= 0 || ((x - 640) / 202) ** 2 + ((y - 502) / 88) ** 2 > 1) {
@@ -268,7 +288,7 @@ export class Cooking {
     }
     flip() { if (this.heldEgg || this.stage !== 'egg' || !this.ingredients.egg || this.eggSpread < 1)
         return false; this.stage = 'flipped'; this.flippedFor = 0; this.autoFlipTime = 0; return true; }
-    canFold() { return this.stage === 'flipped' && !this.heldEgg && (!(this.ingredients.sweet || this.ingredients.chili) || this.sauce >= 1); }
+    canFold() { return this.stage === 'flipped' && !this.heldEgg; }
     fold() {
         if (!this.canFold())
             return false;
@@ -337,8 +357,16 @@ function recipeFeedback(expected, actual) {
     });
     return hints.join(' · ');
 }
-export function customerComment(customer, actual) {
+export function customerComment(customer, actual, taste) {
     const zh = getLanguage() === 'zh', expected = customer.recipe;
+    if (taste?.doneness === 'raw')
+        return zh ? '饼心还是生的，这张我就不要了。' : 'The middle is raw. I can’t take this one.';
+    if (taste?.doneness === 'charred')
+        return zh ? '都糊透了，这张吃不了呀。' : 'This one is burnt through. I can’t eat it.';
+    if (taste?.doneness === 'scorched')
+        return taste.salty ? (zh ? '边有点糊，酱也咸了些。' : 'Scorched edges and a little too salty.') : (zh ? '边烤糊了点，给我便宜些吧。' : 'The edges are burnt. How about a discount?');
+    if (taste?.salty)
+        return zh ? '酱刷多了，有点咸。下次薄一点呀。' : 'A little too salty. A lighter brush next time, please.';
     if (customer.noCilantro && actual.cilantro)
         return zh ? '我这份不要香菜呀。' : 'I asked for no cilantro.';
     if (expected.egg === 2 && actual.egg !== 2)
@@ -388,8 +416,7 @@ export class Game {
         this.tutorial = tutorial;
         this.openingService = openingService;
         this.reaction = null;
-        this.inventory = new Inventory();
-        this.pans = [new Cooking()];
+        this.pans = [];
         this.activePan = 0;
         this.panOrders = [];
         this.customers = [];
@@ -397,6 +424,8 @@ export class Game {
         this.money = 0;
         this.served = 0;
         this.streak = 0;
+        this.bonusPoints = 0;
+        this.bestStreak = 0;
         this.lost = 0;
         this.ratings = [];
         this.ended = false;
@@ -413,7 +442,17 @@ export class Game {
             this.time = 240;
         if (tutorial)
             this.time = 180;
-        this.pans = Array.from({ length: tutorial ? 1 : profile.panCount }, () => new Cooking());
+        this.inventory = new Inventory(!tutorial && profile.kitchenEnabled.includes('supplyCart') ? 3 : 5);
+        this.pans = Array.from({ length: tutorial ? 1 : profile.panCount }, () => this.newPan());
+    }
+    newPan() { const enabled = this.profile.kitchenEnabled; return new Cooking(!this.tutorial && enabled.includes('meteredBrush'), !this.tutorial && enabled.includes('heavyPlate'), [.62, 1, 1.32][this.profile.brushSetting - 1]); }
+    closeDay() {
+        if (!this.started || this.ended || !this.paused || this.tutorial)
+            return false;
+        this.paused = false;
+        this.time = 0;
+        this.ended = true;
+        return true;
     }
     get guidedOrder() { return this.openingService && this.openingCompleted < 4; }
     get availableFoods() { return foods.filter(([id]) => this.profile.mode !== 'tianjin' || ['batter', 'egg', 'scallion', 'cilantro', 'sweet', 'chili', 'crisp', 'youtiao'].includes(id)); }
@@ -469,19 +508,53 @@ export class Game {
         c.noCilantro = (!this.guidedOrder || this.openingCompleted >= 2) && !c.recipe.cilantro;
     } this.message = '模式已切换，顾客已重新点单'; return true; }
     get target() { return this.customers.find(c => c.id === this.next) || this.customers[0]; }
-    serve() { if (this.cooking.stage !== 'bagged' || !this.target) {
-        this.message = '先折叠装袋，再点顾客交餐';
-        return false;
-    } const c = this.target; this.reaction = { customer: c, actual: { ...this.cooking.ingredients }, slot: this.customers.indexOf(c), age: 0 }; const correct = foods.every(([id]) => (c.recipe[id] || 0) === (this.cooking.ingredients[id] || 0)); const quality = Math.max(0, 1 - Math.max(0, this.cooking.heat - 65) / 70) * (this.servingWarmth / 100); const rating = correct ? Math.round(65 + 25 * c.patience / c.max + 10 * quality) : 20; const base = 8 + Object.values(c.recipe).reduce((a, b) => a + (b || 0), 0); this.streak = correct && this.cooking.heat < 40 ? this.streak + 1 : 0; const tip = correct && !this.tutorial ? Math.min(5, Math.max(0, this.streak - 1)) : 0; const earned = correct ? Math.round(base * (.8 + .2 * quality)) + tip : 3; if (!this.tutorial) {
-        this.money += earned;
-        rewardService(this.profile, earned, correct);
+    serve() {
+        const p = this.cooking, c = this.target;
+        if (p.stage !== 'bagged' || !c || this.ended || this.paused) {
+            this.message = '先折叠装袋，再点顾客交餐';
+            return false;
+        }
+        const actual = { ...p.ingredients }, taste = { doneness: p.doneness, salty: p.salty };
+        const correct = foods.every(([id]) => (c.recipe[id] || 0) === (actual[id] || 0));
+        const refused = taste.doneness === 'raw' || taste.doneness === 'charred', accepted = correct && !refused;
+        const cleanOrder = accepted && taste.doneness === 'ready' && !taste.salty;
+        const base = 8 + Object.values(c.recipe).reduce((sum, n) => sum + (n || 0), 0);
+        const normalPrice = correct ? Math.round(base * (.8 + .2 * this.servingWarmth / 100)) : 3;
+        const toastedPrice = taste.doneness === 'scorched' ? Math.max(1, Math.round(normalPrice * (.78 - .35 * p.charring))) : normalPrice;
+        const mealPrice = refused ? 0 : Math.max(1, toastedPrice - (taste.salty ? Math.max(1, Math.round(normalPrice * .1)) : 0));
+        const rating = refused ? 0 : Math.max(5, (correct ? Math.round(65 + 25 * c.patience / c.max + 10 * this.servingWarmth / 100) : 20) - (taste.salty ? 7 : 0) - (taste.doneness === 'scorched' ? 19 : 0));
+        this.streak = cleanOrder && !this.tutorial ? this.streak + 1 : 0;
+        this.bestStreak = Math.max(this.bestStreak, this.streak);
+        const chain = Math.max(0, this.streak - 1), bonus = Math.min(4, chain) * 10;
+        const earned = this.tutorial ? 0 : mealPrice + Math.min(5, chain);
+        this.bonusPoints += bonus;
+        this.reaction = { customer: c, actual, taste, earned, bonus, slot: this.customers.indexOf(c), age: 0 };
+        if (!this.tutorial) {
+            this.money += earned;
+            rewardService(this.profile, earned, accepted);
+        }
+        else if (accepted)
+            this.profile.tutorial = true;
+        if (accepted && this.guidedOrder)
+            this.openingCompleted++;
+        this.served++;
+        this.ratings.push(rating);
+        const remark = customerComment(c, actual, taste), zh = getLanguage() === 'zh';
+        if (this.tutorial)
+            this.message = accepted ? (zh ? '完成练习，准备正式开摊！' : 'Practice complete!') : remark;
+        else {
+            const receipt = zh ? `实收 ¥${earned} · 满意度 ${rating}` : `Earned ¥${earned} · Rating ${rating}`;
+            this.message = receipt + (!correct ? ' · ' + recipeFeedback(c.recipe, actual) : '') + (bonus ? (zh ? ` · 连单 +${bonus} 分` : ` · Combo +${bonus} pts`) : '');
+        }
+        this.customers = this.customers.filter(v => v.id !== c.id);
+        this.next = this.customers[0]?.id || 0;
+        this.cooking = this.newPan();
+        if (this.openingService && !this.tutorial && !this.customers.length) {
+            this.newCustomer();
+            this.spawn = this.profile.shop ? 5 : 9;
+        }
+        return accepted;
     }
-    else if (correct)
-        this.profile.tutorial = true; if (correct && this.guidedOrder)
-        this.openingCompleted++; this.served++; this.ratings.push(rating); this.message = this.tutorial ? (correct ? '完成练习，准备正式开摊！' : recipeFeedback(c.recipe, this.cooking.ingredients)) : correct ? `真香！收到 ¥${earned}，满意度 ${rating}` : `¥3 · ${recipeFeedback(c.recipe, this.cooking.ingredients)}`; this.customers = this.customers.filter(v => v.id !== c.id); this.next = this.customers[0]?.id || 0; this.cooking = new Cooking(); if (this.openingService && !this.tutorial && !this.customers.length) {
-        this.newCustomer();
-        this.spawn = this.profile.shop ? 5 : 9;
-    } return correct; }
     slap() { if (!this.theft || this.theft.slapped)
         return false; this.theft.reach = theftReach(this.theft.remaining); this.theft.slapped = true; this.theft.remaining = .65; this.message = '叮！夹子收回去，想吃得先点单！'; return true; }
     tick(dt) {

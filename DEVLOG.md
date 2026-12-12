@@ -1,5 +1,11 @@
 # 开发日志 / Development log
 
+## 2026-12-07 · v0.16.0
+
+Tracked brush travel independently from surface coverage. Added a permanent coat for the ordinary brush and a movable wet edge for the metered brush. Settlement reads the actual sauce dose and time on the griddle, including the second and third pans. Customer remarks appear with the amount paid. If sound is on and the device has a matching local voice, it reads taste complaints aloud. Reworked the right-hand trays using cutouts from the original stall painting. All seven image sheets share a single 340,218-byte art download.
+
+The regression suite covers limited and unlimited seasoning, cooking and holding on independent pans, refusal and partial prices, streaks and equipment in older saves. Chrome pixel checks brushed a second area eight times: the first regular patch kept its opacity and the metered patch lost its wet layer. A pointer-driven practice order went from pouring to handoff with one short sauce stroke. Physical touch feel and the taste voice on the player's device still need player review.
+
 ## 2026-12-05 · v0.15.0
 
 Added between-day management, title and settings screens, a second and third griddle, timed flipping and visible ingredient quantities. Exercised automation with two simultaneous double-egg orders, save migration, pause, stock consumption and the pan limit. Touch acceptance remains pending.

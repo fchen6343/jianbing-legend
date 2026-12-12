@@ -39,7 +39,7 @@ test('Pages reuses the artwork independently of code and the offline version inc
  assert.ok(Buffer.byteLength(shell)<11_000);
  const offline=fs.readFileSync('play.html','utf8');
  const images=Array.from(offline.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g),m=>Buffer.from(m[1],'base64'));
- assert.equal(images.length,6);
+ assert.equal(images.length,7);
  assert.deepEqual(Buffer.concat(images),atlas);
  assert.ok(fs.existsSync('docs/.nojekyll'));
 });
@@ -70,7 +70,7 @@ test('both downloads start together and boot only after all verified bytes arriv
   for(const url of scripts[0].stallArt)URL.revokeObjectURL(url);
  }
 });
-test('first paint waits until all six startup images decode',async()=>{
+test('first paint waits until all seven startup images decode',async()=>{
  const markup=fs.readFileSync('play.html','utf8');
  const code=markup.match(/<script>([\s\S]*?)<\/script>/)[1];
  const elements=new Map(),decode=[],frames=[];
@@ -81,12 +81,12 @@ test('first paint waits until all six startup images decode',async()=>{
  }};
  const flush=()=>new Promise(setImmediate);
  runInNewContext(code,{document,performance:{now:()=>0},Image:class{decode(){return new Promise(resolve=>decode.push(resolve));}},localStorage:{getItem:()=>null},requestAnimationFrame:cb=>frames.push(cb)});
- assert.equal(decode.length,6);
+ assert.equal(decode.length,7);
  for(const resolve of decode.slice(0,-1))resolve();
  await flush();
  assert.equal(frames.length,0);
  assert.equal(elements.get('#loading').hidden,false);
- assert.equal(elements.get('#loading-progress').value,98);
+ assert.equal(elements.get('#loading-progress').value,90+Math.round(10*(decode.length-1)/decode.length));
  decode.at(-1)();
  await flush();
  assert.equal(frames.length,1);

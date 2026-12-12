@@ -103,6 +103,7 @@ const english: Record<string,string> = {
   "左右刷开，再换一行，铺满大半张饼": "Brush across, then move down. Cover most of the pancake.",
   "加一份甜面酱": "Add sweet sauce",
   "点甜面酱，先把酱放到饼上": "Tap the sweet sauce to add it",
+  "拖动刷酱，刷到喜欢的浓淡就收手":"Brush to taste. Lift whenever you like.",
   "刷匀酱料": "Brush the sauce",
   "可以折叠了": "Ready to fold",
   "发光的食材是这张订单还缺的": "Glowing ingredients are still needed for this order",

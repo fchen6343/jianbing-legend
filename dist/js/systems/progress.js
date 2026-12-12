@@ -1,3 +1,4 @@
+export const kitchenTools = ['meteredBrush', 'heavyPlate', 'supplyCart'];
 export const decorations = [
     { id: 'sign', zh: '手写招牌', en: 'Hand-painted sign', cost: 35, charm: 2, festival: '' },
     { id: 'plant', zh: '桌边绿植', en: 'Counter plants', cost: 60, charm: 3, festival: '' },
@@ -9,12 +10,15 @@ export const decorations = [
     { id: 'dragon-reward', zh: '端午奖励 · 彩绳', en: 'Dragon Boat reward · Ribbons', cost: 0, charm: 3, festival: 'dragon' },
     { id: 'autumn-reward', zh: '中秋奖励 · 星灯', en: 'Mid-Autumn reward · Stars', cost: 0, charm: 3, festival: 'autumn' }
 ];
-export function freshProfile() { return { version: 1, wallet: 0, shop: false, owned: [], equipped: [], festival: 'spring', events: { spring: 0, dragon: 0, autumn: 0 }, mode: 'classic', days: 1, tutorial: false, rotorOwned: false, rotorOn: false, warmerOwned: false, warmerOn: false, panCount: 1, flipperOwned: false, flipperOn: false }; }
+export function freshProfile() { return { version: 1, brushSetting: 2, kitchenOwned: [], kitchenEnabled: [], wallet: 0, shop: false, owned: [], equipped: [], festival: 'spring', events: { spring: 0, dragon: 0, autumn: 0 }, mode: 'classic', days: 1, tutorial: false, rotorOwned: false, rotorOn: false, warmerOwned: false, warmerOn: false, panCount: 1, flipperOwned: false, flipperOn: false }; }
 export function restoreProfile(raw) { const p = freshProfile(); try {
     const v = JSON.parse(raw || 'null');
     if (!v || v.version !== 1)
         return p;
     const n = (x) => typeof x === 'number' && Number.isFinite(x) ? Math.min(1e8, Math.max(0, Math.floor(x))) : 0;
+    p.brushSetting = v.brushSetting === 1 || v.brushSetting === 3 ? v.brushSetting : 2;
+    p.kitchenOwned = kitchenTools.filter(id => Array.isArray(v.kitchenOwned) && v.kitchenOwned.includes(id));
+    p.kitchenEnabled = p.kitchenOwned.filter(id => Array.isArray(v.kitchenEnabled) && v.kitchenEnabled.includes(id));
     p.wallet = n(v.wallet);
     p.panCount = Math.min(3, Math.max(1, n(v.panCount)));
     p.flipperOwned = v.flipperOwned === true;

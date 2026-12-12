@@ -1,7 +1,7 @@
-import { restoreProfile, decorations, charm, patienceMultiplier, purchase, openShop } from './systems/progress.js';
+import { restoreProfile, decorations, charm, patienceMultiplier, purchase, openShop, kitchenTools } from './systems/progress.js';
 import { getLanguage, setLanguage, t } from './i18n.js';
-import { rotorEquipment, buyRotor, setRotor, equipmentPreparation, tickRotor, rotorWorking, buyWarmer, toggleWarmer, warmerAvailable, warmerCost, buyPan, panPrices, buyFlipper, setFlipper, flipperPrice } from './systems/equipment.js';
-import { Game, Cooking } from './systems/game.js';
+import { rotorEquipment, buyRotor, setRotor, equipmentPreparation, tickRotor, rotorWorking, buyWarmer, toggleWarmer, warmerAvailable, warmerCost, buyPan, panPrices, buyFlipper, setFlipper, flipperPrice, changeKitchenTool, kitchenPrices, setBrushDose } from './systems/equipment.js';
+import { Game, Cooking, customerComment } from './systems/game.js';
 import { Sound } from './systems/audio.js';
 import { Scene } from './render/scene.js';
 import { insideGriddle, nextAction, tutorialAllows } from './ui.js';
@@ -32,9 +32,13 @@ let lobbyBackdrop = '';
 const element = (id) => document.querySelector('#' + id);
 function toolbar() {
     const live = screen === 'service';
+    if (!live || game.paused)
+        sound.stopReview();
     element('lobby').hidden = live;
     element('toolbar').hidden = !live;
     const home = screen === 'home', summary = screen === 'summary', cn = getLanguage() === 'zh';
+    element('end-day').hidden = !live || !game.paused || game.tutorial || game.ended;
+    element('end-day').textContent = bi('提前收摊并结算', 'Close early and settle');
     element('pause-settings').hidden = !game.paused;
     element('pause-settings').textContent = bi('设置', 'Settings');
     element('leave-practice').hidden = !game.paused || !game.tutorial;
@@ -47,7 +51,7 @@ function toolbar() {
     orientation.textContent = t('横屏体验更好，转动手机后再开摊');
     element('lobby-day').textContent = bi('第 ' + shownDay + ' 天', 'DAY ' + shownDay) + '   ·   ¥' + profile.wallet;
     element('lobby-title').textContent = home ? bi('煎饼摊传奇', 'Jianbing Legend') : summary ? (game.tutorial ? bi('练习完成', 'Practice complete') : bi('今日收摊', 'Stall closed')) : bi('我的摊位', 'My stall');
-    element('lobby-summary').textContent = summary ? bi('今日收入 ¥' + game.money + '　出餐 ' + game.served + ' 份　满意度 ' + game.satisfaction + '%', 'Earned ¥' + game.money + ' · Served ' + game.served + ' · Rating ' + game.satisfaction + '%') : bi(profile.mode === 'classic' ? '普通模式' : '天津模式', profile.mode === 'classic' ? 'Classic recipes' : 'Tianjin recipes') + '   ·   ' + bi(profile.panCount + ' 口煎锅', profile.panCount + ' griddle' + (profile.panCount > 1 ? 's' : ''));
+    element('lobby-summary').textContent = summary ? bi('今日收入 ¥' + game.money + '　出餐 ' + game.served + ' 份　满意度 ' + game.satisfaction + '%' + (game.tutorial ? '' : '　连单分 ' + game.bonusPoints + '　最高连对 ' + game.bestStreak + ' 单'), 'Earned ¥' + game.money + ' · Served ' + game.served + ' · Rating ' + game.satisfaction + '%' + (game.tutorial ? '' : ' · Combo points ' + game.bonusPoints + ' · Best streak ' + game.bestStreak)) : bi(profile.mode === 'classic' ? '普通模式' : '天津模式', profile.mode === 'classic' ? 'Classic recipes' : 'Tianjin recipes') + '   ·   ' + bi(profile.panCount + ' 口煎锅', profile.panCount + ' griddle' + (profile.panCount > 1 ? 's' : ''));
     element('open-day').textContent = home ? bi('开始营业', 'Open the stall') : bi('第 ' + profile.days + ' 天 · 开摊', 'Open day ' + profile.days);
     element('hub-open').hidden = !home;
     element('hub-open').textContent = bi('摊位经营', 'Manage stall');
@@ -122,7 +126,7 @@ function renderShop() {
     document.querySelector('#shop-title').textContent = title;
     document.querySelector('#shop-close').textContent = bi('返回经营中心', 'Back to management');
     body.innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet} · ${bi('魅力', 'Charm')} ${charm(profile)} · ${bi('新顾客等待', 'New customer patience')} +${Math.round((patienceMultiplier(profile) - 1) * 100)}%</p>
- <section class="equipment-details"><div><h3>${bi('保温台', 'Warming tray')}</h3><p>${bi('装袋后保温时间从 3 秒延长到 15 秒，冷了会影响评分和收入。', 'Keeps bagged orders hot for 15s instead of 3s. Cooler orders earn less and rate lower.')}</p></div><button data-action="warmer" ${game.tutorial || !warmerAvailable(game) || (!profile.warmerOwned && profile.wallet < warmerCost) ? 'disabled' : ''}>${profile.warmerOwned ? (profile.warmerOn ? bi('保温已开 · 关闭', 'Warming on · Switch off') : bi('保温已关 · 开启', 'Warming off · Switch on')) : bi('购买保温台 · ¥', 'Buy warming tray · ¥') + warmerCost}</button></section>
+ <section class="equipment-details"><div><h3>${bi('保温台', 'Warming tray')}</h3><p>${bi('装袋后保温时间从 3 秒延长到 15 秒，冷了会影响评分和收入。', 'Keeps bagged orders hot for 15s instead of 3s. Cooler orders earn less and rate lower.')}</p></div><button data-action="warmer" ${!warmerAvailable(game) || (!profile.warmerOwned && profile.wallet < warmerCost) ? 'disabled' : ''}>${profile.warmerOwned ? (profile.warmerOn ? bi('保温已开 · 关闭', 'Warming on · Switch off') : bi('保温已关 · 开启', 'Warming off · Switch on')) : bi('购买保温台 · ¥', 'Buy warming tray · ¥') + warmerCost}</button></section>
  <p>${profile.shop ? bi('已完成开店目标', 'Shop goal complete') : bi('距离开店还差 ¥', 'Remaining to open: ¥') + Math.max(0, 180 - profile.wallet)}</p><p>${previewItem ? bi('正在预览：', 'Previewing: ') + (getLanguage() === 'zh' ? decorations.find(d => d.id === previewItem)?.zh : decorations.find(d => d.id === previewItem)?.en) : bi('当前摊位', 'Current stall')}</p><canvas id="decor-preview" width="640" height="360" aria-label="${bi('摊位装饰预览', 'Stall decoration preview')}"></canvas><p>${bi('预览不花钱，购买后才扣款。', 'Preview is free. Only buying spends coins.')}</p><p>${bi('魅力每点延长等待 2%，上限 50%；装饰可叠加，卸下后不再加成。', 'Each charm point adds 2% patience, up to 50%. Equipped decorations stack.')}</p>
  <section class="shop-settings"><div><h3>${bi('经营升级', 'Grow your business')}</h3><p>${profile.shop ? bi('已开店：最多五位顾客，每五秒来客。', 'Shop open: five customers, arrivals every five seconds.') : bi('¥180 开店：三位顾客 → 五位，来客更快。', 'Open for ¥180: three → five customers, faster arrivals.')}</p><button data-action="upgrade" ${profile.shop || profile.wallet < 180 ? 'disabled' : ''}>${profile.shop ? bi('已开店', 'Shop opened') : bi('开店 · ¥180', 'Open shop · ¥180')}</button></div>
  </section>
@@ -161,6 +165,10 @@ element('mode-options').addEventListener('click', e => { const m = e.target.clos
 } });
 element('mode-close').addEventListener('click', () => modeDialog.close());
 element('settings-open').addEventListener('click', () => settings.showModal());
+element('end-day').addEventListener('click', () => { if (screen === 'service' && game.closeDay()) {
+    stopGesture();
+    toolbar();
+} });
 element('pause-settings').addEventListener('click', () => { if (game.paused)
     settings.showModal(); });
 element('leave-practice').addEventListener('click', () => { if (!game.paused || !game.tutorial)
@@ -221,10 +229,23 @@ document.querySelector('#shop-body').addEventListener('click', e => {
     saveProgress();
     toolbar();
 });
-function copyArtwork(target) { target.market = scene.market; target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
+function copyArtwork(target) { target.trayFood = scene.trayFood; target.market = scene.market; target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
 function benchReset() { if (!benchGame)
     return; benchGame.cooking = new Cooking(); benchGame.inventory.stock.batter = 8; benchGame.addFood('batter'); benchPaused = false; benchPointer = null; if (benchScene)
     benchScene.dragging = false; }
+function kitchenUpgradeCards() {
+    const details = {
+        meteredBrush: [bi('定量酱刷', 'Metered sauce brush'), bi('选薄、标准或浓酱。刷到设定量后，刷头会带走后方的湿酱，往前推开。', 'Choose a light, regular or rich coat. At the set dose the brush moves wet sauce forward.')],
+        heavyPlate: [bi('厚底匀热锅', 'Heavy griddle plate'), bi('同样约四秒熟，焦边从第 48 秒延后到第 68 秒。', 'Cooks in the same four seconds and delays scorching from 48 to 68 seconds.')],
+        supplyCart: [bi('备料推车', 'Supply cart'), bi('老板推车补货，等候从五秒缩短到三秒。', 'The owner brings a cart and restocks in three seconds instead of five.')],
+    };
+    return kitchenTools.map(id => {
+        const owned = profile.kitchenOwned.includes(id), on = profile.kitchenEnabled.includes(id), price = kitchenPrices[id], [name, desc] = details[id];
+        const label = owned ? (on ? bi('已开启 · 关闭', 'On · Disable') : bi('已关闭 · 开启', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + price;
+        const dose = id === 'meteredBrush' && on ? `<label class="brush-dose">${bi('每张出酱量', 'Dose per pancake')} <select id="brush-dose">${[bi('薄酱', 'Light'), bi('标准', 'Regular'), bi('浓酱', 'Rich')].map((s, i) => `<option value="${i + 1}" ${profile.brushSetting === i + 1 ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : '';
+        return `<section class="equipment-details"><div><h3>${name}</h3><p>${desc}</p>${dose}</div><button data-kitchen="${id}" ${owned ? 'aria-pressed="' + on + '"' : ''} ${!owned && profile.wallet < price ? 'disabled' : ''}>${label}</button></section>`;
+    }).join('');
+}
 function renderEquipment() {
     if (!benchGame) {
         benchGame = new Game(() => .5, { ...profile, owned: [...profile.owned], equipped: [...profile.equipped], events: { ...profile.events }, rotorOwned: true, rotorOn: true });
@@ -239,6 +260,7 @@ function renderEquipment() {
     document.querySelector('#equipment-body').innerHTML = `<section class="equipment-details"><div><h3>${bi('自动旋转刮板', 'Rotating spreader')}</h3><p>${bi('当前等级', 'Current level')} ${owned ? '1' : '0'} → ${bi('试用外观 Lv.1', 'Trial appearance Lv.1')} · ${bi('钱包', 'Wallet')} ¥${profile.wallet}</p><p>${bi('约四秒自动绕圈摊糊；腾出手接单、补货和拦夹子。打蛋、配料和折叠由你完成。', 'Circles the batter in about four seconds, freeing your hand for customers, restock and claws. Eggs, fillings and folding stay yours.')}</p></div><div><button id="buy-rotor" ${canBuy ? '' : 'disabled'}>${owned ? bi('已安装 Lv.1', 'Installed Lv.1') : bi('确认升级 · ¥', 'Confirm upgrade · ¥') + rotorEquipment.cost}</button> <button id="rotor-switch" aria-pressed="${owned && profile.rotorOn}" ${owned && equipmentPreparation(game) ? '' : 'disabled'}>${profile.rotorOn ? bi('下次营业：自动开启', 'Next service: automatic ON') : bi('下次营业：手动制作', 'Next service: manual')}</button><p>${owned ? bi('开关与设备自动保存；教程始终手动。', 'Ownership and switch save automatically. Tutorial stays manual.') : bi('还差 ¥', 'Need ¥') + Math.max(0, rotorEquipment.cost - profile.wallet)}</p></div></section>
  <section class="equipment-details"><div><h3>${bi('加装煎锅', 'Extra griddle')}</h3><p>${bi('已有 ' + profile.panCount + ' 口锅。切换时，每张饼继续在自己的锅上制作。', 'Installed: ' + profile.panCount + '. Each pancake stays on its own griddle.')}</p></div><button id="buy-pan" ${profile.panCount >= 3 || profile.wallet < panPrices[profile.panCount - 1] ? 'disabled' : ''}>${profile.panCount >= 3 ? bi('已装满', 'Fully installed') : bi('加一口锅', 'Add griddle') + ' · ¥' + panPrices[profile.panCount - 1]}</button></section>
  <section class="equipment-details"><div><h3>${bi('定时翻面器', 'Timed flipper')}</h3><p>${bi('订单所需鸡蛋摊匀后，等三秒自动翻面。可提前手动翻面。', 'After the ordered eggs are spread, wait three seconds for a flip, or flip by hand.')}</p></div><button id="flipper" ${!profile.flipperOwned && profile.wallet < flipperPrice ? 'disabled' : ''}>${profile.flipperOwned ? (profile.flipperOn ? bi('自动已开 · 关闭', 'On · Disable') : bi('手动 · 开启自动', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + flipperPrice}</button></section>
+ ${kitchenUpgradeCards()}
  <h3>${bi('免费比较手动 / 自动', 'Compare manual / automatic for free')}</h3><p>${bi('下方仅是摊糊试用台，不会购买设备、花钱、消耗真实库存或产生收入。可暂停观察，倒面糊重试。', 'This batter-only trial does not buy equipment, spend money, use real stock or earn income. Pause to inspect; pour again to retry.')}</p><canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台', 'Free rotating-spreader trial')}"></canvas>
  <div class="bench-controls" role="group" aria-label="${bi('选择试用方式', 'Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用', 'Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用', 'Try manual')}</button><button id="bench-pour">${bi('倒面糊重试', 'Pour and retry')}</button><button id="bench-pause">${benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial')}</button></div><p id="bench-status" role="status"></p>`;
     const el = document.querySelector('#equipment-preview');
@@ -285,6 +307,14 @@ function renderEquipment() {
         saveProgress();
         toolbar();
     } });
+    document.querySelectorAll('[data-kitchen]').forEach(button => button.onclick = () => { if (changeKitchenTool(game, button.dataset.kitchen)) {
+        saveProgress();
+        renderEquipment();
+    } });
+    const dose = document.querySelector('#brush-dose');
+    if (dose)
+        dose.onchange = () => { if (setBrushDose(game, Number(dose.value)))
+            saveProgress(); };
     updateBenchStatus();
     benchScene.drawWorkshop(benchGame, 0);
 }
@@ -381,6 +411,9 @@ canvas.addEventListener('pointerdown', e => {
             game.next = Number(id.split(':')[1]);
             if (game.cooking.stage === 'bagged') {
                 success = game.serve();
+                const review = game.reaction;
+                if (review && (review.taste.salty || review.taste.doneness !== 'ready'))
+                    sound.speakReview(customerComment(review.customer, review.actual, review.taste), getLanguage());
                 effect = success ? 'serve' : '';
                 sound.play(success ? 'coin' : 'error');
                 if (success && game.tutorial) {
@@ -395,7 +428,7 @@ canvas.addEventListener('pointerdown', e => {
         }
         else if (id === 'boss') {
             success = game.inventory.request();
-            game.message = success ? '老板：来了来了，五秒补齐！' : '老板：库存还满着，或正在路上！';
+            game.message = success ? (game.inventory.refillSeconds === 3 ? bi('老板：推车来了，三秒补齐！', 'Supply cart coming. Three seconds!') : '老板：来了来了，五秒补齐！') : '老板：库存还满着，或正在路上！';
             if (success)
                 sound.play('fold');
         }
@@ -416,7 +449,7 @@ canvas.addEventListener('pointerdown', e => {
         }
         else if (id === 'discard') {
             stopGesture();
-            game.cooking = new Cooking();
+            game.cooking = game.newPan();
             game.message = '清空铁板，已用食材不会退回';
         }
         else if (id === 'slap') {
@@ -548,16 +581,16 @@ function frame(now) { const dt = Math.min(.1, (now - previous) / 1000); previous
         if (!game.tutorial) {
             profile.days++;
             saveProgress();
+            try {
+                localStorage.setItem('jianbing-legend:last-day', JSON.stringify({ version: 2, money: game.money, served: game.served, satisfaction: game.satisfaction, bonusPoints: game.bonusPoints, bestStreak: game.bestStreak, date: new Date().toISOString() }));
+            }
+            catch { }
         }
-        try {
-            localStorage.setItem('jianbing-legend:last-day', JSON.stringify({ version: 2, money: game.money, served: game.served, satisfaction: game.satisfaction, date: new Date().toISOString() }));
-        }
-        catch { }
         saved = true;
         toolbar();
     }
 } requestAnimationFrame(frame); }
-const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands, scene.market];
+const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands, scene.market, scene.trayFood];
 const loadingBar = document.querySelector('#loading-progress');
 const loadingPercent = document.querySelector('#loading-percent');
 const loadingStatus = document.querySelector('#loading-status');

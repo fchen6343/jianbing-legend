@@ -19,7 +19,7 @@ test('coaching follows a real double-egg order through spread, flip, sauce, bag 
  spreadEgg(g.cooking);assert.equal(ingredientStatus(g,'egg'),'done');assert.deepEqual(nextAction(g).focus,['flip']);
  assert.ok(toolEnabled(g,'flip'));assert.ok(g.cooking.flip());
  for(const [id] of foods)if(g.target.recipe[id]&&!g.cooking.ingredients[id])g.cooking.add(id,g.inventory);
- assert.deepEqual(nextAction(g).focus,['scrape']);assert.equal(toolEnabled(g,'fold'),false);
+ assert.deepEqual(nextAction(g).focus,['scrape']);assert.equal(toolEnabled(g,'fold'),true);
  brushSauce(g.cooking);assert.deepEqual(nextAction(g).focus,['fold','fold:edge']);assert.ok(g.cooking.fold());completeFold(g.cooking);
  assert.equal(toolEnabled(g,'bag'),false);g.cooking.tick(.7);assert.deepEqual(nextAction(g).focus,['bag']);assert.ok(g.cooking.bag());
  assert.deepEqual(nextAction(g).focus,['customer:'+g.target.id]);assert.ok(g.serve());

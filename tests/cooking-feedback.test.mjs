@@ -90,14 +90,14 @@ test('packing lifts and aligns the whole pancake above the mouth before lowering
  assert.deepEqual(packingPose(5),finish);
 });
 
-test('sauce covers new ground and a return sweep thins the same coating',()=>{
+test('ordinary brush coats new ground and deposits more on a return sweep',()=>{
  const p=new Game().cooking;p.stage='flipped';p.ingredients.sweet=1;
  p.beginBrush(640,502);
  for(let i=0;i<200;i++)p.drag(640+(i%2)*4,502,1000);
- assert.ok(p.sauce<.10);assert.ok(!p.canFold());
+ assert.ok(p.sauce<.10);assert.ok(p.canFold());
  p.endStroke();p.beginBrush(520,465);p.drag(755,465,235);
  const before=p.strokes.length;p.drag(520,468,235);
- assert.ok(p.strokes.slice(before).some(mark=>mark.thin));
+ assert.ok(p.strokes.length>before);assert.ok(p.strokes.every(mark=>!mark.thin));
  const partial=p.sauce;
  p.endStroke();p.drag(799,520,250);assert.equal(p.sauce,partial);
  for(const y of [476,500,524,548]){
