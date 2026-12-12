@@ -56,3 +56,75 @@ export function rewardService(p, earned, correct) { p.wallet += earned; if (corr
         p.equipped.push(id);
     }
 } }
+// A second local copy protects the most recent completed transaction, not a live pan.
+const progressKey = 'jianbing-legend:progress';
+const backupKey = progressKey + ':backup';
+function snapshotState(raw) {
+    if (raw === null)
+        return 'empty';
+    try {
+        const value = JSON.parse(raw);
+        if (Number.isInteger(value?.version) && value.version > 1)
+            return 'newer';
+        if (value?.version === 1 && Number.isFinite(value.wallet) && value.wallet >= 0)
+            return 'ok';
+    }
+    catch { }
+    return 'invalid';
+}
+export class ProfileStore {
+    constructor(getStorage) {
+        this.expected = null;
+        this.status = 'ok';
+        let raw = null;
+        try {
+            this.storage = getStorage();
+            raw = this.expected = this.storage.getItem(progressKey);
+            const state = snapshotState(raw);
+            if (state === 'newer')
+                this.status = 'newer';
+            else if (state !== 'ok') {
+                const backup = this.storage.getItem(backupKey);
+                if (snapshotState(backup) === 'ok') {
+                    raw = backup;
+                    this.status = 'restored';
+                }
+                else if (state === 'invalid' || backup !== null)
+                    this.status = 'invalid';
+            }
+        }
+        catch {
+            this.status = 'unavailable';
+            this.storage = undefined;
+        }
+        this.profile = restoreProfile(raw);
+    }
+    save() {
+        if (!this.storage || this.status === 'invalid' || this.status === 'newer' || this.status === 'changed')
+            return false;
+        const raw = JSON.stringify(this.profile);
+        try {
+            // Another tab may have completed a day since this copy was loaded.
+            if (this.storage.getItem(progressKey) !== this.expected) {
+                this.status = 'changed';
+                return false;
+            }
+            if (raw === this.expected && this.status === 'ok')
+                return true;
+            this.storage.setItem(progressKey, raw);
+            this.expected = raw;
+            this.status = 'ok';
+        }
+        catch {
+            this.status = 'unavailable';
+            return false;
+        }
+        try {
+            this.storage.setItem(backupKey, raw);
+        }
+        catch {
+            this.status = 'no-backup';
+        }
+        return true;
+    }
+}
