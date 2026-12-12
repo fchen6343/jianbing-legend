@@ -67,6 +67,7 @@ export class Cooking {
         this.foldGrab = null;
         this.rotorAngle = 0;
         this.rotorDeploy = 0;
+        this.rollingBack = false;
     }
     get scorchAt() { return cookTimes.scorch + (this.heavyPlate ? 20 : 0); }
     get charAt() { return cookTimes.char + (this.heavyPlate ? 25 : 0); }
@@ -174,6 +175,11 @@ export class Cooking {
             this.brushSauce(x, y, distance);
     }
     beginBrush(x, y) {
+        // A quick swipe may have left the yolk by its first move event.
+        if (this.stage === 'egg' && this.eggLayers.some(egg => egg.age >= .28 && egg.spread < 1)) {
+            this.eggLast = { x, y };
+            this.eggStrokeBreak = false;
+        }
         if (this.stage === 'flipped' && ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 <= 1)
             this.brushTip = { x, y };
     }
@@ -232,7 +238,7 @@ export class Cooking {
             if (!connected)
                 egg.loaded = false;
             let move = !connected || !egg.loaded;
-            for (let n = 1; n <= steps; n++) {
+            for (let n = connected && !egg.loaded ? 0 : 1; n <= steps; n++) {
                 const px = connected ? last.x + (x - last.x) * n / steps : x, py = connected ? last.y + (y - last.y) * n / steps : y;
                 const near = (ax, ay) => Math.hypot(px - ax, (py - ay) * 2.2) < 42;
                 if (!egg.loaded && (near(egg.x, egg.y) || eggAreas.some((a, i) => egg.covered[i] && near(a.x, a.y)))) {
@@ -293,6 +299,7 @@ export class Cooking {
         if (!this.canFold())
             return false;
         this.stage = 'folding';
+        this.rollingBack = false;
         this.foldProgress = 0;
         this.releaseFold();
         this.endStroke();
@@ -306,6 +313,7 @@ export class Cooking {
             return false;
         if (this.stage !== 'folding' && !this.fold())
             return false;
+        this.rollingBack = false;
         this.foldDragging = true;
         this.foldGrab = { x, y };
         this.foldProgress = 0;
@@ -323,7 +331,12 @@ export class Cooking {
         this.releaseFold();
         return true;
     }
-    releaseFold() { this.foldDragging = false; this.foldGrab = null; }
+    releaseFold() {
+        if (this.foldDragging && this.stage === 'folding')
+            this.rollingBack = true;
+        this.foldDragging = false;
+        this.foldGrab = null;
+    }
     undoFold() {
         if (this.stage !== 'folded' && this.stage !== 'folding')
             return false;
@@ -331,17 +344,31 @@ export class Cooking {
         this.foldTime = 0;
         this.releaseFold();
         this.stage = 'flipped';
-        this.flippedFor = 0;
+        this.flippedFor = 1;
         this.autoFlipTime = 0;
         return true;
     }
     bag() { if (this.stage !== 'folded' || this.foldTime < .22)
         return false; this.stage = 'bagged'; this.foldTime = 0; return true; }
-    tick(dt) { this.flippedFor += dt; if (this.stage === 'folding' && !this.foldDragging)
-        this.foldProgress = Math.max(0, this.foldProgress - dt * 5); for (const egg of this.eggLayers)
-        egg.age += dt; if (this.stage !== 'empty' && this.stage !== 'bagged')
-        this.heat += dt; if (this.stage === 'folded' || this.stage === 'bagged')
-        this.foldTime += dt; }
+    tick(dt) {
+        if (!Number.isFinite(dt) || dt <= 0)
+            return;
+        this.flippedFor += dt;
+        if (this.stage === 'folding' && this.rollingBack) {
+            this.foldProgress = Math.max(0, this.foldProgress - dt * 5);
+            if (!this.foldProgress) {
+                this.rollingBack = false;
+                this.stage = 'flipped';
+                this.flippedFor = 1;
+            }
+        }
+        for (const egg of this.eggLayers)
+            egg.age += dt;
+        if (this.stage !== 'empty' && this.stage !== 'bagged')
+            this.heat += dt;
+        if (this.stage === 'folded' || this.stage === 'bagged')
+            this.foldTime += dt;
+    }
 }
 // One drag folds the two wings and then the lower flap. The input stays on the lower edge.
 export const foldTarget = { x: 640, y: 572, tx: 640, ty: 470, w: 252, h: 58 };
@@ -403,10 +430,10 @@ export class Game {
         this.cooking.endStroke();
         this.cooking.releaseFold();
         this.cooking.releaseEgg();
-        this.panOrders[this.activePan] = this.next;
+        this.panOrders[this.activePan] = this.cooking.stage === 'empty' ? 0 : this.next;
         this.activePan = index;
         const old = this.panOrders[index];
-        const free = this.customers.find(c => !this.panOrders.some((id, i) => i !== index && id === c.id));
+        const free = this.freeCustomer();
         this.next = this.customers.find(c => c.id === old)?.id ?? free?.id ?? this.customers[0]?.id ?? 0;
         return true;
     }
@@ -416,6 +443,8 @@ export class Game {
         this.tutorial = tutorial;
         this.openingService = openingService;
         this.reaction = null;
+        this.cleanServed = 0;
+        this.closedEarly = false;
         this.pans = [];
         this.activePan = 0;
         this.panOrders = [];
@@ -449,15 +478,23 @@ export class Game {
     closeDay() {
         if (!this.started || this.ended || !this.paused || this.tutorial)
             return false;
+        this.closedEarly = true;
         this.paused = false;
         this.time = 0;
         this.ended = true;
         return true;
     }
+    get needsEgg() { return (this.target?.recipe.egg || 1) > (this.cooking.ingredients.egg || 0); }
     get guidedOrder() { return this.openingService && this.openingCompleted < 4; }
     get availableFoods() { return foods.filter(([id]) => this.profile.mode !== 'tianjin' || ['batter', 'egg', 'scallion', 'cilantro', 'sweet', 'chili', 'crisp', 'youtiao'].includes(id)); }
-    addFood(id) { if (!this.availableFoods.some(f => f[0] === id))
-        return '天津模式不提供这种配料'; const message = this.cooking.add(id, this.inventory); return this.profile.mode === 'tianjin' ? message.replace('薄脆', '果篦儿') : message; }
+    addFood(id) {
+        if (id === 'egg' && !this.cooking.heldEgg && this.pans.filter(p => p.heldEgg).length >= this.inventory.stock.egg)
+            return '用完了，叫右侧老板补货';
+        if (!this.availableFoods.some(f => f[0] === id))
+            return '天津模式不提供这种配料';
+        const message = this.cooking.add(id, this.inventory);
+        return this.profile.mode === 'tianjin' ? message.replace('薄脆', '果篦儿') : message;
+    }
     makeRecipe() {
         if (this.tutorial)
             return { batter: 1, egg: 1, sweet: 1, crisp: 1 };
@@ -495,7 +532,7 @@ export class Game {
         if (this.tutorial)
             c.noCilantro = true;
         this.customers.push(c);
-        if (!this.next)
+        if (!this.next || (this.cooking.stage === 'empty' && this.panOrders.some((id, i) => i !== this.activePan && id === this.next)))
             this.next = c.id;
     }
     canSwitchMode() { return !this.started || this.ended; }
@@ -507,7 +544,20 @@ export class Game {
         c.recipe = this.makeRecipe();
         c.noCilantro = (!this.guidedOrder || this.openingCompleted >= 2) && !c.recipe.cilantro;
     } this.message = '模式已切换，顾客已重新点单'; return true; }
-    get target() { return this.customers.find(c => c.id === this.next) || this.customers[0]; }
+    freeCustomer() {
+        return this.customers.find(c => !this.panOrders.some((id, i) => i !== this.activePan && id === c.id && this.pans[i].stage !== 'empty')) || this.customers[0];
+    }
+    get target() { return this.customers.find(c => c.id === this.next) || this.freeCustomer(); }
+    // A reserved order stays with the griddle already cooking it.
+    selectCustomer(id) {
+        if (!this.customers.some(c => c.id === id))
+            return false;
+        const reserved = this.panOrders.findIndex((order, i) => i !== this.activePan && order === id && this.pans[i].stage !== 'empty');
+        if (reserved !== -1)
+            return this.switchPan(reserved);
+        this.next = id;
+        return true;
+    }
     serve() {
         const p = this.cooking, c = this.target;
         if (p.stage !== 'bagged' || !c || this.ended || this.paused) {
@@ -525,6 +575,10 @@ export class Game {
         const rating = refused ? 0 : Math.max(5, (correct ? Math.round(65 + 25 * c.patience / c.max + 10 * this.servingWarmth / 100) : 20) - (taste.salty ? 7 : 0) - (taste.doneness === 'scorched' ? 19 : 0));
         this.streak = cleanOrder && !this.tutorial ? this.streak + 1 : 0;
         this.bestStreak = Math.max(this.bestStreak, this.streak);
+        if (cleanOrder && !this.tutorial) {
+            this.cleanServed++;
+            this.profile.recordStreak = Math.max(this.profile.recordStreak, this.streak);
+        }
         const chain = Math.max(0, this.streak - 1), bonus = Math.min(4, chain) * 10;
         const earned = this.tutorial ? 0 : mealPrice + Math.min(5, chain);
         this.bonusPoints += bonus;
@@ -547,8 +601,11 @@ export class Game {
             this.message = receipt + (!correct ? ' · ' + recipeFeedback(c.recipe, actual) : '') + (bonus ? (zh ? ` · 连单 +${bonus} 分` : ` · Combo +${bonus} pts`) : '');
         }
         this.customers = this.customers.filter(v => v.id !== c.id);
-        this.next = this.customers[0]?.id || 0;
+        this.panOrders[this.activePan] = 0;
+        this.next = this.freeCustomer()?.id || 0;
         this.cooking = this.newPan();
+        if (this.theft?.customer === c.id)
+            this.theft = null;
         if (this.openingService && !this.tutorial && !this.customers.length) {
             this.newCustomer();
             this.spawn = this.profile.shop ? 5 : 9;
@@ -558,7 +615,7 @@ export class Game {
     slap() { if (!this.theft || this.theft.slapped)
         return false; this.theft.reach = theftReach(this.theft.remaining); this.theft.slapped = true; this.theft.remaining = .65; this.message = '叮！夹子收回去，想吃得先点单！'; return true; }
     tick(dt) {
-        if (!this.started || this.ended || this.paused)
+        if (!this.started || this.ended || this.paused || !Number.isFinite(dt) || dt <= 0)
             return;
         dt = Math.min(dt, .1);
         if (this.reaction && (this.reaction.age += dt) > 2.8)
@@ -566,6 +623,8 @@ export class Game {
         if (this.tutorial) {
             this.inventory.tick(dt);
             this.cooking.tick(dt);
+            // Leave time to read every instruction. Heat still rises during the initial cook.
+            this.cooking.heat = Math.min(this.cooking.heat, 12);
             if (!this.customers.length)
                 this.newCustomer();
             return;
@@ -601,7 +660,7 @@ export class Game {
         if (this.theft && !this.customers.some(c => c.id === this.theft.customer))
             this.theft = null;
         if (!this.customers.some(c => c.id === this.next))
-            this.next = this.customers[0]?.id || 0;
+            this.next = this.freeCustomer()?.id || 0;
         if (!this.guidedOrder)
             this.theftIn -= dt;
         if (!this.theft && this.theftIn <= 0 && this.customers.length) {

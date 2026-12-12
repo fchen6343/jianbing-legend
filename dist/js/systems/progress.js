@@ -10,7 +10,7 @@ export const decorations = [
     { id: 'dragon-reward', zh: '端午奖励 · 彩绳', en: 'Dragon Boat reward · Ribbons', cost: 0, charm: 3, festival: 'dragon' },
     { id: 'autumn-reward', zh: '中秋奖励 · 星灯', en: 'Mid-Autumn reward · Stars', cost: 0, charm: 3, festival: 'autumn' }
 ];
-export function freshProfile() { return { version: 1, brushSetting: 2, kitchenOwned: [], kitchenEnabled: [], wallet: 0, shop: false, owned: [], equipped: [], festival: 'spring', events: { spring: 0, dragon: 0, autumn: 0 }, mode: 'classic', days: 1, tutorial: false, rotorOwned: false, rotorOn: false, warmerOwned: false, warmerOn: false, panCount: 1, flipperOwned: false, flipperOn: false }; }
+export function freshProfile() { return { version: 1, recordStreak: 0, brushSetting: 2, kitchenOwned: [], kitchenEnabled: [], wallet: 0, shop: false, owned: [], equipped: [], festival: 'spring', events: { spring: 0, dragon: 0, autumn: 0 }, mode: 'classic', days: 1, tutorial: false, rotorOwned: false, rotorOn: false, warmerOwned: false, warmerOn: false, panCount: 1, flipperOwned: false, flipperOn: false }; }
 export function restoreProfile(raw) { const p = freshProfile(); try {
     const v = JSON.parse(raw || 'null');
     if (!v || v.version !== 1)
@@ -20,6 +20,7 @@ export function restoreProfile(raw) { const p = freshProfile(); try {
     p.kitchenOwned = kitchenTools.filter(id => Array.isArray(v.kitchenOwned) && v.kitchenOwned.includes(id));
     p.kitchenEnabled = p.kitchenOwned.filter(id => Array.isArray(v.kitchenEnabled) && v.kitchenEnabled.includes(id));
     p.wallet = n(v.wallet);
+    p.recordStreak = n(v.recordStreak);
     p.panCount = Math.min(3, Math.max(1, n(v.panCount)));
     p.flipperOwned = v.flipperOwned === true;
     p.flipperOn = p.flipperOwned && v.flipperOn === true;
