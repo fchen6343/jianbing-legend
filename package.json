@@ -1,10 +1,11 @@
 {
   "name": "jianbing-legend",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node node_modules/typescript/bin/tsc -p tsconfig.json && node tools/build.mjs",
+    "build:gamepix": "npm run build && node tools/package-gamepix.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "dev": "python3 -m http.server 5173 --directory dist"
   },

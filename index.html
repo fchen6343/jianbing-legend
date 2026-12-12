@@ -1,24 +1,118 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.16.0">
+<meta name="application-version" content="0.17.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#241e19;color:#ffdf9f;font-family:system-ui}body{display:grid;place-items:center;background:radial-gradient(ellipse at center,#594431,#241e19 75%)}#game-shell{position:relative;width:min(100vw,177.777vh);height:min(56.25vw,100vh);box-shadow:0 0 80px #0008}canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}#toolbar{position:absolute;right:1.6%;top:3.5%;display:flex;gap:6px}#toolbar button{border:1px solid #efddb344;border-radius:9px;background:#48392deF;color:#fff0cc;min-width:clamp(26px,3vw,38px);height:clamp(28px,3.2vw,39px);padding:0 9px;cursor:pointer;font:600 clamp(10px,1.05vw,13px) system-ui;box-shadow:0 3px 8px #20140e33;transition:background .15s,transform .15s}#toolbar button:hover{background:#805436;transform:translateY(-1px)}#toolbar button:focus-visible{outline:2px solid #ffe0a2;outline-offset:3px}#toolbar button:disabled{opacity:.45;cursor:default;transform:none}#orientation{display:none}#accessible{position:absolute;left:-9999px}@media(orientation:portrait){#orientation{display:block;position:fixed;bottom:14px;left:10px;right:10px;text-align:center;font-size:13px;color:#e3c29a}#toolbar{gap:3px}#toolbar button{padding:0 5px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#241e19;color:#ffdf9f;font-family:system-ui}body{display:grid;place-items:center;background:radial-gradient(ellipse at center,#594431,#241e19 75%)}#game-shell{position:relative;width:min(100vw,177.777vh);height:min(56.25vw,100vh);box-shadow:0 0 80px #0008}canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}#toolbar{position:absolute;right:1.6%;top:3.5%;display:flex;gap:6px}#toolbar button{border:1px solid #efddb344;border-radius:9px;background:#48392deF;color:#fff0cc;min-width:clamp(26px,3vw,38px);height:clamp(28px,3.2vw,39px);padding:0 9px;cursor:pointer;font:600 clamp(10px,1.05vw,13px) system-ui;box-shadow:0 3px 8px #20140e33;transition:background .15s,transform .15s}#toolbar button:hover{background:#805436;transform:translateY(-1px)}#toolbar button:focus-visible{outline:2px solid #ffe0a2;outline-offset:3px}#toolbar button:disabled{opacity:.45;cursor:default;transform:none}#accessible{position:absolute;left:-9999px}@media(orientation:portrait){#toolbar{gap:3px}#toolbar button{padding:0 5px}}
+#loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#34271f;color:#ffe8bb;font-size:clamp(14px,2vw,25px);margin:0}#loading[hidden]{display:none}.loading-inner{width:min(78vw,320px);text-align:center;padding:16px}.loading-inner p{margin:0 0 12px}.loading-inner progress{display:block;width:100%;height:9px;accent-color:#ecae70}.loading-inner span{font-size:14px;font-variant-numeric:tabular-nums}#loading:not([hidden])~*{visibility:hidden}[hidden],#management [hidden],#lobby[hidden],#toolbar[hidden]{display:none!important}
+</style>
+<style data-play>
 #management{position:absolute;right:1.6%;top:13%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:23%}#management button,dialog button{font:600 13px system-ui;background:#805239;color:#fff5dd;border:1px solid #c59d6d;border-radius:8px;padding:9px 12px;cursor:pointer}#management button{font-size:clamp(9px,1vw,13px);padding:6px 9px}button:disabled{opacity:.45;cursor:default}dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;border:1px solid #d6b788;border-radius:20px;padding:25px;background:#fff5df;color:#563c2b;box-shadow:0 15px 100px #0008}dialog::backdrop{background:#21190edb}dialog h2{margin:0}dialog p{line-height:1.5;font-size:13px}dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-25px;padding:12px 0;background:#fff5df;z-index:1}.shop-balance{font-weight:bold;font-size:19px!important}.shop-settings{display:grid;grid-template-columns:1fr 1fr;gap:20px}.decor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.decor-grid article{background:#efdfbd;border-radius:12px;padding:15px}.decor-grid h3{font-size:16px}.festival-tabs{display:flex;gap:8px;flex-wrap:wrap}button[aria-pressed=true]{background:#b95d38!important}#save-status{position:fixed;bottom:0;background:#6d312b;color:white;font-size:12px;margin:0}@media(max-width:600px){.decor-grid{grid-template-columns:1fr 1fr}.shop-settings{grid-template-columns:1fr}dialog{padding:15px}dialog header{top:-15px}}
-#decor-preview{width:100%;max-width:640px;aspect-ratio:16/9;height:auto;border-radius:12px;display:block;touch-action:auto}button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.equipment-details,.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.equipment-details{justify-content:space-between;background:#f0e1bd;padding:15px;border-radius:12px}.equipment-details h3{margin:0}.equipment-details p{margin:7px 0}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#34271f;color:#ffe8bb;font-size:clamp(14px,2vw,25px);margin:0}#loading[hidden]{display:none}.loading-inner{width:min(78vw,320px);text-align:center;padding:16px}.loading-inner p{margin:0 0 12px}.loading-inner progress{display:block;width:100%;height:9px;accent-color:#ecae70}.loading-inner span{font-size:14px;font-variant-numeric:tabular-nums}#loading:not([hidden])~*{visibility:hidden}[hidden],#management [hidden],#lobby[hidden],#toolbar[hidden]{display:none!important}
-#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}.equipment-details+.equipment-details{margin-top:10px}
+#decor-preview{width:100%;max-width:640px;aspect-ratio:16/9;height:auto;border-radius:12px;display:block;touch-action:auto}button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.equipment-details,.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.equipment-details{justify-content:space-between;background:#f0e1bd;padding:15px;border-radius:12px}.equipment-details h3{margin:0}.equipment-details p{margin:7px 0}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}.equipment-details+.equipment-details{margin-top:10px}
 #pans,#flip-timer{position:absolute;left:1.6%;top:39%;display:flex;gap:.35cqw}#pans button,#flip-timer{font:600 clamp(9px,1.1cqw,15px) system-ui;color:#fff3d3;background:#44362bed;border:1px solid #ad906d;border-radius:7px;padding:.55em .65em}#flip-timer{top:42.7%;pointer-events:none}
 #home-open{position:absolute;z-index:1;top:3%;left:2%;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid #ad8a62;background:#453125ed;color:#ffe5b3;cursor:pointer}#home-open:hover,#home-open:focus-visible{background:#805338;color:#fff4d6;outline:2px solid #e7bc73}
-#end-day{position:absolute;left:37.1%;width:25.8%;top:62%;height:4.8%;padding:0;border:1px solid #ba9770;border-radius:7px;background:#f1dfbf;color:#69432c;font:600 clamp(11px,1.3cqw,17px) system-ui;cursor:pointer}.brush-dose{font-weight:600}.brush-dose select{min-height:32px;border:1px solid #bc9970;border-radius:5px;background:#fff5df;color:#5a3b26}
+.brush-dose{font-weight:600}.brush-dose select{min-height:32px;border:1px solid #bc9970;border-radius:5px;background:#fff5df;color:#5a3b26}
+
+body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#game-shell{isolation:isolate}
+#game-shell canvas{touch-action:none;-webkit-touch-callout:none}
+button,select{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid #e8b45f;outline-offset:3px}
+#toolbar button{min-width:38px;min-height:38px;font-size:17px}
+#toolbar{right:1.6%;top:2%}
+#pause-menu{position:absolute;inset:0;display:grid;place-items:center;background:#24170eb3;z-index:5}
+.pause-paper{width:min(380px,90%);border:1px solid #fff3c9;border-radius:20px;padding:clamp(12px,2cqw,26px);background:#fff1d6;color:#502c1f;box-shadow:0 10px 34px #23130666;text-align:center}
+.pause-paper h2{margin:0;font:700 clamp(21px,3cqw,32px)/1.2 Georgia,"Songti SC",serif}
+#pause-report{font-size:14px;margin:10px 0 16px;color:#6b4430;font-variant-numeric:tabular-nums}
+.pause-actions{display:flex;gap:9px;margin-top:9px}
+.pause-paper button,#retry{border:1px solid #c69c6c;background:#efdab5;color:#693b25;padding:8px 12px;border-radius:10px;min-height:44px;font:600 15px system-ui}
+#resume-service{width:100%;background:#b44e2c;color:#fff8e6;border-color:#98391d}
+.pause-actions button:first-child{flex:1}
+.pause-actions button:not(:first-child){flex:2}
+#retry{display:block;margin:16px auto 0}
+#lobby{width:51%;top:9%;height:83%}
+#lobby-day{color:#ffda98;font-size:clamp(13px,1.55cqw,21px);font-variant-numeric:tabular-nums;letter-spacing:.035em}
+#lobby-summary,#festival-goal{font-size:clamp(13px,1.6cqw,21px);color:#f6e1bf;line-height:1.4;margin:.55em 0 1em}
+#festival-goal{margin:0 0 1em;color:#ffe2a6}
+#open-day{min-height:42px;border-radius:12px;font-size:clamp(15px,1.85cqw,23px);box-shadow:inset 0 1px #ffcc93,0 3px #83351f}
+#open-day:hover{background:#cb6034}
+#management{gap:clamp(6px,.75cqw,11px);margin-top:clamp(11px,1.65cqw,22px)}
+#management button{font-size:clamp(12px,1.35cqw,18px);min-height:38px;border-color:#d2a570a8;border-radius:10px}
+#management button:hover{background:#7a4429}
+#day-receipt{display:grid;width:min(100%,440px);grid-template-columns:1fr 1fr;gap:5px 18px;padding:12px 0;margin:5px 0 10px;border-block:1px dashed #f4d3a987;font-size:clamp(12px,1.5cqw,20px);font-variant-numeric:tabular-nums}
+#day-receipt div{display:flex;justify-content:space-between;align-items:baseline;color:#f6dcb5;gap:5px}
+#day-receipt b{color:#fff5dd}
+#game-shell[data-screen="summary"] #lobby h1{font-size:4.4cqw}
+#game-shell[data-screen="summary"] #lobby-summary{font-weight:650;color:#ffda94;margin:.22em 0;font-size:clamp(15px,2.3cqw,26px)}
+#game-shell[data-screen="summary"] #festival-goal{font-size:clamp(12px,1.3cqw,17px);margin-bottom:.7em}
+#pans{top:36%;left:1.4%;gap:4px}
+#pans button,#flip-timer{padding:.58em .62em;min-height:32px;font-size:clamp(11px,1.15cqw,15px)}
+#pans button[data-hot=true]{border:2px solid #ffe3a7;background:#9e361a!important}
+#flip-timer{top:auto;bottom:54%;left:auto;right:1.8%;min-height:0;font-size:clamp(10px,1.15cqw,15px);padding:4px 9px}
+dialog{overscroll-behavior:contain;touch-action:pan-y}
+dialog header{border-bottom:1px solid #dec49c;margin-bottom:12px;z-index:3}
+dialog button:hover:enabled{background:#9e5030}
+dialog h2{font-size:clamp(20px,3vw,27px)}
+.equipment-details>div:first-child{flex:1 1 240px}
+.equipment-details h3{color:#603720;font-size:17px}
+.equipment-details p{max-width:62ch}
+.equipment-details button{white-space:normal}
+#brush-dose{font-size:16px;min-height:40px;padding:3px 9px}
+#save-status:empty{display:none}
+#save-status{z-index:6;pointer-events:none;border-radius:6px;padding:4px 8px;max-width:95vw}
+@media(max-width:920px) and (orientation:landscape){
+ #home-open{width:37px;height:37px;top:3%;left:1.4%}
+ #lobby{left:9%;width:54%;height:95%;top:2.5%}
+ #lobby h1{font-size:5cqw}
+ #lobby-summary{margin:.3em 0 .8em}
+ #management button{padding:.45em .6em}
+ #day-receipt{padding:7px 0;margin:4px 0 7px;gap:2px 15px}
+ #pans{top:35%;max-width:38%;gap:2px}
+ #pans button{padding:4px;min-width:45px;line-height:1.1}
+ #flip-timer{bottom:54.5%;right:1%}
+ .equipment-details{padding:11px}
+ dialog{padding:14px}dialog header{top:-14px;padding:6px 0}
+}
+@media(orientation:portrait){
+ #game-shell{width:min(100vw,52.94vh);height:min(188.89vw,100vh);width:min(100vw,52.94dvh);height:min(188.89vw,100dvh);overflow:hidden;background:#35251d}
+ #game-shell:not([data-screen="service"]) #game{position:absolute;width:176%;height:auto;left:-78%;top:0}
+ #game-shell:not([data-screen="service"])::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,#34241c 54%);pointer-events:none}
+ #game-shell[data-screen="summary"]::after{background:linear-gradient(transparent 25%,#25302c 50%)}
+ #home-open,#toolbar{z-index:2;top:1.1%}
+ #home-open{left:3%}
+ #toolbar button{height:38px;min-height:34px;min-width:36px}
+ #lobby{left:5%;width:90%;top:42%;height:56%;align-items:center;text-align:center;z-index:1}
+ #lobby h1,#game-shell[data-screen="summary"] #lobby h1{font-size:10cqw}
+ #lobby-day{font-size:4cqw}
+ #lobby-summary,#festival-goal{font-size:4cqw}
+ #open-day{width:90%;font-size:5cqw;min-height:46px}
+ #management{width:100%;justify-content:center;gap:2cqw;margin-top:5cqw}
+ #management button{padding:.65em .6em;min-height:43px;font-size:clamp(12px,3.65cqw,17px)}
+ #day-receipt{font-size:3.6cqw}
+ #game-shell[data-screen="summary"] #lobby{top:37%;height:62%}
+ #game-shell[data-screen="summary"] #lobby-summary{font-size:5.3cqw}
+ #game-shell[data-screen="summary"] #festival-goal{font-size:3.9cqw}
+ #pans{top:30%;left:1.5%;gap:3px}
+ #pans button{min-height:32px;padding:4px 6px;font-size:3cqw}
+ #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}
 </style>
-<main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><nav id="toolbar"><button id="leave-practice" hidden></button><button id="pause-settings" hidden></button><button id="pause" type="button">Ⅱ</button></nav>
-<button type="button" id="end-day" hidden></button>
+<main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>
+<nav id="toolbar"><button id="pause" type="button">Ⅱ</button></nav>
+<section id="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+ <div class="pause-paper">
+  <h2 id="pause-title"></h2><p id="pause-report"></p>
+  <button type="button" id="resume-service"></button>
+  <div class="pause-actions"><button type="button" id="pause-settings"></button><button type="button" id="leave-practice" hidden></button><button type="button" id="end-day" hidden></button></div>
+ </div>
+</section>
 <nav id="pans" aria-label="煎锅" hidden></nav><aside id="flip-timer" hidden></aside>
 <button id="home-open" type="button" hidden aria-label="返回主菜单"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h5v-6h3v6h5V9"/></svg></button>
-<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><button id="open-day" type="button"></button>
+<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="festival-goal" hidden></p><button id="open-day" type="button"></button>
 <nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button></section></dialog>
 <dialog id="mode-dialog"><header><h2 id="mode-title"></h2><button id="mode-close">返回</button></header><div id="mode-options" class="settings-list"></div></dialog><dialog id="shop-dialog" aria-labelledby="shop-title"><header><h2 id="shop-title">装饰与经营</h2><button id="shop-close" type="button">返回煎饼摊</button></header><div id="shop-body"></div></dialog><dialog id="equipment-dialog" aria-labelledby="equipment-title"><header><h2 id="equipment-title">厨具升级屋</h2><button id="equipment-close" type="button">返回煎饼摊</button></header><div id="equipment-body"></div></dialog><p id="save-status" role="status"></p>
-<p id="orientation">横屏体验更好，转动手机后再开摊</p><p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script type="module" src="./js/main.js"></script></html>
+<p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script type="module" src="./js/main.js"></script></html>

@@ -1,5 +1,13 @@
 # 开发日志 / Development log
 
+## 2026-12-12 · v0.17.0
+
+Checked the phone layout at 390 × 844. Early builds copied strips of wood along with the food. The final renderer draws each tray and tool separately. A browser walkthrough verified practice, skipping to service, pouring, pausing, switching to 640 × 480, closing early with no sales and reaching the equipment shop. No rating appears before the first rating exists.
+
+90 automated tests passed. Two ten-order rule simulations cover both modes, replenishment and festival rewards. Chrome ran three pointer-driven orders. A mouse practice order earned no money. A portrait touch simulation oversalted an order, earned ¥11 and kept the balance across closing and refresh. A test wallet of ¥120 bought the ¥90 rotor. Switching it off and back on, pausing, resuming and finishing the meal by hand yielded ¥42. A deliberately damaged test profile recovered the same wallet and rotor from backup.
+
+The [verification job](https://github.com/fchen6343/jianbing-legend/actions/runs/48953703474) also checked the fourteen stock stations, sauce pixels, localization, purchases, griddle selection, settlement and the next day. A 640 × 480 iframe with a mock GamePix SDK checked readiness, English fallback, host pause/resume and early close without an ad. Physical devices, ten varied human-played orders, platform testing, advertising approval and long-term progression remain open.
+
 ## 2026-12-07 · v0.16.0
 
 Tracked brush travel independently from surface coverage. Added a permanent coat for the ordinary brush and a movable wet edge for the metered brush. Settlement reads the actual sauce dose and time on the griddle, including the second and third pans. Customer remarks appear with the amount paid. If sound is on and the device has a matching local voice, it reads taste complaints aloud. Reworked the right-hand trays using cutouts from the original stall painting. All seven image sheets share a single 340,218-byte art download.

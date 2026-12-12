@@ -6,8 +6,9 @@ Jianbing Legend — a first-person Chinese street-food stall game built with Typ
 
 **在线试玩 / Play online:** https://fchen6343.github.io/jianbing-legend/
 
-点击右上角 **English / 中文** 随时切换语言；偏好保存在当前浏览器。推荐桌面横屏。
-Use **English / 中文** in the top-right corner to switch languages at any time. Your browser remembers the choice. A landscape desktop screen is recommended.
+在首页或暂停菜单的「设置」切换中英文与音效。手机竖屏有独立灶台布局。首次游玩可先点「新手练习」，或点「开始营业」直接接单。
+
+Choose Settings from the title or pause menu to switch language and sound. Play in portrait or landscape. Practice is optional and has no time limit.
 
 下载项目后打开 `play.html`，也可离线游玩。在线页面由 `docs/index.html` 提供，游戏代码和压缩美术一起加载；运行构建会同步更新。
 For offline play, download the project and open `play.html`. GitHub Pages serves `docs/index.html`, refreshed by the build.
@@ -24,8 +25,21 @@ npm run dev
 - [开发日志 / Development log](DEVLOG.md)
 - [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
 
-当前为 v0.15.0 可玩原型，仍在迭代美术、动作与触屏体验。
-v0.15.0 is a playable prototype. Artwork, animation and touch controls are still being refined.
+## v0.17.0 · 操作、经营与发行测试 / Cooking and release tests
+
+首日先做一张单蛋薄脆，再练葱花和香菜。第三单不要香菜，第四单双蛋。开局留出四分钟学做单，之后每天两分半。暂停菜单可以提前收摊。出餐结算后可选择设备、装饰和下一天的玩法。
+
+Start with a simple egg pancake. The first four orders introduce herbs, no cilantro, then a second egg. The first shift lasts four minutes, later shifts two and a half. Close early from Pause. Shop and switch modes between days.
+
+- 普通网页与离线版无广告。运行 `npm run build:gamepix` 生成独立的 [GamePix 测试包](docs/GAMEPIX.md)。
+- The public and offline games are ad-free. The separate GamePix archive is for testing. Platform review and live ads remain pending.
+- [验收记录与限制 / Acceptance and limitations](docs/QUALITY_GATES.md) · [存档恢复 / Save recovery](docs/SAVE_FORMAT.md)
+
+---
+
+以下为历史版本记录，当前操作以[玩法说明](docs/PROJECT_GUIDE.md)为准。
+
+The entries below describe older releases. See the gameplay guide for current controls.
 
 ## v0.13.1 · 第一单 / A shorter first order
 

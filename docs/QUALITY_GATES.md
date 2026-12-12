@@ -14,10 +14,10 @@ This changes implementation priority without cancelling scope. The linked Chines
 |---|---|---|
 | Batter / 摊糊 | v0.10.0 introduces angular coverage, local spreading and circular guidance / 改为旋转覆盖、局部铺开、环形引导 | Representative mouse and touch play; user enjoyment / 鼠标触屏代表性试玩、趣味性反馈 |
 | Seasoning and heat / 刷酱与火候 | Free brushing or three metered doses. Heat continues until bagging. Refused and discounted meals show actual payment. | Human review of brush control, browning pace and local voice |
-| Eggs / 鸡蛋 | v0.11.0: pick, tap, pull shell, settle and spatially spread each egg / 手动拿蛋、敲壳、拉开、落液和逐蛋空间涂抹 | One real double-egg browser order passed; ten-order/human/touch review pending / 一张双蛋浏览器整单通过，十单/真人/触屏待验收 |
+| Eggs / 鸡蛋 | v0.11.0: pick, tap, pull shell, settle and spatially spread each egg / 手动拿蛋、敲壳、拉开、落液和逐蛋空间涂抹 | Double egg logic tested. Human ten-order review pending / 一张双蛋浏览器整单通过，十单/真人/触屏待验收 |
 | Folding / 折叠 | v0.14.6: one upward drag tucks the sides and folds the pancake in half, with rollback and unwrap / 上拖下沿，收边后对折包馅，保留回落和展开 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
 | Automation / 设备 | Independent griddles, optional rotor, timed flipper, metered brush, heavy plate and supply cart / 多锅、摊糊机、翻面器、定量刷、厚底锅和备料推车 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
-| Saves / 存档 | One browser profile, no slots/import/export / 单个本机档案，无三槽导入导出 | Three isolated slots, migration and recovery / 三槽隔离、迁移、恢复 |
+| Saves / 存档 | One local profile, recovery copy and conflict checks / 一份本机档案、备份与冲突检测 | Three isolated slots and file transfers / 三槽隔离及导入导出 |
 | Screens / 场景 | Title offers practice and settings. Management offers the shop, decor, modes and a home icon. / 首页进入练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
 | Long-term / 长线 | Wallet, simple decor/shop and three selectable festivals / 钱包、简易装修升级、三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
 | Characters / 角色 | Three neighbor looks and owner / 三个街坊形象与老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
@@ -50,10 +50,10 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
 
-**Current acceptance / 当前验收**: v0.13.0 includes A1 batter, A2 manual eggs, A3 folds and the A4 first rotor. Seven other devices, three-slot saves and fifty-day content remain incomplete. Physical touch and the ten-order feel review remain pending.
-**当前 A1–A4 首轮增量**：另七类设备、三存档及五十天内容未完成；实体触屏、十单手感和真人趣味性仍待验收。
+## v0.17.0 · 验收范围 / Acceptance
 
-全文逐项差距 / Full itemized audit: [REQUIREMENTS_STATUS.md](REQUIREMENTS_STATUS.md).
+90 项回归测试通过。Chrome 完成了鼠标练习单、竖屏模拟触屏偏咸单和自动摊糊后手工交餐。已测设备开关、暂停续做、提前收摊、刷新、损坏存档恢复，以及 640 × 480 嵌入页的平台模拟回调。详情见[开发日志](../DEVLOG.md)。
 
-A4 线上完整验收因浏览器连接超时未完成；恢复连接后先补自动继续、手动对比和购买/整单路径，不得标为已通过。\
-A4 full live acceptance is incomplete after browser connection timeouts. Verify automatic resume, manual comparison and purchase/whole-order paths before marking it passed.
+Rules and browser automation cover representative orders and recovery. The ten-order simulations in each mode do not establish player enjoyment. Physical touch, ten varied human-played orders, sustained multi-pan balance, three save slots and the fifty-day campaign remain pending. The [portal test build](GAMEPIX.md) has no platform approval or live ad validation.
+
+[早期逐项差距记录 / Earlier itemized audit](REQUIREMENTS_STATUS.md)

@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.15.0 · 摊位经营与多锅制作 / Stall management and parallel griddles**.
+当前版本 / Current version: **v0.17.0 · 横竖屏操作与经营 / Cooking in portrait and landscape**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -17,16 +17,22 @@
 | 折饼 / Folds | 从发光的饼底边向上连续拖一次。左右两翼和下缘随拖动合拢；半途松手会回落，点折叠工具可以展开。 | Drag the highlighted lower edge up once. The sides and bottom follow the drag; short releases roll back. Tap Fold to unwrap. |
 | 交餐 / Serve | 折好后点击纸袋，再点目标顾客。装袋后显示温度。 | Bag the folded pancake, then tap its customer. The bag shows serving temperature. |
 | 补货 / Restock | 点击右侧老板，五秒搬货补齐；库存不够时可在教程中补货。 | Ask the boss to fetch and refill stock in five seconds; practice also supports restocking. |
-| 偷吃 / Theft | 点击夹头或握柄打断伸缩夹，避免丢失最多两份库存。 | Tap a claw tip or grip to stop theft of up to two portions. |
-| 重做 / Retry | 丢弃清理当前饼，已用食材不退；拿起但未打开的蛋不扣库存。 | Discard clears the pancake without refunding used ingredients; unopened eggs use no stock. |
+| 偷吃 / Theft | 横屏点夹头或握柄，竖屏点红色提醒，避免丢失最多两份库存。 | Tap the claw in landscape or the red warning in portrait to stop theft of up to two portions. |
+| 重做 / Retry | 两秒内连点两次丢弃可清理当前饼，已用食材不退；拿起但未打开的蛋不扣库存。 | Tap Discard twice within two seconds to clear the pancake without refunding used ingredients; unopened eggs use no stock. |
 | 暂停 / Pause | 顶部暂停、Escape 或切到其他页面；回到游戏后手动继续。 | Use Pause, Escape or switch away. Resume manually on return. |
-| 双语 / Language | 顶部中文/English 随时切换，保留当前制作；声音按钮统一静音。 | Switch Chinese/English mid-order without resetting; the sound control mutes all cues. |
+| 双语 / Language | 从首页或暂停菜单打开设置，可切换语言与音效。 | Open Settings from the title or pause menu to change language and sound. |
 
 新手教程为不限时的单蛋、甜面酱、单片果篦儿订单，不减少耐心、不产生收入或活动奖励。可跳过、重玩、丢弃、补货、放回未开鸡蛋、退回上一折。
 The untimed tutorial completes a one-egg, sweet-sauce, one-guobier order without patience loss, income or festival rewards. Skip, replay, discard, restock, return unopened eggs and undo folds are supported.
 
-普通/天津模式在空锅且夹子收回时可切换；排队顾客重新点单，耐心、库存和金钱保留。节日只能在局间切换。装饰魅力延长新顾客耐心；当前简单开店仍为 ¥180。
-Switch Classic/Tianjin on an empty griddle with no active claw. Customers reorder while keeping patience, stock and money. Festivals change between days. Charm increases new-customer patience; the current simple shop unlock still costs ¥180.
+开摊前或收摊后可切换普通或天津模式，也可选择节日。装饰魅力延长新顾客耐心；当前简单开店仍为 ¥180。
+Switch Classic or Tianjin mode and choose a festival between shifts. Charm increases new-customer patience; the current simple shop unlock still costs ¥180.
+
+## 火候与奖励 / Heat and rewards
+
+普通锅从倒糊开始计时。约 4 秒熟，48 秒焦边，78 秒糊透。生饼和糊透的饼不能收钱。焦边按程度扣款。练习中可以停下来读提示，饼不会糊。普通刷子反复刷会累积咸度。定量刷能选择薄、标准、浓三档。配方正确、熟度合适、不过咸的订单能连续获得小费和连单分。
+
+Heat starts at the pour. A regular griddle cooks in four seconds, scorches at 48 and burns at 78. Guests refuse raw and burnt food and pay less for scorched or salty meals. Practice prevents scorching. A metered brush limits seasoning. Get consecutive recipes, heat and seasoning right to earn tips and combo points.
 
 ## 开发 / Development
 
@@ -45,14 +51,16 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 | `src/systems/progress.ts` | 一个本机档案的钱包、装饰、活动、模式 / Single local profile: wallet, decor, events and mode |
 | `src/systems/audio.ts` | 有生命周期上限的本机 Web Audio 声音 / Local Web Audio with bounded lifetimes |
 | `src/render/scene.ts` | 卡通 Canvas、实物命中、局部涂抹、折叠与遮挡 / Cartoon Canvas, physical hits, spatial coating, folds and occlusion |
+| `src/render/portrait.ts` | 竖屏灶台布局与触控映射 / Portrait layout and touch mapping |
 | `src/ui.ts` | 可测试的引导、状态和几何 / Testable guidance, readiness and geometry |
 | `src/main.ts` | 单指输入、捕获/释放、暂停、帧循环、存储 / Single-pointer input, capture/release, pause, loop and storage |
 | `src/i18n.ts` | 中英文文字和动态消息 / Bilingual UI and dynamic messages |
 | `assets/*.webp` | 原创卡通街景、四人、食材与短手工具图集 / Original street, four-character, food and short-hand atlases |
 | `tools/build.mjs` | 具名导入 TS 产物的离线打包 / Offline packaging of compiled named-import modules |
 
-实际运行时为 TypeScript 5.8 + Canvas 2D，无付费 API、广告或第三方运行时。Pages 使用 main 分支 `/docs`。当前核心资源内嵌单文件，尚未懒加载所有资源或完成性能/真机验收。
-The actual stack is TypeScript 5.8 + Canvas 2D without paid APIs, ads or third-party runtime. Pages serves main `/docs`. Core art is embedded in one file; lazy loading and performance/device acceptance remain outstanding.
+Pages 从 main 分支的 `docs` 提供游戏。脚本与美术并行下载，下载完毕后统一解码开场。离线版内嵌资源。只有 [GamePix 测试版](GAMEPIX.md) 加载平台 SDK。
+
+Pages downloads the program and art in parallel and waits for all artwork before showing the title. The offline build embeds both. Only the separate portal archive loads the GamePix SDK.
 
 ## 存档与限制 / Saves and limits
 
@@ -61,10 +69,8 @@ Key `jianbing-legend:progress`, version 1, saves wallet, equipped decorations, f
 
 [全文差距 / Full audit](REQUIREMENTS_STATUS.md) · [体验门槛 / Quality gates](QUALITY_GATES.md) · [开发日志 / Development log](../DEVLOG.md).
 
-## 首台厨具 / First device
+## 厨具 / Equipment
 
-营业前后进入厨具屋：免费试用台可选自动/手动、暂停、倒糊重试；手动时直接在试用铁板绕圈。试用使用隔离的钱包/库存对象。¥550 确认升级后默认启用，可在下次营业前关闭；教程不启用自动。设备只摊糊，打蛋、配料、刷酱、三折、交餐仍需操作。
-Enter Workshop between services. The isolated free trial supports automatic/manual, pause and retry; circle its griddle in manual mode. Confirm the ¥550 upgrade to enable it next service, or switch it off before opening. Tutorials stay manual. The machine only spreads batter; eggs, fillings, sauce, folds and service remain interactive.
+在两天之间升级。保温台 ¥12，定量刷 ¥32，备料推车 ¥48，厚底锅 ¥68。第二、三口锅分别 ¥65 和 ¥185。自动摊糊 ¥90，可试用、开关或手动操作。自动翻面 ¥145，在鸡蛋数量足够并摊好后等待三秒。练习中手工制作。
 
-`src/systems/equipment.ts` 独立保存首台价格/转速及购买、配置、工作规则；`rotorOwned`/`rotorOn` 在旧档恢复时默认 false，不改动已有资产。详见 [SAVE_FORMAT.md](SAVE_FORMAT.md)。
-The equipment module contains price/speed, purchase/configuration and working rules. Missing rotor fields default to false when restoring older saves, leaving existing assets intact. See the save format.
+Between shifts you can buy a warmer, metered brush, supply cart, heavy plate or two extra griddles. Try the rotating spreader for free before buying. Auto-flip waits three seconds after the required eggs are spread. Eggs, fillings, sauce, folding and delivery remain hands-on.

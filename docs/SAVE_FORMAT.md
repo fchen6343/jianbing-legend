@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.13.0 仍是一个本机档案，**没有三槽、导出/导入或当前铁板恢复**。这些是后续 B 阶段内容，不能视为已完成。
-v0.13.0 still has one local profile, **not three slots, import/export or in-progress griddle recovery**. Those remain stage B work.
+v0.17.0 仍是一个本机档案，**没有三槽、导出/导入或当前铁板恢复**。这些是后续 B 阶段内容，不能视为已完成。
+v0.17.0 still has one local profile, **not three slots, import/export or in-progress griddle recovery**. Those remain stage B work.
 
 浏览器键 / Browser key: `jianbing-legend:progress`. JSON `version:1`.
 
@@ -18,7 +18,16 @@ v0.13.0 still has one local profile, **not three slots, import/export or in-prog
   "days": 1,
   "tutorial": false,
   "rotorOwned": false,
-  "rotorOn": false
+  "rotorOn": false,
+  "recordStreak": 0,
+  "panCount": 1,
+  "warmerOwned": false,
+  "warmerOn": false,
+  "flipperOwned": false,
+  "flipperOn": false,
+  "kitchenOwned": [],
+  "kitchenEnabled": [],
+  "brushSetting": 2
 }
 ```
 
@@ -28,16 +37,19 @@ v0.13.0 still has one local profile, **not three slots, import/export or in-prog
 | shop | 旧版简单开店 / Existing simple shop unlock |
 | owned / equipped | 已购买/已装上的装饰 ID，不包括厨具 / Owned/equipped decoration IDs, separate from equipment |
 | festival / events | 当前节日与正确订单累计 / Current festival and correct-order counts |
-| mode | classic / tianjin，可在空锅无夹子时切换 / Switchable on an empty griddle without an active claw |
+| mode | classic / tianjin，在营业前后切换 / Switchable between shifts |
 | days / tutorial | 游戏日与教程完成标记 / Game day and tutorial completion |
-| rotorOwned | v0.13.0 新增，可选；真实购买旋转刮板 / Optional v0.13 field: purchased rotating spreader |
-| rotorOn | v0.13.0 新增，可选；拥有设备后的下次营业开关 / Optional v0.13 field: owned device's next-service switch |
+| recordStreak | 正式营业最高连对 / Best clean service streak |
+| panCount | 可用锅数 1–3 / Griddle count |
+| rotorOwned / rotorOn | 自动刮板购买与启用 / Spreader purchase and switch |
+| warmerOwned / warmerOn | 保温台购买与启用 / Warmer purchase and switch |
+| flipperOwned / flipperOn | 自动翻面器购买与启用 / Flipper purchase and switch |
+| kitchenOwned / kitchenEnabled | 定量刷、厚底锅和推车的购买与启用 / Metered brush, heavy plate and cart purchases and switches |
+| brushSetting | 1 薄、2 标准、3 浓 / Light, regular or rich |
 
-旧 profile v1 缺少设备字段时补 false；不会为解锁新功能重设钱包、天数、装饰或活动。设备未拥有时不能仅靠 rotorOn=true 开启。购买扣 550 一次，与开关一起自动保存；试用对象隔离，不写入档案。
-Older v1 profiles default missing device fields to false without resetting wallet, days, decor or festivals. A switch alone cannot enable an unowned device. Purchase spends 550 once and autosaves ownership/switch. Trial state is isolated and never saved to the profile.
+旧版 v1 档案缺失的字段使用默认值。成功保存后，同一浏览器在 `jianbing-legend:progress:backup` 留一份副本。主档缺失或无法解析时尝试读取副本。下一次成功保存会修复主档。两份都无法读取、主档版本较新、另一窗口已修改主档时，停止写入并显示提示。清除网站数据会同时删除两份记录。
 
-读取会校验版本、有限数值、合法装饰/主题/模式和布尔值；数值限制在 0–100000000，天数至少为 1，装饰去重，不能装备未拥有装饰。现阶段非法 JSON/版本退回默认值，尚缺明确的损坏提示与可恢复备份，B 阶段必须改善。
-Loading validates version, finite numbers, known decor/themes/modes and booleans. Numbers clamp to 0–100000000, days to at least one; decor is deduplicated and unowned items cannot be equipped. Invalid JSON/versions currently fall back to defaults; explicit corruption notices and recovery backups remain stage B work.
+Missing v1 fields use defaults. A successful write also copies the latest transaction to the local backup. A missing or unreadable primary can recover from that copy. The next save repairs the primary. Bad data without a usable copy, a newer primary version or changes in another tab block writes and show a notice. Clearing site data removes both copies.
 
 其他键 / Other keys: `jianbing-legend:language`, `jianbing-legend:muted`, `jianbing-legend:last-day`. 最近一天成绩不是完整经营档案。数据只存本浏览器，不跨设备同步。
 The last-day record is not a full game save. Data stays in this browser without cross-device synchronization.

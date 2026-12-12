@@ -1,30 +1,136 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.16.0">
+<meta name="application-version" content="0.17.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#241e19;color:#ffdf9f;font-family:system-ui}body{display:grid;place-items:center;background:radial-gradient(ellipse at center,#594431,#241e19 75%)}#game-shell{position:relative;width:min(100vw,177.777vh);height:min(56.25vw,100vh);box-shadow:0 0 80px #0008}canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}#toolbar{position:absolute;right:1.6%;top:3.5%;display:flex;gap:6px}#toolbar button{border:1px solid #efddb344;border-radius:9px;background:#48392deF;color:#fff0cc;min-width:clamp(26px,3vw,38px);height:clamp(28px,3.2vw,39px);padding:0 9px;cursor:pointer;font:600 clamp(10px,1.05vw,13px) system-ui;box-shadow:0 3px 8px #20140e33;transition:background .15s,transform .15s}#toolbar button:hover{background:#805436;transform:translateY(-1px)}#toolbar button:focus-visible{outline:2px solid #ffe0a2;outline-offset:3px}#toolbar button:disabled{opacity:.45;cursor:default;transform:none}#orientation{display:none}#accessible{position:absolute;left:-9999px}@media(orientation:portrait){#orientation{display:block;position:fixed;bottom:14px;left:10px;right:10px;text-align:center;font-size:13px;color:#e3c29a}#toolbar{gap:3px}#toolbar button{padding:0 5px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#241e19;color:#ffdf9f;font-family:system-ui}body{display:grid;place-items:center;background:radial-gradient(ellipse at center,#594431,#241e19 75%)}#game-shell{position:relative;width:min(100vw,177.777vh);height:min(56.25vw,100vh);box-shadow:0 0 80px #0008}canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}#toolbar{position:absolute;right:1.6%;top:3.5%;display:flex;gap:6px}#toolbar button{border:1px solid #efddb344;border-radius:9px;background:#48392deF;color:#fff0cc;min-width:clamp(26px,3vw,38px);height:clamp(28px,3.2vw,39px);padding:0 9px;cursor:pointer;font:600 clamp(10px,1.05vw,13px) system-ui;box-shadow:0 3px 8px #20140e33;transition:background .15s,transform .15s}#toolbar button:hover{background:#805436;transform:translateY(-1px)}#toolbar button:focus-visible{outline:2px solid #ffe0a2;outline-offset:3px}#toolbar button:disabled{opacity:.45;cursor:default;transform:none}#accessible{position:absolute;left:-9999px}@media(orientation:portrait){#toolbar{gap:3px}#toolbar button{padding:0 5px}}
+#loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#34271f;color:#ffe8bb;font-size:clamp(14px,2vw,25px);margin:0}#loading[hidden]{display:none}.loading-inner{width:min(78vw,320px);text-align:center;padding:16px}.loading-inner p{margin:0 0 12px}.loading-inner progress{display:block;width:100%;height:9px;accent-color:#ecae70}.loading-inner span{font-size:14px;font-variant-numeric:tabular-nums}#loading:not([hidden])~*{visibility:hidden}[hidden],#management [hidden],#lobby[hidden],#toolbar[hidden]{display:none!important}
+</style>
+<style data-play>
 #management{position:absolute;right:1.6%;top:13%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:23%}#management button,dialog button{font:600 13px system-ui;background:#805239;color:#fff5dd;border:1px solid #c59d6d;border-radius:8px;padding:9px 12px;cursor:pointer}#management button{font-size:clamp(9px,1vw,13px);padding:6px 9px}button:disabled{opacity:.45;cursor:default}dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;border:1px solid #d6b788;border-radius:20px;padding:25px;background:#fff5df;color:#563c2b;box-shadow:0 15px 100px #0008}dialog::backdrop{background:#21190edb}dialog h2{margin:0}dialog p{line-height:1.5;font-size:13px}dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-25px;padding:12px 0;background:#fff5df;z-index:1}.shop-balance{font-weight:bold;font-size:19px!important}.shop-settings{display:grid;grid-template-columns:1fr 1fr;gap:20px}.decor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.decor-grid article{background:#efdfbd;border-radius:12px;padding:15px}.decor-grid h3{font-size:16px}.festival-tabs{display:flex;gap:8px;flex-wrap:wrap}button[aria-pressed=true]{background:#b95d38!important}#save-status{position:fixed;bottom:0;background:#6d312b;color:white;font-size:12px;margin:0}@media(max-width:600px){.decor-grid{grid-template-columns:1fr 1fr}.shop-settings{grid-template-columns:1fr}dialog{padding:15px}dialog header{top:-15px}}
-#decor-preview{width:100%;max-width:640px;aspect-ratio:16/9;height:auto;border-radius:12px;display:block;touch-action:auto}button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.equipment-details,.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.equipment-details{justify-content:space-between;background:#f0e1bd;padding:15px;border-radius:12px}.equipment-details h3{margin:0}.equipment-details p{margin:7px 0}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#34271f;color:#ffe8bb;font-size:clamp(14px,2vw,25px);margin:0}#loading[hidden]{display:none}.loading-inner{width:min(78vw,320px);text-align:center;padding:16px}.loading-inner p{margin:0 0 12px}.loading-inner progress{display:block;width:100%;height:9px;accent-color:#ecae70}.loading-inner span{font-size:14px;font-variant-numeric:tabular-nums}#loading:not([hidden])~*{visibility:hidden}[hidden],#management [hidden],#lobby[hidden],#toolbar[hidden]{display:none!important}
-#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}.equipment-details+.equipment-details{margin-top:10px}
+#decor-preview{width:100%;max-width:640px;aspect-ratio:16/9;height:auto;border-radius:12px;display:block;touch-action:auto}button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.equipment-details,.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.equipment-details{justify-content:space-between;background:#f0e1bd;padding:15px;border-radius:12px}.equipment-details h3{margin:0}.equipment-details p{margin:7px 0}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}.equipment-details+.equipment-details{margin-top:10px}
 #pans,#flip-timer{position:absolute;left:1.6%;top:39%;display:flex;gap:.35cqw}#pans button,#flip-timer{font:600 clamp(9px,1.1cqw,15px) system-ui;color:#fff3d3;background:#44362bed;border:1px solid #ad906d;border-radius:7px;padding:.55em .65em}#flip-timer{top:42.7%;pointer-events:none}
 #home-open{position:absolute;z-index:1;top:3%;left:2%;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid #ad8a62;background:#453125ed;color:#ffe5b3;cursor:pointer}#home-open:hover,#home-open:focus-visible{background:#805338;color:#fff4d6;outline:2px solid #e7bc73}
-#end-day{position:absolute;left:37.1%;width:25.8%;top:62%;height:4.8%;padding:0;border:1px solid #ba9770;border-radius:7px;background:#f1dfbf;color:#69432c;font:600 clamp(11px,1.3cqw,17px) system-ui;cursor:pointer}.brush-dose{font-weight:600}.brush-dose select{min-height:32px;border:1px solid #bc9970;border-radius:5px;background:#fff5df;color:#5a3b26}
+.brush-dose{font-weight:600}.brush-dose select{min-height:32px;border:1px solid #bc9970;border-radius:5px;background:#fff5df;color:#5a3b26}
+
+body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#game-shell{isolation:isolate}
+#game-shell canvas{touch-action:none;-webkit-touch-callout:none}
+button,select{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid #e8b45f;outline-offset:3px}
+#toolbar button{min-width:38px;min-height:38px;font-size:17px}
+#toolbar{right:1.6%;top:2%}
+#pause-menu{position:absolute;inset:0;display:grid;place-items:center;background:#24170eb3;z-index:5}
+.pause-paper{width:min(380px,90%);border:1px solid #fff3c9;border-radius:20px;padding:clamp(12px,2cqw,26px);background:#fff1d6;color:#502c1f;box-shadow:0 10px 34px #23130666;text-align:center}
+.pause-paper h2{margin:0;font:700 clamp(21px,3cqw,32px)/1.2 Georgia,"Songti SC",serif}
+#pause-report{font-size:14px;margin:10px 0 16px;color:#6b4430;font-variant-numeric:tabular-nums}
+.pause-actions{display:flex;gap:9px;margin-top:9px}
+.pause-paper button,#retry{border:1px solid #c69c6c;background:#efdab5;color:#693b25;padding:8px 12px;border-radius:10px;min-height:44px;font:600 15px system-ui}
+#resume-service{width:100%;background:#b44e2c;color:#fff8e6;border-color:#98391d}
+.pause-actions button:first-child{flex:1}
+.pause-actions button:not(:first-child){flex:2}
+#retry{display:block;margin:16px auto 0}
+#lobby{width:51%;top:9%;height:83%}
+#lobby-day{color:#ffda98;font-size:clamp(13px,1.55cqw,21px);font-variant-numeric:tabular-nums;letter-spacing:.035em}
+#lobby-summary,#festival-goal{font-size:clamp(13px,1.6cqw,21px);color:#f6e1bf;line-height:1.4;margin:.55em 0 1em}
+#festival-goal{margin:0 0 1em;color:#ffe2a6}
+#open-day{min-height:42px;border-radius:12px;font-size:clamp(15px,1.85cqw,23px);box-shadow:inset 0 1px #ffcc93,0 3px #83351f}
+#open-day:hover{background:#cb6034}
+#management{gap:clamp(6px,.75cqw,11px);margin-top:clamp(11px,1.65cqw,22px)}
+#management button{font-size:clamp(12px,1.35cqw,18px);min-height:38px;border-color:#d2a570a8;border-radius:10px}
+#management button:hover{background:#7a4429}
+#day-receipt{display:grid;width:min(100%,440px);grid-template-columns:1fr 1fr;gap:5px 18px;padding:12px 0;margin:5px 0 10px;border-block:1px dashed #f4d3a987;font-size:clamp(12px,1.5cqw,20px);font-variant-numeric:tabular-nums}
+#day-receipt div{display:flex;justify-content:space-between;align-items:baseline;color:#f6dcb5;gap:5px}
+#day-receipt b{color:#fff5dd}
+#game-shell[data-screen="summary"] #lobby h1{font-size:4.4cqw}
+#game-shell[data-screen="summary"] #lobby-summary{font-weight:650;color:#ffda94;margin:.22em 0;font-size:clamp(15px,2.3cqw,26px)}
+#game-shell[data-screen="summary"] #festival-goal{font-size:clamp(12px,1.3cqw,17px);margin-bottom:.7em}
+#pans{top:36%;left:1.4%;gap:4px}
+#pans button,#flip-timer{padding:.58em .62em;min-height:32px;font-size:clamp(11px,1.15cqw,15px)}
+#pans button[data-hot=true]{border:2px solid #ffe3a7;background:#9e361a!important}
+#flip-timer{top:auto;bottom:54%;left:auto;right:1.8%;min-height:0;font-size:clamp(10px,1.15cqw,15px);padding:4px 9px}
+dialog{overscroll-behavior:contain;touch-action:pan-y}
+dialog header{border-bottom:1px solid #dec49c;margin-bottom:12px;z-index:3}
+dialog button:hover:enabled{background:#9e5030}
+dialog h2{font-size:clamp(20px,3vw,27px)}
+.equipment-details>div:first-child{flex:1 1 240px}
+.equipment-details h3{color:#603720;font-size:17px}
+.equipment-details p{max-width:62ch}
+.equipment-details button{white-space:normal}
+#brush-dose{font-size:16px;min-height:40px;padding:3px 9px}
+#save-status:empty{display:none}
+#save-status{z-index:6;pointer-events:none;border-radius:6px;padding:4px 8px;max-width:95vw}
+@media(max-width:920px) and (orientation:landscape){
+ #home-open{width:37px;height:37px;top:3%;left:1.4%}
+ #lobby{left:9%;width:54%;height:95%;top:2.5%}
+ #lobby h1{font-size:5cqw}
+ #lobby-summary{margin:.3em 0 .8em}
+ #management button{padding:.45em .6em}
+ #day-receipt{padding:7px 0;margin:4px 0 7px;gap:2px 15px}
+ #pans{top:35%;max-width:38%;gap:2px}
+ #pans button{padding:4px;min-width:45px;line-height:1.1}
+ #flip-timer{bottom:54.5%;right:1%}
+ .equipment-details{padding:11px}
+ dialog{padding:14px}dialog header{top:-14px;padding:6px 0}
+}
+@media(orientation:portrait){
+ #game-shell{width:min(100vw,52.94vh);height:min(188.89vw,100vh);width:min(100vw,52.94dvh);height:min(188.89vw,100dvh);overflow:hidden;background:#35251d}
+ #game-shell:not([data-screen="service"]) #game{position:absolute;width:176%;height:auto;left:-78%;top:0}
+ #game-shell:not([data-screen="service"])::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,#34241c 54%);pointer-events:none}
+ #game-shell[data-screen="summary"]::after{background:linear-gradient(transparent 25%,#25302c 50%)}
+ #home-open,#toolbar{z-index:2;top:1.1%}
+ #home-open{left:3%}
+ #toolbar button{height:38px;min-height:34px;min-width:36px}
+ #lobby{left:5%;width:90%;top:42%;height:56%;align-items:center;text-align:center;z-index:1}
+ #lobby h1,#game-shell[data-screen="summary"] #lobby h1{font-size:10cqw}
+ #lobby-day{font-size:4cqw}
+ #lobby-summary,#festival-goal{font-size:4cqw}
+ #open-day{width:90%;font-size:5cqw;min-height:46px}
+ #management{width:100%;justify-content:center;gap:2cqw;margin-top:5cqw}
+ #management button{padding:.65em .6em;min-height:43px;font-size:clamp(12px,3.65cqw,17px)}
+ #day-receipt{font-size:3.6cqw}
+ #game-shell[data-screen="summary"] #lobby{top:37%;height:62%}
+ #game-shell[data-screen="summary"] #lobby-summary{font-size:5.3cqw}
+ #game-shell[data-screen="summary"] #festival-goal{font-size:3.9cqw}
+ #pans{top:30%;left:1.5%;gap:3px}
+ #pans button{min-height:32px;padding:4px 6px;font-size:3cqw}
+ #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}
 </style>
-<main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><nav id="toolbar"><button id="leave-practice" hidden></button><button id="pause-settings" hidden></button><button id="pause" type="button">Ⅱ</button></nav>
-<button type="button" id="end-day" hidden></button>
+<main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>
+<nav id="toolbar"><button id="pause" type="button">Ⅱ</button></nav>
+<section id="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+ <div class="pause-paper">
+  <h2 id="pause-title"></h2><p id="pause-report"></p>
+  <button type="button" id="resume-service"></button>
+  <div class="pause-actions"><button type="button" id="pause-settings"></button><button type="button" id="leave-practice" hidden></button><button type="button" id="end-day" hidden></button></div>
+ </div>
+</section>
 <nav id="pans" aria-label="煎锅" hidden></nav><aside id="flip-timer" hidden></aside>
 <button id="home-open" type="button" hidden aria-label="返回主菜单"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h5v-6h3v6h5V9"/></svg></button>
-<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><button id="open-day" type="button"></button>
+<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="festival-goal" hidden></p><button id="open-day" type="button"></button>
 <nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button></section></dialog>
 <dialog id="mode-dialog"><header><h2 id="mode-title"></h2><button id="mode-close">返回</button></header><div id="mode-options" class="settings-list"></div></dialog><dialog id="shop-dialog" aria-labelledby="shop-title"><header><h2 id="shop-title">装饰与经营</h2><button id="shop-close" type="button">返回煎饼摊</button></header><div id="shop-body"></div></dialog><dialog id="equipment-dialog" aria-labelledby="equipment-title"><header><h2 id="equipment-title">厨具升级屋</h2><button id="equipment-close" type="button">返回煎饼摊</button></header><div id="equipment-body"></div></dialog><p id="save-status" role="status"></p>
-<p id="orientation">横屏体验更好，转动手机后再开摊</p><p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script>(()=>{let language = 'zh';
+<p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script>(()=>{let language = 'zh';
 function getLanguage() { return language; }
 function setLanguage(value) { language = value; }
+function initialLanguage(saved, system) {
+    if (saved === 'zh' || saved === 'en')
+        return saved;
+    return /^zh(-|$)/i.test(system) ? 'zh' : 'en';
+}
 const english = {
+    "新手练习": "Practice",
+    "从蛋黄开始拖动，把蛋液涂到整张饼": "Start on the yolk, then sweep over the pancake",
+    "至少还要一颗蛋，按订单补齐再翻面": "Add the remaining egg before flipping",
+    "这口锅还空着": "This griddle is empty",
+    "饼边还在合拢，马上就能装袋": "Let the fold settle before bagging",
+    "先把饼折好再装袋": "Fold the pancake before bagging it",
+    "再点一次丢弃这张饼": "Tap again to discard this pancake",
     "收摊后可以切换模式": "Change recipe mode after closing.",
     "向上折饼": "Fold upwards",
     "按住饼的下沿，向上拖拢": "Hold the lower edge and drag up to wrap",
@@ -74,7 +180,6 @@ const english = {
     "鸡蛋落到饼上了，从蛋黄开始摊匀": "Egg landed. Start at the yolk and spread it out.",
     "点饼面中央敲蛋，再按住向两侧拉开": "Tap the pancake to crack, then hold and pull to either side",
     "点蛋盘拿蛋，敲开并拉开蛋壳；共两个": "Pick up, crack and open two eggs, one at a time",
-    "从蛋黄开始拖动，把蛋液涂到整张饼": "Start at the yolk; sweep the egg over the whole pancake",
     "点饼面中央敲一下 · 再点蛋盘可放回": "Tap the pancake to crack \u00b7 Tap the tray to return",
     "库存充足": "Stock full", "新鲜食材": "FRESH FOOD", "补满": "Full!", "夹子收好啦": "Claw retracted!", "有人用夹子偷吃！快点夹子！": "A sneaky claw! Tap it!", "叮！夹子收回去，想吃得先点单！": "Clink! Retract that claw and order first!", "请先交餐或清空铁板，再切换模式": "Serve or clear the griddle before changing mode", "模式已切换，顾客已重新点单": "Mode changed. Customers have reordered.",
     "点击加一份": "Tap to add one portion", "请先完成箭头指向的步骤": "Follow the arrow to finish this step first", "练习不限时，可丢弃重来": "Untimed practice. Discard to start again.", "跳过教程": "Skip tutorial", "点击面糊壶，开始制作": "Tap the batter pitcher to begin", "加入双蛋": "Add two eggs", "点击鸡蛋两次，订单需要两个蛋": "Tap eggs twice: this order needs two", "撒上葱花": "Add scallions", "点击葱花桶，加一份葱花": "Tap scallions to add one portion", "加入甜面酱": "Add sweet sauce", "点击甜面酱桶，加一份酱": "Tap sweet sauce to add one portion", "放入果篦儿": "Add guobier crisp", "点击脆片托盘，加一片果篦儿": "Tap the crisp tray to add one sheet",
@@ -241,7 +346,7 @@ const decorations = [
     { id: 'dragon-reward', zh: '端午奖励 · 彩绳', en: 'Dragon Boat reward · Ribbons', cost: 0, charm: 3, festival: 'dragon' },
     { id: 'autumn-reward', zh: '中秋奖励 · 星灯', en: 'Mid-Autumn reward · Stars', cost: 0, charm: 3, festival: 'autumn' }
 ];
-function freshProfile() { return { version: 1, brushSetting: 2, kitchenOwned: [], kitchenEnabled: [], wallet: 0, shop: false, owned: [], equipped: [], festival: 'spring', events: { spring: 0, dragon: 0, autumn: 0 }, mode: 'classic', days: 1, tutorial: false, rotorOwned: false, rotorOn: false, warmerOwned: false, warmerOn: false, panCount: 1, flipperOwned: false, flipperOn: false }; }
+function freshProfile() { return { version: 1, recordStreak: 0, brushSetting: 2, kitchenOwned: [], kitchenEnabled: [], wallet: 0, shop: false, owned: [], equipped: [], festival: 'spring', events: { spring: 0, dragon: 0, autumn: 0 }, mode: 'classic', days: 1, tutorial: false, rotorOwned: false, rotorOn: false, warmerOwned: false, warmerOn: false, panCount: 1, flipperOwned: false, flipperOn: false }; }
 function restoreProfile(raw) { const p = freshProfile(); try {
     const v = JSON.parse(raw || 'null');
     if (!v || v.version !== 1)
@@ -251,6 +356,7 @@ function restoreProfile(raw) { const p = freshProfile(); try {
     p.kitchenOwned = kitchenTools.filter(id => Array.isArray(v.kitchenOwned) && v.kitchenOwned.includes(id));
     p.kitchenEnabled = p.kitchenOwned.filter(id => Array.isArray(v.kitchenEnabled) && v.kitchenEnabled.includes(id));
     p.wallet = n(v.wallet);
+    p.recordStreak = n(v.recordStreak);
     p.panCount = Math.min(3, Math.max(1, n(v.panCount)));
     p.flipperOwned = v.flipperOwned === true;
     p.flipperOn = p.flipperOwned && v.flipperOn === true;
@@ -286,6 +392,78 @@ function rewardService(p, earned, correct) { p.wallet += earned; if (correct) {
         p.equipped.push(id);
     }
 } }
+// A second local copy protects the most recent completed transaction, not a live pan.
+const progressKey = 'jianbing-legend:progress';
+const backupKey = progressKey + ':backup';
+function snapshotState(raw) {
+    if (raw === null)
+        return 'empty';
+    try {
+        const value = JSON.parse(raw);
+        if (Number.isInteger(value?.version) && value.version > 1)
+            return 'newer';
+        if (value?.version === 1 && Number.isFinite(value.wallet) && value.wallet >= 0)
+            return 'ok';
+    }
+    catch { }
+    return 'invalid';
+}
+class ProfileStore {
+    constructor(getStorage) {
+        this.expected = null;
+        this.status = 'ok';
+        let raw = null;
+        try {
+            this.storage = getStorage();
+            raw = this.expected = this.storage.getItem(progressKey);
+            const state = snapshotState(raw);
+            if (state === 'newer')
+                this.status = 'newer';
+            else if (state !== 'ok') {
+                const backup = this.storage.getItem(backupKey);
+                if (snapshotState(backup) === 'ok') {
+                    raw = backup;
+                    this.status = 'restored';
+                }
+                else if (state === 'invalid' || backup !== null)
+                    this.status = 'invalid';
+            }
+        }
+        catch {
+            this.status = 'unavailable';
+            this.storage = undefined;
+        }
+        this.profile = restoreProfile(raw);
+    }
+    save() {
+        if (!this.storage || this.status === 'invalid' || this.status === 'newer' || this.status === 'changed')
+            return false;
+        const raw = JSON.stringify(this.profile);
+        try {
+            // Another tab may have completed a day since this copy was loaded.
+            if (this.storage.getItem(progressKey) !== this.expected) {
+                this.status = 'changed';
+                return false;
+            }
+            if (raw === this.expected && this.status === 'ok')
+                return true;
+            this.storage.setItem(progressKey, raw);
+            this.expected = raw;
+            this.status = 'ok';
+        }
+        catch {
+            this.status = 'unavailable';
+            return false;
+        }
+        try {
+            this.storage.setItem(backupKey, raw);
+        }
+        catch {
+            this.status = 'no-backup';
+        }
+        return true;
+    }
+}
 
 
 
@@ -356,6 +534,7 @@ class Cooking {
         this.foldGrab = null;
         this.rotorAngle = 0;
         this.rotorDeploy = 0;
+        this.rollingBack = false;
     }
     get scorchAt() { return cookTimes.scorch + (this.heavyPlate ? 20 : 0); }
     get charAt() { return cookTimes.char + (this.heavyPlate ? 25 : 0); }
@@ -463,6 +642,11 @@ class Cooking {
             this.brushSauce(x, y, distance);
     }
     beginBrush(x, y) {
+        // A quick swipe may have left the yolk by its first move event.
+        if (this.stage === 'egg' && this.eggLayers.some(egg => egg.age >= .28 && egg.spread < 1)) {
+            this.eggLast = { x, y };
+            this.eggStrokeBreak = false;
+        }
         if (this.stage === 'flipped' && ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 <= 1)
             this.brushTip = { x, y };
     }
@@ -521,7 +705,7 @@ class Cooking {
             if (!connected)
                 egg.loaded = false;
             let move = !connected || !egg.loaded;
-            for (let n = 1; n <= steps; n++) {
+            for (let n = connected && !egg.loaded ? 0 : 1; n <= steps; n++) {
                 const px = connected ? last.x + (x - last.x) * n / steps : x, py = connected ? last.y + (y - last.y) * n / steps : y;
                 const near = (ax, ay) => Math.hypot(px - ax, (py - ay) * 2.2) < 42;
                 if (!egg.loaded && (near(egg.x, egg.y) || eggAreas.some((a, i) => egg.covered[i] && near(a.x, a.y)))) {
@@ -582,6 +766,7 @@ class Cooking {
         if (!this.canFold())
             return false;
         this.stage = 'folding';
+        this.rollingBack = false;
         this.foldProgress = 0;
         this.releaseFold();
         this.endStroke();
@@ -595,6 +780,7 @@ class Cooking {
             return false;
         if (this.stage !== 'folding' && !this.fold())
             return false;
+        this.rollingBack = false;
         this.foldDragging = true;
         this.foldGrab = { x, y };
         this.foldProgress = 0;
@@ -612,7 +798,12 @@ class Cooking {
         this.releaseFold();
         return true;
     }
-    releaseFold() { this.foldDragging = false; this.foldGrab = null; }
+    releaseFold() {
+        if (this.foldDragging && this.stage === 'folding')
+            this.rollingBack = true;
+        this.foldDragging = false;
+        this.foldGrab = null;
+    }
     undoFold() {
         if (this.stage !== 'folded' && this.stage !== 'folding')
             return false;
@@ -620,17 +811,31 @@ class Cooking {
         this.foldTime = 0;
         this.releaseFold();
         this.stage = 'flipped';
-        this.flippedFor = 0;
+        this.flippedFor = 1;
         this.autoFlipTime = 0;
         return true;
     }
     bag() { if (this.stage !== 'folded' || this.foldTime < .22)
         return false; this.stage = 'bagged'; this.foldTime = 0; return true; }
-    tick(dt) { this.flippedFor += dt; if (this.stage === 'folding' && !this.foldDragging)
-        this.foldProgress = Math.max(0, this.foldProgress - dt * 5); for (const egg of this.eggLayers)
-        egg.age += dt; if (this.stage !== 'empty' && this.stage !== 'bagged')
-        this.heat += dt; if (this.stage === 'folded' || this.stage === 'bagged')
-        this.foldTime += dt; }
+    tick(dt) {
+        if (!Number.isFinite(dt) || dt <= 0)
+            return;
+        this.flippedFor += dt;
+        if (this.stage === 'folding' && this.rollingBack) {
+            this.foldProgress = Math.max(0, this.foldProgress - dt * 5);
+            if (!this.foldProgress) {
+                this.rollingBack = false;
+                this.stage = 'flipped';
+                this.flippedFor = 1;
+            }
+        }
+        for (const egg of this.eggLayers)
+            egg.age += dt;
+        if (this.stage !== 'empty' && this.stage !== 'bagged')
+            this.heat += dt;
+        if (this.stage === 'folded' || this.stage === 'bagged')
+            this.foldTime += dt;
+    }
 }
 // One drag folds the two wings and then the lower flap. The input stays on the lower edge.
 const foldTarget = { x: 640, y: 572, tx: 640, ty: 470, w: 252, h: 58 };
@@ -692,10 +897,10 @@ class Game {
         this.cooking.endStroke();
         this.cooking.releaseFold();
         this.cooking.releaseEgg();
-        this.panOrders[this.activePan] = this.next;
+        this.panOrders[this.activePan] = this.cooking.stage === 'empty' ? 0 : this.next;
         this.activePan = index;
         const old = this.panOrders[index];
-        const free = this.customers.find(c => !this.panOrders.some((id, i) => i !== index && id === c.id));
+        const free = this.freeCustomer();
         this.next = this.customers.find(c => c.id === old)?.id ?? free?.id ?? this.customers[0]?.id ?? 0;
         return true;
     }
@@ -705,6 +910,8 @@ class Game {
         this.tutorial = tutorial;
         this.openingService = openingService;
         this.reaction = null;
+        this.cleanServed = 0;
+        this.closedEarly = false;
         this.pans = [];
         this.activePan = 0;
         this.panOrders = [];
@@ -738,15 +945,23 @@ class Game {
     closeDay() {
         if (!this.started || this.ended || !this.paused || this.tutorial)
             return false;
+        this.closedEarly = true;
         this.paused = false;
         this.time = 0;
         this.ended = true;
         return true;
     }
+    get needsEgg() { return (this.target?.recipe.egg || 1) > (this.cooking.ingredients.egg || 0); }
     get guidedOrder() { return this.openingService && this.openingCompleted < 4; }
     get availableFoods() { return foods.filter(([id]) => this.profile.mode !== 'tianjin' || ['batter', 'egg', 'scallion', 'cilantro', 'sweet', 'chili', 'crisp', 'youtiao'].includes(id)); }
-    addFood(id) { if (!this.availableFoods.some(f => f[0] === id))
-        return '天津模式不提供这种配料'; const message = this.cooking.add(id, this.inventory); return this.profile.mode === 'tianjin' ? message.replace('薄脆', '果篦儿') : message; }
+    addFood(id) {
+        if (id === 'egg' && !this.cooking.heldEgg && this.pans.filter(p => p.heldEgg).length >= this.inventory.stock.egg)
+            return '用完了，叫右侧老板补货';
+        if (!this.availableFoods.some(f => f[0] === id))
+            return '天津模式不提供这种配料';
+        const message = this.cooking.add(id, this.inventory);
+        return this.profile.mode === 'tianjin' ? message.replace('薄脆', '果篦儿') : message;
+    }
     makeRecipe() {
         if (this.tutorial)
             return { batter: 1, egg: 1, sweet: 1, crisp: 1 };
@@ -784,7 +999,7 @@ class Game {
         if (this.tutorial)
             c.noCilantro = true;
         this.customers.push(c);
-        if (!this.next)
+        if (!this.next || (this.cooking.stage === 'empty' && this.panOrders.some((id, i) => i !== this.activePan && id === this.next)))
             this.next = c.id;
     }
     canSwitchMode() { return !this.started || this.ended; }
@@ -796,7 +1011,20 @@ class Game {
         c.recipe = this.makeRecipe();
         c.noCilantro = (!this.guidedOrder || this.openingCompleted >= 2) && !c.recipe.cilantro;
     } this.message = '模式已切换，顾客已重新点单'; return true; }
-    get target() { return this.customers.find(c => c.id === this.next) || this.customers[0]; }
+    freeCustomer() {
+        return this.customers.find(c => !this.panOrders.some((id, i) => i !== this.activePan && id === c.id && this.pans[i].stage !== 'empty')) || this.customers[0];
+    }
+    get target() { return this.customers.find(c => c.id === this.next) || this.freeCustomer(); }
+    // A reserved order stays with the griddle already cooking it.
+    selectCustomer(id) {
+        if (!this.customers.some(c => c.id === id))
+            return false;
+        const reserved = this.panOrders.findIndex((order, i) => i !== this.activePan && order === id && this.pans[i].stage !== 'empty');
+        if (reserved !== -1)
+            return this.switchPan(reserved);
+        this.next = id;
+        return true;
+    }
     serve() {
         const p = this.cooking, c = this.target;
         if (p.stage !== 'bagged' || !c || this.ended || this.paused) {
@@ -814,6 +1042,10 @@ class Game {
         const rating = refused ? 0 : Math.max(5, (correct ? Math.round(65 + 25 * c.patience / c.max + 10 * this.servingWarmth / 100) : 20) - (taste.salty ? 7 : 0) - (taste.doneness === 'scorched' ? 19 : 0));
         this.streak = cleanOrder && !this.tutorial ? this.streak + 1 : 0;
         this.bestStreak = Math.max(this.bestStreak, this.streak);
+        if (cleanOrder && !this.tutorial) {
+            this.cleanServed++;
+            this.profile.recordStreak = Math.max(this.profile.recordStreak, this.streak);
+        }
         const chain = Math.max(0, this.streak - 1), bonus = Math.min(4, chain) * 10;
         const earned = this.tutorial ? 0 : mealPrice + Math.min(5, chain);
         this.bonusPoints += bonus;
@@ -836,8 +1068,11 @@ class Game {
             this.message = receipt + (!correct ? ' · ' + recipeFeedback(c.recipe, actual) : '') + (bonus ? (zh ? ` · 连单 +${bonus} 分` : ` · Combo +${bonus} pts`) : '');
         }
         this.customers = this.customers.filter(v => v.id !== c.id);
-        this.next = this.customers[0]?.id || 0;
+        this.panOrders[this.activePan] = 0;
+        this.next = this.freeCustomer()?.id || 0;
         this.cooking = this.newPan();
+        if (this.theft?.customer === c.id)
+            this.theft = null;
         if (this.openingService && !this.tutorial && !this.customers.length) {
             this.newCustomer();
             this.spawn = this.profile.shop ? 5 : 9;
@@ -847,7 +1082,7 @@ class Game {
     slap() { if (!this.theft || this.theft.slapped)
         return false; this.theft.reach = theftReach(this.theft.remaining); this.theft.slapped = true; this.theft.remaining = .65; this.message = '叮！夹子收回去，想吃得先点单！'; return true; }
     tick(dt) {
-        if (!this.started || this.ended || this.paused)
+        if (!this.started || this.ended || this.paused || !Number.isFinite(dt) || dt <= 0)
             return;
         dt = Math.min(dt, .1);
         if (this.reaction && (this.reaction.age += dt) > 2.8)
@@ -855,6 +1090,8 @@ class Game {
         if (this.tutorial) {
             this.inventory.tick(dt);
             this.cooking.tick(dt);
+            // Leave time to read every instruction. Heat still rises during the initial cook.
+            this.cooking.heat = Math.min(this.cooking.heat, 12);
             if (!this.customers.length)
                 this.newCustomer();
             return;
@@ -890,7 +1127,7 @@ class Game {
         if (this.theft && !this.customers.some(c => c.id === this.theft.customer))
             this.theft = null;
         if (!this.customers.some(c => c.id === this.next))
-            this.next = this.customers[0]?.id || 0;
+            this.next = this.freeCustomer()?.id || 0;
         if (!this.guidedOrder)
             this.theftIn -= dt;
         if (!this.theft && this.theftIn <= 0 && this.customers.length) {
@@ -1257,7 +1494,7 @@ function nextAction(g) {
 }
 function ingredientStatus(g, id) { const expected = g.target?.recipe[id] || 0, actual = g.cooking.ingredients[id] || 0; return actual > expected ? 'extra' : actual >= expected && expected > 0 ? 'done' : 'needed'; }
 function toolEnabled(g, id) { const p = g.cooking; if (p.heldEgg)
-    return id === 'discard'; return id === 'discard' ? p.stage !== 'empty' : id === 'scrape' ? ['batter', 'egg', 'flipped'].includes(p.stage) : id === 'flip' ? p.stage === 'egg' && !!p.ingredients.egg && p.eggSpread >= 1 : id === 'fold' ? (['folding', 'folded'].includes(p.stage) || p.canFold()) : id === 'bag' ? p.stage === 'folded' && p.foldTime >= .22 : true; }
+    return id === 'discard'; return id === 'discard' ? p.stage !== 'empty' : id === 'scrape' ? ['batter', 'egg', 'flipped'].includes(p.stage) : id === 'flip' ? p.stage === 'egg' && !g.needsEgg && !!p.ingredients.egg && p.eggSpread >= 1 : id === 'fold' ? (['folding', 'folded'].includes(p.stage) || p.canFold()) : id === 'bag' ? p.stage === 'folded' && p.foldTime >= .22 : true; }
 function customerX(index, shop) { return shop ? 373 + index * 137 : 445 + index * 190; }
 function eggAction(g, step) { const egg = g.cooking.heldEgg; return { step, key: egg.phase === 'held' ? '敲开鸡蛋' : '拉开蛋壳', detail: egg.phase === 'held' ? '点饼面中央敲蛋，再按住向两侧拉开' : '按住蛋壳，向左或右拉开', focus: [egg.phase === 'held' ? 'egg:crack' : 'egg:open'], progress: 0 }; }
 function sauceBrushAction(progress, step) { return { step, key: '刷匀酱料', detail: '拖动刷酱，刷到喜欢的浓淡就收手', focus: ['scrape'], progress }; }
@@ -1604,13 +1841,21 @@ class CounterStock {
         contactShadow(c, r.x, r.y + r.h * .86, r.w, r.h * .18);
         c.drawImage(tile, r.x, r.y, r.w, r.h);
         if (focus) {
-            c.beginPath();
-            c.moveTo(r.x + r.w * .31, r.y + r.h * .97);
-            c.quadraticCurveTo(r.x + r.w * .5, r.y + r.h + 2, r.x + r.w * .7, r.y + r.h * .97);
-            c.strokeStyle = '#ffe5aa';
-            c.lineCap = 'round';
+            // A small, moving enamel marker points at the actual tray without boxing in its artwork.
+            const cx = r.x + r.w * .5, cy = r.y + r.h * .12 + Math.sin(clock * 5) * 2;
+            c.save();
             c.lineWidth = 2;
+            c.lineJoin = 'round';
+            c.strokeStyle = '#873e1e';
+            c.fillStyle = '#fff0ad';
+            c.beginPath();
+            c.moveTo(cx - 10, cy - 5);
+            c.lineTo(cx + 10, cy - 5);
+            c.lineTo(cx, cy + 7);
+            c.closePath();
+            c.fill();
             c.stroke();
+            c.restore();
         }
     }
 }
@@ -1703,6 +1948,7 @@ class Scene {
         this.effects = [];
         this.visibleFold = 0;
         this.counter = new CounterStock();
+        this.phoneStock = new CounterStock();
         this.pieces = new Map();
         this.crackedEgg = null;
         this.crackTime = -1;
@@ -1774,7 +2020,7 @@ class Scene {
     }
     notify(message, id = '', g) {
         this.toast = message;
-        this.toastAge = 3;
+        this.toastAge = 2;
         this.touchFocus = id;
         this.touchAge = 1.5;
         if (id === 'flip')
@@ -1799,7 +2045,29 @@ class Scene {
             this.effects.push({ kind: 'text', age: 0, life: 1.3, x: 640, y: 440, tx: 640, ty: 412, index: 0, label: message, color: '#fce4a6' });
         }
     }
-    draw(g, dt) {
+    drawPhoneFood(c, g, id, r, focus) {
+        this.phoneStock.bind(g.inventory);
+        const held = id === 'egg' ? g.pans.filter(pan => pan.heldEgg).length : 0;
+        this.phoneStock.draw(c, this.market, this.trayFood, id, g.inventory.stock[id] - held, r, this.clock, food => this.servingSprite(food), focus);
+    }
+    drawTool(g, i, r) {
+        const c = this.ctx, p = g.cooking, id = toolIds[i], enabled = toolEnabled(g, id);
+        this.ellipse(r.x + 52, r.y + 49, 31, 4, '#25180f66');
+        c.save();
+        c.globalAlpha = (enabled || !g.started) ? .98 : .47;
+        if (id === 'bag')
+            this.atlasFood(15, r.x + 18, r.y - 2, 68, 58);
+        else if (id === 'fold') {
+            this.path([[r.x + 26, r.y + 7], [r.x + 76, r.y + 7], [r.x + 68, r.y + 44], [r.x + 32, r.y + 44]], '#ecc985', '#a47242', 1.5);
+            this.path([[r.x + 26, r.y + 7], [r.x + 53, r.y + 26], [r.x + 76, r.y + 7]], '#f7dba2', '#a47242', 1.5);
+            if (['folding', 'folded'].includes(p.stage))
+                this.text('↶', r.x + 52, r.y + 34, 27, '#80532e');
+        }
+        else
+            this.sprite([13, 14, 15, 16, 17][i], r.x + 20, r.y - 2, 65, 58);
+        c.restore();
+    }
+    draw(g, dt, portrait = false) {
         const c = this.ctx;
         this.clock += dt;
         this.hits = [];
@@ -1818,9 +2086,10 @@ class Scene {
         this.text('煎饼摊传奇', 42, 49, 25, '#ffe4b2', 'left', 268);
         this.text((getLanguage() === 'zh' ? `第 ${g.profile.days} 天 · ` : `DAY ${g.profile.days} · `) + (g.profile.mode === 'tianjin' ? t('纯血天津人模式') : t(g.profile.shop ? '街角小店' : '街角煎饼摊')), 43, 69, 11, '#c7b197', 'left', 260);
         this.drawDecor(g);
-        if (g.streak > 1)
+        if (g.streak > 1 && !portrait)
             this.text((getLanguage() === 'zh' ? `连对 ${g.streak} 单 · 连单分 ${g.bonusPoints}` : `${g.streak} in a row · ${g.bonusPoints} combo pts`), 42, 113, 13, '#fff1ae', 'left', 280);
-        const stats = [['今日收入', '¥ ' + g.money, 567], ['剩余时间', `${Math.floor(Math.ceil(g.time) / 60)}:${String(Math.ceil(g.time) % 60).padStart(2, '0')}`, 716], ['顾客满意', String(g.satisfaction) + '%', 865]];
+        const action = nextAction(g);
+        const stats = [['今日收入', '¥ ' + g.money, 567], [g.tutorial ? '新手练习' : '剩余时间', g.tutorial ? action.step + ' / ' + tutorialStepCount : `${Math.floor(Math.ceil(g.time) / 60)}:${String(Math.ceil(g.time) % 60).padStart(2, '0')}`, 716], ['顾客满意', g.ratings.length ? g.satisfaction + '%' : '—', 865]];
         for (const [label, value, x] of stats) {
             this.panel(x, 19, 136, 60, '#fff2dceF', 13);
             this.text(label, x + 16, 40, 11, '#8c6a4c', 'left', 106);
@@ -1830,7 +2099,6 @@ class Scene {
         for (const old of this.previousCustomers)
             if (!customers.some(v => v.id === old.id))
                 this.departures.push({ look: old.look, x: old.x, age: 0 });
-        const action = nextAction(g);
         customers.forEach((v, i) => {
             const x = customerX(i, g.profile.shop);
             let age = this.arrivals.get(v.id) ?? 0;
@@ -1893,10 +2161,11 @@ class Scene {
             this.hit(key, r.x, r.y, r.w, r.h);
             const focus = this.hovered(key) || (g.started && !g.ended && action.focus.includes(key));
             const count = g.inventory.stock[id] - (id === 'egg' ? heldEggs : 0);
-            this.counter.draw(c, this.market, this.trayFood, id, count, r, this.clock, food => this.servingSprite(food), focus);
+            if (!portrait)
+                this.counter.draw(c, this.market, this.trayFood, id, count, r, this.clock, food => this.servingSprite(food), focus);
         }
         const p = g.cooking;
-        if (g.started && !g.ended && p.stage !== 'empty')
+        if (!portrait && g.started && !g.ended && p.stage !== 'empty')
             this.drawCookingStatus(p);
         const goal = p.stage === 'folded' ? 1 : p.stage === 'folding' ? p.foldProgress : 0;
         if (p.stage === 'folded' || p.stage === 'folding') {
@@ -1962,24 +2231,26 @@ class Scene {
         }
         // Tools sit in a single physical rail and reveal names on hover/touch.
         this.panel(362, 627, 561, 57, '#563c2bea', 12);
-        toolIds.forEach((id, i) => { const r = toolRect(i), enabled = toolEnabled(g, id); this.hit(id, r.x, r.y, r.w, r.h); const hover = this.hovered(id); this.ellipse(r.x + 52, r.y + 49, 31, 4, '#25180f66'); c.save(); c.globalAlpha = (enabled || !g.started) ? .98 : .47; if (id === 'bag')
-            this.atlasFood(15, r.x + 18, r.y - 2, 68, 58);
-        else if (id === 'fold') {
-            this.path([[r.x + 26, r.y + 7], [r.x + 76, r.y + 7], [r.x + 68, r.y + 44], [r.x + 32, r.y + 44]], '#ecc985', '#a47242', 1.5);
-            this.path([[r.x + 26, r.y + 7], [r.x + 53, r.y + 26], [r.x + 76, r.y + 7]], '#f7dba2', '#a47242', 1.5);
-            if (['folding', 'folded'].includes(p.stage))
-                this.text('↶', r.x + 52, r.y + 34, 27, '#80532e');
-        }
-        else
-            this.sprite([13, 14, 15, 16, 17][i], r.x + 20, r.y - 2, 65, 58); c.restore(); if (hover)
-            this.focusRing(r); if (action.focus.includes(id) && g.started && !g.ended)
-            this.focusRing(r, '#e9c780'); });
+        toolIds.forEach((id, i) => {
+            const r = toolRect(i);
+            this.hit(id, r.x, r.y, r.w, r.h);
+            if (portrait)
+                return;
+            const hover = this.hovered(id);
+            this.drawTool(g, i, r);
+            if (hover)
+                this.focusRing(r);
+            if (action.focus.includes(id) && g.started && !g.ended)
+                this.focusRing(r, '#e9c780');
+        });
         // The selected recipe is a single icon checklist, with the no-cilantro exception explicit.
-        if (g.target && g.started && !g.ended)
+        if (!portrait && g.target && g.started && !g.ended)
             this.drawTicket(g);
         // A short hand holds telescoping metal sections. Only the tool extends.
         const claw = clawGeometry(g);
-        if (g.theft && claw) {
+        if (g.theft && claw && portrait)
+            this.hit('slap', claw.hx - 38, claw.hy - 29, 76, 70);
+        if (g.theft && claw && !portrait) {
             const th = g.theft, { sx, sy, hx, hy, extension } = claw, angle = Math.atan2(hy - sy, hx - sx), distance = Math.hypot(hx - sx, hy - sy);
             c.save();
             c.translate(sx, sy);
@@ -2121,15 +2392,25 @@ class Scene {
             if (!feedback && action.progress > 0 && action.progress < 1)
                 this.box(379, 712, 527 * action.progress, 2, '#e6bd78', 1);
         }
-        if (!g.tutorial && g.started && !g.ended && !g.paused && action.key === '刷匀酱料') {
+        if (!portrait && !g.tutorial && g.started && !g.ended && !g.paused && action.key === '刷匀酱料') {
             this.panel(20, 110, 305, 127, '#fff5dff5', 16);
             this.text(action.key, 40, 143, 22, '#a24a31', 'left', 225, true);
             this.drawInstruction(action.detail, 40, 173);
             this.text(getLanguage() === 'zh' ? '随时可以加料或折饼' : 'Add fillings or fold whenever you like', 40, 215, 14, '#855632', 'left', 265);
         }
         this.text(`出餐 ${g.served}  ·  离开 ${g.lost}`, 29, 699, 12, '#ffedcc', 'left', 280);
-        this.text('手作热煎饼 · 现做现吃', 1248, 699, 11, '#ffedcc', 'right', 280);
-        if (g.tutorial && g.started && !g.paused && !g.ended) {
+        if (!g.tutorial && g.profile.events[g.profile.festival] < 6) {
+            const total = g.profile.events[g.profile.festival];
+            this.text(getLanguage() === 'zh' ? '节日奖励 · 正确出餐 ' + total + '/6' : 'Festival reward · ' + total + '/6 correct', 1248, 704, 15, '#fff3d6', 'right', 280, true);
+        }
+        if (!portrait && g.guidedOrder && !g.tutorial && !g.paused && !g.ended && action.key !== '刷匀酱料') {
+            this.panel(20, 124, 305, 96, '#fff4dbf2', 13);
+            this.text(action.key, 40, 158, 21, '#973e27', 'left', 263, true);
+            this.drawInstruction(action.detail, 40, 184);
+        }
+        if (portrait && g.tutorial)
+            this.hit('skip', 40, 243, 265, 35);
+        if (!portrait && g.tutorial && g.started && !g.paused && !g.ended) {
             this.panel(20, 110, 305, 174, '#fff5dff5', 16);
             this.text('实操新手教程', 40, 136, 16, '#6a432b', 'left', 205);
             this.text(`${action.step} / ${tutorialStepCount}`, 304, 136, 14, '#a24a31', 'right', 58);
@@ -2148,7 +2429,7 @@ class Scene {
                     this.focusRing(h);
             }
         }
-        if (g.reaction && !g.ended && !g.paused) {
+        if (!portrait && g.reaction && !g.ended && !g.paused) {
             const reaction = g.reaction, x = customerX(reaction.slot, g.profile.shop);
             c.save();
             c.globalAlpha = Math.min(1, (2.8 - reaction.age) * 3);
@@ -2160,8 +2441,6 @@ class Scene {
             this.text(paid + ' ¥' + reaction.earned + (reaction.bonus ? '  ·  +' + reaction.bonus + ' ' + bonusLabel : ''), x + 9, 175, 13, '#975331', 'center', 200);
             c.restore();
         }
-        if (!g.started || g.ended || g.paused)
-            this.overlay(g);
     }
     drawRotor(g) {
         if (!g.profile.rotorOwned || g.tutorial)
@@ -2567,7 +2846,10 @@ class Scene {
         const labels = { raw: zh ? '生饼' : 'Raw', ready: zh ? '已熟' : 'Ready', scorched: zh ? '焦边' : 'Scorched', charred: zh ? '焦糊' : 'Burnt through' };
         const sauce = !!(p.ingredients.sweet || p.ingredients.chili) && p.stage !== 'bagged';
         this.box(567, 82, sauce ? 339 : 146, 21, '#483222ee', 6);
-        const ink = state === 'scorched' || state === 'charred' ? '#ffad82' : '#ffedc5';
+        const near = state === 'ready' && p.heat >= p.scorchAt - 8 && p.stage !== 'bagged';
+        const ink = near || state === 'scorched' || state === 'charred' ? '#ffad82' : '#ffedc5';
+        if (near)
+            labels.ready = (zh ? '快焦了 ' : 'Hot · ') + Math.ceil(p.scorchAt - p.heat) + 's';
         this.text((zh ? '火候 · ' : 'Griddle · ') + labels[state], 578, 97, 13, ink, 'left', 130, true);
         if (sauce) {
             const amount = p.salty ? (zh ? '偏咸' : 'Salty') : p.sauceDose < .48 ? (zh ? '薄酱' : 'Light') : zh ? '适口' : 'Balanced';
@@ -2939,7 +3221,7 @@ class Scene {
         const p = g.cooking, h = foldTarget;
         if (!g.started || g.ended || g.paused || !show)
             return;
-        this.hit('fold:edge', h.x - h.w / 2, h.y - 11, h.w, 29);
+        this.hit('fold:edge', h.x - h.w / 2, h.y - 11, h.w, 40);
         if (p.foldDragging)
             return;
         const c = this.ctx, y = h.y;
@@ -2957,7 +3239,11 @@ class Scene {
         c.moveTo(600, y - 1);
         c.quadraticCurveTo(640, y + 7, 680, y - 1);
         c.stroke();
-        const arrowY = 520 + 3 * Math.sin(this.clock * 5);
+        if (this.dragging || (!g.tutorial && nextAction(g).focus.some(key => key.startsWith('food:')))) {
+            c.restore();
+            return;
+        }
+        const arrowY = 530 + 3 * Math.sin(this.clock * 5);
         c.beginPath();
         c.moveTo(630, arrowY + 6);
         c.lineTo(640, arrowY - 5);
@@ -3233,16 +3519,176 @@ class Scene {
             this.box(354 + j * 6, 180, 4, 55, ['#d16045', '#c7b951', '#53875e', '#618b9c', '#99647a'][j], 2); if (owned('autumn-reward'))
         for (let j = 0; j < 5; j++)
             this.text('✦', 380 + j * 115, 90, 18, '#ffe5a4'); this.text((getLanguage() === 'zh' ? `钱包 ¥${p.wallet} · 魅力 ${charm(p)} · 等待 +` : `Wallet ¥${p.wallet} · Charm ${charm(p)} · Wait +`) + Math.round((patienceMultiplier(p) - 1) * 100) + '%', 25, 96, 11, '#ffebc4', 'left', 300); }
-    overlay(g) {
-        if (!g.paused)
-            return;
-        this.box(0, 0, 1280, 720, '#201b18a6', 0);
-        this.panel(421, 235, 438, 250, '#fff1d6', 20);
-        this.text('休息一下', 640, 312, 34, '#583927');
-        this.text('时间、顾客耐心和补货都已暂停', 640, 352, 16, '#73553c');
-        this.panel(475, 387, 330, 55, '#ab5737', 10);
-        this.text('继续营业', 640, 421, 22, '#fff7dc');
-        this.hit('resume', 475, 387, 330, 55);
+}
+
+
+
+
+// Render the same working griddle and guests in a taller arrangement. The inverse
+// of each drawing transform sends finger positions into the normal cooking logic.
+const guests = { x: 0, y: 82, w: 720, h: 162 };
+const streetCrop = { x: 280, y: 102, w: 1000, h: 225 };
+const iron = { x: 0, y: 416, w: 720, h: 328 };
+const panCrop = { x: 364, y: 376, w: 552, h: 251 };
+const portraitFoods = ['batter', 'egg', 'sweet', 'chili', 'scallion', 'cilantro', 'sesame', 'crisp', 'ham', 'pork', 'sausage', 'chicken', 'lettuce', 'youtiao'];
+const touchTools = ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'];
+const skipBox = { x: 549, y: 325, w: 164, h: 79 };
+const clawBox = { x: 200, y: 159, w: 320, h: 84 };
+function contains(r, x, y) { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
+function mapPoint(r, source, x, y) {
+    return { x: source.x + (x - r.x) * source.w / r.w, y: source.y + (y - r.y) * source.h / r.h };
+}
+function trayCells(g) {
+    const ids = g.profile.mode === 'classic' ? portraitFoods : portraitFoods.filter(id => g.availableFoods.some(([food]) => food === id));
+    const columns = ids.length > 8 ? 4 : 2;
+    return ids.map((id, i) => {
+        const span = columns === 4 && i >= 12 ? 2 : 1, w = 700 / columns * span;
+        return { id, x: 10 + (i % columns) * w, y: 852 + Math.floor(i / columns) * 123, w, h: 122 };
+    });
+}
+const centerOf = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+function portraitPoint(g, x, y) {
+    if (g.tutorial && contains(skipBox, x, y))
+        return { x: 172, y: 259 };
+    if (g.theft && contains(clawBox, x, y)) {
+        const claw = clawGeometry(g);
+        if (claw)
+            return { x: claw.hx, y: claw.hy };
+    }
+    if (contains(guests, x, y))
+        return mapPoint(guests, streetCrop, x, y);
+    if (contains(iron, x, y))
+        return mapPoint(iron, panCrop, x, y);
+    if (y >= 744 && y < 850 && x >= 0 && x < 720)
+        return centerOf(toolRect(Math.floor(x / 144)));
+    const cell = trayCells(g).find(r => contains(r, x, y));
+    if (cell)
+        return centerOf(stationRect(foods.findIndex(([id]) => id === cell.id)));
+    return { x: -100, y: -100 };
+}
+function phoneHeat(p, zh) {
+    if (p.stage === 'empty')
+        return '';
+    if (p.stage === 'bagged')
+        return zh ? '已装袋' : 'Packed';
+    if (p.doneness === 'raw')
+        return zh ? '生饼' : 'Raw';
+    if (p.doneness === 'charred')
+        return zh ? '已糊透' : 'Burnt';
+    if (p.doneness === 'scorched')
+        return zh ? '焦边' : 'Scorched';
+    if (p.scorchAt - p.heat < 8)
+        return zh ? '快焦了' : 'Nearly burnt';
+    return zh ? '已熟' : 'Ready';
+}
+function drawPortrait(canvas, view, g) {
+    const c = canvas.getContext('2d'), zh = getLanguage() === 'zh', p = g.cooking;
+    const action = nextAction(g), source = view.canvas;
+    const patch = (from, to) => c.drawImage(source, from.x, from.y, from.w, from.h, to.x, to.y, to.w, to.h);
+    const box = (x, y, w, h, color, r = 10) => {
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+        c.fillStyle = color;
+        c.fill();
+    };
+    const label = (s, x, y, size, w, ink = '#fff2d2', align = 'center') => {
+        c.font = '600 ' + size + 'px system-ui,sans-serif';
+        c.textAlign = align;
+        c.fillStyle = ink;
+        c.fillText(t(s), x, y, w);
+    };
+    c.fillStyle = '#4c3022';
+    c.fillRect(0, 0, 720, 1360);
+    const stats = [['今日收入', '¥' + g.money], [g.tutorial ? '新手练习' : '剩余时间', g.tutorial ? action.step + ' / ' + tutorialStepCount : Math.floor(Math.ceil(g.time) / 60) + ':' + String(Math.ceil(g.time) % 60).padStart(2, '0')], ['顾客满意', g.ratings.length ? g.satisfaction + '%' : '—']];
+    stats.forEach(([title, value], i) => {
+        label(title, 107 + 202 * i, 29, 20, 185, '#f5c885');
+        label(value, 107 + 202 * i, 65, 32, 186);
+    });
+    patch(streetCrop, guests);
+    if (g.theft) {
+        box(clawBox.x, clawBox.y, clawBox.w, clawBox.h, g.theft.slapped ? '#44673e' : '#ae4225');
+        label(g.theft.slapped ? '夹子收好啦' : '快点夹子！ ' + g.theft.remaining.toFixed(1), 360, 212, 27, 299);
+    }
+    else if (g.reaction) {
+        const r = g.reaction;
+        box(8, 87, 704, 59, '#fff1d9f7');
+        label(customerComment(r.customer, r.actual, r.taste), 21, 124, 23, 482, '#733d25', 'left');
+        label('¥' + r.earned + (r.bonus ? '  +' + r.bonus + (zh ? '分' : ' pts') : ''), 605, 125, 25, 182, '#416642');
+    }
+    // Leave the order strip visible as a customer reacts and the next order arrives.
+    box(0, 245, 720, 83, '#fff1d5', 0);
+    if (g.target) {
+        const target = g.target, items = foods.filter(([id]) => id !== 'batter' && (target.recipe[id] || p.ingredients[id]));
+        const columns = Math.ceil(items.length / (items.length > 7 ? 2 : 1)), cell = Math.min(85, 550 / Math.max(columns, 1));
+        label('当前订单', 76, 281, 23, 137, '#65422e');
+        if (target.noCilantro && !g.tutorial)
+            label('不要香菜', 76, 310, 21, 135, '#a23823');
+        const saved = view.ctx;
+        view.ctx = c;
+        try {
+            items.forEach(([id], i) => {
+                const x = 151 + i % columns * cell, one = items.length <= 7, y = 249 + Math.floor(i / columns) * 39;
+                const state = ingredientStatus(g, id);
+                box(x, y, cell - 4, one ? 74 : 36, state === 'extra' ? '#ffc8b1' : state === 'done' ? '#cce3b2' : '#efdfbb');
+                if (one)
+                    view.foodArt(id, x + cell / 2 - 24, y + 1, 44, 45);
+                else
+                    view.foodArt(id, x + 2, y + 1, cell * .42, 33);
+                label((p.ingredients[id] || 0) + '/' + (target.recipe[id] || 0), x + cell * (one ? .47 : .68), y + (one ? 67 : 26), one ? 24 : 19, cell * .56, state === 'extra' ? '#973321' : '#314a2f');
+            });
+        }
+        finally {
+            view.ctx = saved;
+        }
+    }
+    const status = phoneHeat(p, zh), sauced = p.ingredients.sweet || p.ingredients.chili;
+    const sauce = sauced && p.stage !== 'bagged' ? (p.salty ? (zh ? '偏咸' : 'Salty') : p.sauceDose < .48 ? (zh ? '薄酱' : 'Light') : (zh ? '适口' : 'Balanced')) : '';
+    const warning = p.salty || p.heat >= p.scorchAt - 8;
+    const width = g.tutorial ? 518 : 684;
+    const detail = view.toastAge > 0 && view.toast && (!g.tutorial || view.toastAge > 1.2) ? view.toast : action.detail;
+    label(detail, 18, 362, 24, width, '#fff1d2', 'left');
+    const prompt = t(action.key);
+    label([prompt, status, sauce].filter(Boolean).join('  ·  '), 18, 396, 22, width, warning ? '#ffab75' : '#f4c581', 'left');
+    if (g.tutorial) {
+        box(554, 338, 153, 62, '#7c4f36');
+        label('跳过教程', 630, 378, 21, 137);
+    }
+    patch(panCrop, iron);
+    box(0, 744, 720, 106, '#452b1d', 0);
+    const desktop = view.ctx;
+    view.ctx = c;
+    try {
+        toolIds.forEach((id, i) => {
+            const r = toolRect(i), left = i * 144;
+            if (action.focus.includes(id))
+                box(left + 4, 747, 136, 99, '#85522d');
+            c.save();
+            c.translate(left + 72, 781);
+            c.scale(1.24, 1.18);
+            c.translate(-r.x - 52, -r.y - 26);
+            view.drawTool(g, i, r);
+            c.restore();
+            label(id === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : touchTools[i], left + 72, 838, 21, 131);
+        });
+    }
+    finally {
+        view.ctx = desktop;
+    }
+    const wood = view.background, seam = Math.round(wood.naturalHeight * .595);
+    c.drawImage(wood, 0, seam, wood.naturalWidth, wood.naturalHeight - seam, 0, 850, 720, 510);
+    c.fillStyle = '#50261147';
+    c.fillRect(0, 850, 720, 510);
+    for (const cell of trayCells(g)) {
+        const { id, x, y, w } = cell, focus = action.focus.includes('food:' + id);
+        const aspect = id === 'batter' ? 1.14 : id === 'egg' ? 1.56 : id === 'sweet' || id === 'chili' ? 1.12 : 3.3;
+        const h = aspect < 2 ? 88 : 80, fw = Math.min(w - 10, h * aspect);
+        if (focus)
+            box(x + 3, y + 1, w - 6, 119, '#ffcb6daa', 16);
+        view.drawPhoneFood(c, g, id, { x: x + (w - fw) / 2, y: y + 3 + (90 - h) / 2, w: fw, h }, focus);
+        const empty = !g.inventory.stock[id];
+        const plaque = Math.min(w - 14, 164);
+        box(x + (w - plaque) / 2, y + 92, plaque, 28, focus ? '#ffde92' : '#472719e5', 12);
+        label(empty ? (zh ? '补货' : 'Restock') : foodLabel(id, g.profile.mode === 'tianjin'), x + w / 2, y + 114, 21, plaque - 10, focus ? '#50311c' : empty ? '#ffc9ad' : '#fff4da');
     }
 }
 
@@ -3253,38 +3699,53 @@ class Scene {
 
 
 
+const portal = globalThis.stallPortal;
+const shell = document.querySelector('#game-shell');
+const phoneCanvas = document.querySelector('#portrait');
+const tall = globalThis.matchMedia?.('(orientation: portrait)');
+let portrait = false;
+let pendingDiscard = null;
+let discardDeadline = 0;
+
 const canvas = document.querySelector('#game');
 const languageButton = document.querySelector('#language');
 const pauseButton = document.querySelector('#pause');
 const soundButton = document.querySelector('#sound');
-const orientation = document.querySelector('#orientation');
 const help = document.querySelector('#accessible');
 const titleKey = document.title, ariaKey = canvas.getAttribute('aria-label'), helpKey = help.textContent;
 const scene = new Scene(canvas), sound = new Sound();
 const loading = document.querySelector('#loading');
-let profile = restoreProfile(null);
-try {
-    profile = restoreProfile(localStorage.getItem('jianbing-legend:progress'));
-}
-catch { }
+const saves = new ProfileStore(() => localStorage), profile = saves.profile;
 let game = new Game(Math.random, profile), dragging = false, eggDragging = false, foldDragging = false, activePointer = null, last = { x: 0, y: 0 }, saved = false;
+let savedLanguage = null;
 try {
-    if (localStorage.getItem('jianbing-legend:language') === 'en')
-        setLanguage('en');
-    scene.tutorialDone = profile.tutorial;
+    savedLanguage = localStorage.getItem('jianbing-legend:language');
     sound.muted = localStorage.getItem('jianbing-legend:muted') === 'true';
 }
 catch { }
+setLanguage(initialLanguage(savedLanguage, globalThis.navigator?.language || 'zh'));
+scene.tutorialDone = profile.tutorial;
 let screen = 'home';
 let lobbyBackdrop = '';
 const element = (id) => document.querySelector('#' + id);
 function toolbar() {
     const live = screen === 'service';
+    saveNotice();
+    shell.setAttribute('data-screen', screen);
+    portrait = live && !!tall?.matches;
+    phoneCanvas.hidden = !portrait;
+    canvas.hidden = portrait;
+    phoneCanvas.setAttribute('aria-label', t(ariaKey));
     if (!live || game.paused)
         sound.stopReview();
     element('lobby').hidden = live;
-    element('toolbar').hidden = !live;
     const home = screen === 'home', summary = screen === 'summary', cn = getLanguage() === 'zh';
+    const paused = live && game.paused;
+    element('pause-menu').hidden = !paused;
+    element('toolbar').hidden = !live || paused;
+    element('pause-title').textContent = t('休息一下');
+    element('pause-report').textContent = game.tutorial ? bi('练习不限时，可随时继续', 'Untimed practice') : bi('已出餐 ' + game.served + ' 份　今日收入 ¥' + game.money, game.served + ' served · ¥' + game.money + ' earned');
+    element('resume-service').textContent = t('继续营业');
     element('end-day').hidden = !live || !game.paused || game.tutorial || game.ended;
     element('end-day').textContent = bi('提前收摊并结算', 'Close early and settle');
     element('pause-settings').hidden = !game.paused;
@@ -3296,10 +3757,31 @@ function toolbar() {
     document.title = t(titleKey);
     canvas.setAttribute('aria-label', t(ariaKey));
     help.textContent = t(helpKey);
-    orientation.textContent = t('横屏体验更好，转动手机后再开摊');
     element('lobby-day').textContent = bi('第 ' + shownDay + ' 天', 'DAY ' + shownDay) + '   ·   ¥' + profile.wallet;
     element('lobby-title').textContent = home ? bi('煎饼摊传奇', 'Jianbing Legend') : summary ? (game.tutorial ? bi('练习完成', 'Practice complete') : bi('今日收摊', 'Stall closed')) : bi('我的摊位', 'My stall');
-    element('lobby-summary').textContent = summary ? bi('今日收入 ¥' + game.money + '　出餐 ' + game.served + ' 份　满意度 ' + game.satisfaction + '%' + (game.tutorial ? '' : '　连单分 ' + game.bonusPoints + '　最高连对 ' + game.bestStreak + ' 单'), 'Earned ¥' + game.money + ' · Served ' + game.served + ' · Rating ' + game.satisfaction + '%' + (game.tutorial ? '' : ' · Combo points ' + game.bonusPoints + ' · Best streak ' + game.bestStreak)) : bi(profile.mode === 'classic' ? '普通模式' : '天津模式', profile.mode === 'classic' ? 'Classic recipes' : 'Tianjin recipes') + '   ·   ' + bi(profile.panCount + ' 口煎锅', profile.panCount + ' griddle' + (profile.panCount > 1 ? 's' : ''));
+    const receipt = element('day-receipt'), goal = element('festival-goal');
+    receipt.hidden = !summary || game.tutorial;
+    goal.hidden = home || live || (summary && game.tutorial);
+    if (summary) {
+        element('lobby-summary').textContent = game.tutorial ? bi('手艺练好了，开摊吧！', 'Ready for your first shift!') : bi('今日收入 ¥', 'Earned ¥') + game.money;
+        const rating = game.ratings.length ? game.satisfaction + '%' : '—';
+        const fields = [
+            [bi('出餐', 'Served'), game.served], [bi('满意度', 'Rating'), rating],
+            [bi('完美出餐', 'Perfect'), game.cleanServed], [bi('离开', 'Left'), game.lost],
+            [bi('最高连对', 'Best streak'), game.bestStreak], [bi('连单分', 'Combo pts'), game.bonusPoints],
+        ];
+        receipt.innerHTML = fields.map(([title, value]) => '<div>' + title + '<b>' + value + '</b></div>').join('');
+    }
+    else {
+        element('lobby-summary').textContent = bi(profile.mode === 'classic' ? '普通模式' : '天津模式', profile.mode === 'classic' ? 'Classic recipes' : 'Tianjin recipes') + '   ·   ' + bi(profile.panCount + ' 口煎锅', profile.panCount + ' griddle' + (profile.panCount > 1 ? 's' : ''));
+    }
+    if (!goal.hidden) {
+        const reward = decorations.find(item => item.id === profile.festival + '-reward');
+        const name = cn ? reward.zh : reward.en, count = profile.events[profile.festival];
+        goal.textContent = count < 6 ? bi(name + '　正确出餐 ' + count + '/6', name + ' · ' + count + '/6 correct') : bi(name + ' 已解锁', name + ' unlocked');
+        if (screen === 'hub' && profile.recordStreak)
+            goal.textContent += bi('　连对纪录 ' + profile.recordStreak, ' · Record ' + profile.recordStreak);
+    }
     element('open-day').textContent = home ? bi('开始营业', 'Open the stall') : bi('第 ' + profile.days + ' 天 · 开摊', 'Open day ' + profile.days);
     element('hub-open').hidden = !home;
     element('hub-open').textContent = bi('摊位经营', 'Manage stall');
@@ -3343,7 +3825,11 @@ function renderPanControls() {
     }
     const cn = getLanguage() === 'zh';
     const labels = { empty: ['空锅', 'Empty'], batter: ['摊糊', 'Batter'], egg: ['鸡蛋', 'Egg'], flipped: ['加料', 'Fill'], folding: ['折饼', 'Fold'], folded: ['待装袋', 'Pack'], bagged: ['待交餐', 'Serve'] };
-    const markup = game.pans.map((p, i) => `<button data-pan="${i}" aria-pressed="${game.activePan === i}">${cn ? '锅' : 'Pan '}${i + 1} · ${labels[p.stage][cn ? 0 : 1]}</button>`).join('');
+    const markup = game.pans.map((p, i) => {
+        const warning = p.stage !== 'empty' && p.stage !== 'bagged' && p.heat >= p.scorchAt - 8;
+        const state = warning ? (p.doneness === 'ready' ? bi('快焦了', 'Hot') : p.doneness === 'charred' ? bi('糊透', 'Burnt') : bi('焦边', 'Scorched')) : labels[p.stage][cn ? 0 : 1];
+        return `<button data-pan="${i}" data-hot="${warning}" aria-pressed="${game.activePan === i}">${cn ? '锅' : 'Pan '}${i + 1} · ${state}</button>`;
+    }).join('');
     if (markup !== panControlState) {
         element('pans').innerHTML = markup;
         panControlState = markup;
@@ -3353,20 +3839,61 @@ const equipmentDialog = document.querySelector('#equipment-dialog');
 let benchGame = null, benchScene = null, benchPaused = false, benchPointer = null, benchLast = { x: 0, y: 0 };
 const shopDialog = document.querySelector('#shop-dialog');
 let previewItem = '';
-let resumeAfterShop = false, lastProgress = '', storageFailed = false;
-function saveProgress() { const raw = JSON.stringify(profile); if (raw === lastProgress)
-    return; try {
-    localStorage.setItem('jianbing-legend:progress', raw);
-    lastProgress = raw;
-    storageFailed = false;
+let resumeAfterShop = false;
+function saveNotice() {
+    const messages = {
+        ok: '',
+        restored: bi('已从本机备份恢复进度', 'Progress recovered from a local backup'),
+        unavailable: t('浏览器无法保存，进度仅在本次打开期间保留'),
+        invalid: bi('存档损坏，已保留原档。本次进度不会保存', 'Save unreadable. Original kept. This session will not save.'),
+        newer: bi('存档来自更新版本，已停止写入。请刷新游戏', 'Newer save found. Reload before continuing.'),
+        changed: bi('其他窗口已更新存档。请刷新以继续保存', 'Progress changed in another tab. Reload to resume saving.'),
+        'no-backup': bi('进度已保存，本机备份空间不足', 'Progress saved. Local backup unavailable.')
+    };
+    element('save-status').textContent = messages[saves.status];
 }
-catch {
-    storageFailed = true;
-    document.querySelector('#save-status').textContent = t('浏览器无法保存，进度仅在本次打开期间保留');
-} }
-function stopGesture() { dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
-function begin(tutorial = false) { screen = 'service'; stopGesture(); game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1); game.started = true; game.newCustomer(); game.spawn = 9; saved = false; scene.effects = []; scene.flipAge = 1; scene.toastAge = 0; scene.touchAge = 0; scene.refillPrevious = 0; scene.refillFlash = 0; scene.pointer = { x: -100, y: -100 }; scene.arrivals.clear(); scene.previousCustomers = []; scene.tutorialDone = profile.tutorial && !tutorial; sound.start(); toolbar(); }
+function saveProgress() { const saved = saves.save(); saveNotice(); return saved; }
+function stopGesture() { scene.dragging = false; dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
+function begin(tutorial = false) {
+    if ((screen === 'service' && (!game.tutorial || tutorial)) || portal?.blocked)
+        return;
+    screen = 'service';
+    pendingDiscard = null;
+    stopGesture();
+    game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1);
+    game.started = true;
+    game.newCustomer();
+    game.spawn = 9;
+    saved = false;
+    scene.effects = [];
+    scene.flipAge = 1;
+    scene.toastAge = 0;
+    scene.touchAge = 0;
+    scene.refillPrevious = 0;
+    scene.refillFlash = 0;
+    scene.pointer = { x: -100, y: -100 };
+    scene.arrivals.clear();
+    scene.previousCustomers = [];
+    scene.tutorialDone = profile.tutorial && !tutorial;
+    scene.departures = [];
+    previous = performance.now();
+    sound.start();
+    toolbar();
+    drawService(0);
+    portal?.start();
+}
 const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
+function warmerCard() {
+    return ` <section class="equipment-details"><div><h3>${bi('保温台', 'Warming tray')}</h3><p>${bi('装袋后保温时间从 3 秒延长到 15 秒，冷了会影响评分和收入。', 'Keeps bagged orders hot for 15s instead of 3s. Cooler orders earn less and rate lower.')}</p></div><button data-action="warmer" ${!warmerAvailable(game) || (!profile.warmerOwned && profile.wallet < warmerCost) ? 'disabled' : ''}>${profile.warmerOwned ? (profile.warmerOn ? bi('保温已开 · 关闭', 'Warming on · Switch off') : bi('保温已关 · 开启', 'Warming off · Switch on')) : bi('购买保温台 · ¥', 'Buy warming tray · ¥') + warmerCost}</button></section>`;
+}
+function changeWarmer() {
+    if (profile.warmerOwned)
+        toggleWarmer(game);
+    else if (buyWarmer(game)) {
+        sound.start();
+        sound.play('coin');
+    }
+}
 function renderShop() {
     const active = game.started && !game.ended;
     const title = bi('装饰与经营', 'Decorate & grow');
@@ -3374,14 +3901,14 @@ function renderShop() {
     document.querySelector('#shop-title').textContent = title;
     document.querySelector('#shop-close').textContent = bi('返回经营中心', 'Back to management');
     body.innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet} · ${bi('魅力', 'Charm')} ${charm(profile)} · ${bi('新顾客等待', 'New customer patience')} +${Math.round((patienceMultiplier(profile) - 1) * 100)}%</p>
- <section class="equipment-details"><div><h3>${bi('保温台', 'Warming tray')}</h3><p>${bi('装袋后保温时间从 3 秒延长到 15 秒，冷了会影响评分和收入。', 'Keeps bagged orders hot for 15s instead of 3s. Cooler orders earn less and rate lower.')}</p></div><button data-action="warmer" ${!warmerAvailable(game) || (!profile.warmerOwned && profile.wallet < warmerCost) ? 'disabled' : ''}>${profile.warmerOwned ? (profile.warmerOn ? bi('保温已开 · 关闭', 'Warming on · Switch off') : bi('保温已关 · 开启', 'Warming off · Switch on')) : bi('购买保温台 · ¥', 'Buy warming tray · ¥') + warmerCost}</button></section>
+ ${warmerCard()}
  <p>${profile.shop ? bi('已完成开店目标', 'Shop goal complete') : bi('距离开店还差 ¥', 'Remaining to open: ¥') + Math.max(0, 180 - profile.wallet)}</p><p>${previewItem ? bi('正在预览：', 'Previewing: ') + (getLanguage() === 'zh' ? decorations.find(d => d.id === previewItem)?.zh : decorations.find(d => d.id === previewItem)?.en) : bi('当前摊位', 'Current stall')}</p><canvas id="decor-preview" width="640" height="360" aria-label="${bi('摊位装饰预览', 'Stall decoration preview')}"></canvas><p>${bi('预览不花钱，购买后才扣款。', 'Preview is free. Only buying spends coins.')}</p><p>${bi('魅力每点延长等待 2%，上限 50%；装饰可叠加，卸下后不再加成。', 'Each charm point adds 2% patience, up to 50%. Equipped decorations stack.')}</p>
  <section class="shop-settings"><div><h3>${bi('经营升级', 'Grow your business')}</h3><p>${profile.shop ? bi('已开店：最多五位顾客，每五秒来客。', 'Shop open: five customers, arrivals every five seconds.') : bi('¥180 开店：三位顾客 → 五位，来客更快。', 'Open for ¥180: three → five customers, faster arrivals.')}</p><button data-action="upgrade" ${profile.shop || profile.wallet < 180 ? 'disabled' : ''}>${profile.shop ? bi('已开店', 'Shop opened') : bi('开店 · ¥180', 'Open shop · ¥180')}</button></div>
  </section>
 
  <h3>${bi('节日活动', 'Festival events')}</h3><p>${bi('可随时选择主题体验，不受现实日期限制。当前主题正确出餐六份，即获限定奖励；进度跨局保留。', 'Choose any theme, regardless of the calendar. Serve six correct orders in a theme for its exclusive reward; progress carries over.')}</p><div class="festival-tabs">${['spring', 'dragon', 'autumn'].map((f, i) => `<button data-festival="${f}" aria-pressed="${profile.festival === f}" ${active ? 'disabled' : ''}>${getLanguage() === 'zh' ? ['春节', '端午', '中秋'][i] : ['Spring Festival', 'Dragon Boat', 'Mid-Autumn'][i]} · ${Math.min(6, profile.events[f])}/6</button>`).join('')}</div>
  <div class="decor-grid">${decorations.filter(d => !d.festival || d.festival === profile.festival).map(d => { const owned = profile.owned.includes(d.id), on = profile.equipped.includes(d.id), reward = d.id.endsWith('-reward'); return `<article><h3>${getLanguage() === 'zh' ? d.zh : d.en}</h3><p>+${d.charm} ${bi('魅力', 'charm')} · ${reward ? bi('活动奖励', 'Event reward') : '¥' + d.cost}</p><button data-preview="${d.id}">${bi('预览', 'Preview')}</button> <button data-item="${d.id}" ${!owned && (reward || profile.wallet < d.cost) ? 'disabled' : ''}>${owned ? (on ? bi('已装上 · 卸下', 'Equipped · Remove') : bi('装上', 'Equip')) : reward ? bi('六份正确订单解锁', 'Unlock: six correct orders') : bi('购买并装上', 'Buy & equip')}</button></article>`; }).join('')}</div>
- <p>${storageFailed ? t('浏览器无法保存，进度仅在本次打开期间保留') : bi('钱包、装饰和活动进度自动保存在当前浏览器。教程不产生收入或活动进度。', 'Wallet, decorations and events save in this browser. Tutorials do not earn money or event progress.')}</p>`;
+ <p>${element('save-status').textContent || bi('钱包、装饰和活动进度自动保存在当前浏览器。教程不产生收入或活动进度。', 'Wallet, decorations and events save in this browser. Tutorials do not earn money or event progress.')}</p>`;
     const previewCanvas = document.querySelector('#decor-preview');
     const previewProfile = { ...profile, equipped: [...profile.equipped] };
     if (previewItem && !previewProfile.equipped.includes(previewItem))
@@ -3424,15 +3951,46 @@ element('leave-practice').addEventListener('click', () => { if (!game.paused || 
 element('settings-close').addEventListener('click', () => settings.close());
 element('hub-open').addEventListener('click', () => { screen = 'hub'; toolbar(); });
 element('home-open').addEventListener('click', () => { screen = 'home'; toolbar(); });
-element('open-day').addEventListener('click', () => begin(false));
+let breakOffered = false;
+element('open-day').addEventListener('click', async () => {
+    if (portal?.blocked || screen === 'service')
+        return;
+    // Let the player read their receipt. A timer or an early close never calls the ad API.
+    if (portal && screen === 'summary' && !game.tutorial && !game.closedEarly && game.money > 0 && !breakOffered) {
+        breakOffered = true;
+        await portal.betweenDays();
+    }
+    begin(false);
+});
+element('retry').addEventListener('click', () => location.reload());
+tall?.addEventListener('change', () => { stopGesture(); toolbar(); if (screen === 'service')
+    drawService(0); });
+function pauseService(paused) {
+    if (screen !== 'service' || game.ended || game.paused === paused)
+        return;
+    game.paused = paused;
+    pendingDiscard = null;
+    stopGesture();
+    toolbar();
+    if (paused) {
+        sound.activity(false);
+        sound.motorActivity(false);
+    }
+    else
+        previous = performance.now();
+    element(paused ? 'resume-service' : 'pause').focus({ preventScroll: true });
+}
+element('resume-service').addEventListener('click', () => pauseService(false));
 element('pans').addEventListener('click', e => {
     const button = e.target.closest('button');
     if (!button || activePointer !== null)
         return;
     if (game.switchPan(Number(button.dataset.pan))) {
         stopGesture();
+        pendingDiscard = null;
         scene.toastAge = 0;
         scene.touchAge = 0;
+        drawService(0);
         renderPanControls();
     }
 });
@@ -3460,14 +4018,8 @@ document.querySelector('#shop-body').addEventListener('click', e => {
     }
     if (button.dataset.action === 'upgrade')
         openShop(profile);
-    if (button.dataset.action === 'warmer') {
-        if (profile.warmerOwned)
-            toggleWarmer(game);
-        else if (buyWarmer(game)) {
-            sound.start();
-            sound.play('coin');
-        }
-    }
+    if (button.dataset.action === 'warmer')
+        changeWarmer();
     if (button.dataset.mode === 'classic' || button.dataset.mode === 'tianjin') {
         game.switchMode(button.dataset.mode);
         scene.notify(game.message);
@@ -3505,7 +4057,9 @@ function renderEquipment() {
     const owned = profile.rotorOwned, canBuy = equipmentPreparation(game) && !owned && profile.wallet >= rotorEquipment.cost, auto = benchGame.profile.rotorOn;
     document.querySelector('#equipment-title').textContent = bi('厨具升级屋', 'Equipment workshop');
     document.querySelector('#equipment-close').textContent = bi('返回经营中心', 'Back to management');
-    document.querySelector('#equipment-body').innerHTML = `<section class="equipment-details"><div><h3>${bi('自动旋转刮板', 'Rotating spreader')}</h3><p>${bi('当前等级', 'Current level')} ${owned ? '1' : '0'} → ${bi('试用外观 Lv.1', 'Trial appearance Lv.1')} · ${bi('钱包', 'Wallet')} ¥${profile.wallet}</p><p>${bi('约四秒自动绕圈摊糊；腾出手接单、补货和拦夹子。打蛋、配料和折叠由你完成。', 'Circles the batter in about four seconds, freeing your hand for customers, restock and claws. Eggs, fillings and folding stay yours.')}</p></div><div><button id="buy-rotor" ${canBuy ? '' : 'disabled'}>${owned ? bi('已安装 Lv.1', 'Installed Lv.1') : bi('确认升级 · ¥', 'Confirm upgrade · ¥') + rotorEquipment.cost}</button> <button id="rotor-switch" aria-pressed="${owned && profile.rotorOn}" ${owned && equipmentPreparation(game) ? '' : 'disabled'}>${profile.rotorOn ? bi('下次营业：自动开启', 'Next service: automatic ON') : bi('下次营业：手动制作', 'Next service: manual')}</button><p>${owned ? bi('开关与设备自动保存；教程始终手动。', 'Ownership and switch save automatically. Tutorial stays manual.') : bi('还差 ¥', 'Need ¥') + Math.max(0, rotorEquipment.cost - profile.wallet)}</p></div></section>
+    document.querySelector('#equipment-body').innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet}</p>
+ ${warmerCard()}
+ <section class="equipment-details"><div><h3>${bi('自动旋转刮板', 'Rotating spreader')}</h3><p>${bi('当前等级', 'Current level')} ${owned ? '1' : '0'} → ${bi('试用外观 Lv.1', 'Trial appearance Lv.1')} · ${bi('钱包', 'Wallet')} ¥${profile.wallet}</p><p>${bi('约四秒自动绕圈摊糊；腾出手接单、补货和拦夹子。打蛋、配料和折叠由你完成。', 'Circles the batter in about four seconds, freeing your hand for customers, restock and claws. Eggs, fillings and folding stay yours.')}</p></div><div><button id="buy-rotor" ${canBuy ? '' : 'disabled'}>${owned ? bi('已安装 Lv.1', 'Installed Lv.1') : bi('确认升级 · ¥', 'Confirm upgrade · ¥') + rotorEquipment.cost}</button> <button id="rotor-switch" aria-pressed="${owned && profile.rotorOn}" ${owned && equipmentPreparation(game) ? '' : 'disabled'}>${profile.rotorOn ? bi('下次营业：自动开启', 'Next service: automatic ON') : bi('下次营业：手动制作', 'Next service: manual')}</button><p>${owned ? bi('开关与设备自动保存；教程始终手动。', 'Ownership and switch save automatically. Tutorial stays manual.') : bi('还差 ¥', 'Need ¥') + Math.max(0, rotorEquipment.cost - profile.wallet)}</p></div></section>
  <section class="equipment-details"><div><h3>${bi('加装煎锅', 'Extra griddle')}</h3><p>${bi('已有 ' + profile.panCount + ' 口锅。切换时，每张饼继续在自己的锅上制作。', 'Installed: ' + profile.panCount + '. Each pancake stays on its own griddle.')}</p></div><button id="buy-pan" ${profile.panCount >= 3 || profile.wallet < panPrices[profile.panCount - 1] ? 'disabled' : ''}>${profile.panCount >= 3 ? bi('已装满', 'Fully installed') : bi('加一口锅', 'Add griddle') + ' · ¥' + panPrices[profile.panCount - 1]}</button></section>
  <section class="equipment-details"><div><h3>${bi('定时翻面器', 'Timed flipper')}</h3><p>${bi('订单所需鸡蛋摊匀后，等三秒自动翻面。可提前手动翻面。', 'After the ordered eggs are spread, wait three seconds for a flip, or flip by hand.')}</p></div><button id="flipper" ${!profile.flipperOwned && profile.wallet < flipperPrice ? 'disabled' : ''}>${profile.flipperOwned ? (profile.flipperOn ? bi('自动已开 · 关闭', 'On · Disable') : bi('手动 · 开启自动', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + flipperPrice}</button></section>
  ${kitchenUpgradeCards()}
@@ -3547,6 +4101,7 @@ function renderEquipment() {
         saveProgress();
         renderEquipment();
     } });
+    equipmentDialog.querySelector('[data-action=warmer]').onclick = () => { changeWarmer(); saveProgress(); toolbar(); };
     element('buy-pan').addEventListener('click', () => { if (buyPan(game)) {
         saveProgress();
         toolbar();
@@ -3581,32 +4136,32 @@ languageButton.addEventListener('click', () => { setLanguage(getLanguage() === '
     localStorage.setItem('jianbing-legend:language', getLanguage());
 }
 catch { } });
-pauseButton.addEventListener('click', () => { if (game.started && !game.ended) {
-    game.paused = !game.paused;
-    stopGesture();
-    toolbar();
-} });
-soundButton.addEventListener('click', () => { sound.muted = !sound.muted; if (!sound.muted)
+pauseButton.addEventListener('click', () => pauseService(true));
+let mutedByPlayer = sound.muted;
+soundButton.addEventListener('click', () => { mutedByPlayer = !mutedByPlayer; sound.muted = mutedByPlayer; if (!sound.muted)
     sound.start(); toolbar(); try {
     localStorage.setItem('jianbing-legend:muted', String(sound.muted));
 }
 catch { } });
-function position(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1280 / r.width, y: (e.clientY - r.top) * 720 / r.height }; }
-canvas.addEventListener('pointerdown', e => {
+function position(e) {
+    const r = (portrait ? phoneCanvas : canvas).getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    return portrait ? portraitPoint(game, x * 720, y * 1360) : { x: x * 1280, y: y * 720 };
+}
+function onPress(e) {
+    if (e.button !== 0 || portal?.blocked || !e.isPrimary)
+        return;
     if (activePointer !== null || screen !== 'service')
         return;
     const p = position(e);
     last = p;
     scene.pointer = p;
     const hit = [...scene.hits].reverse().find(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h);
-    if (!game.started || game.ended || game.paused) {
-        if (hit?.id === 'resume') {
-            game.paused = false;
-            toolbar();
-        }
+    if (!game.started || game.ended || game.paused)
         return;
-    }
-    if (hit?.id === 'skip') {
+    if (hit?.id !== 'discard')
+        pendingDiscard = null;
+    if (hit?.id === 'skip' && game.tutorial) {
         begin(false);
         return;
     }
@@ -3624,7 +4179,7 @@ canvas.addEventListener('pointerdown', e => {
             scene.notify(game.message);
             eggDragging = true;
             activePointer = e.pointerId;
-            canvas.setPointerCapture(e.pointerId);
+            e.currentTarget.setPointerCapture(e.pointerId);
         }
         else
             scene.notify(held.phase === 'held' ? '点饼面中央敲蛋，边缘容易滑落' : '按住蛋壳，向左或右拉开');
@@ -3634,7 +4189,7 @@ canvas.addEventListener('pointerdown', e => {
         if (game.cooking.beginFold(p.x, p.y)) {
             foldDragging = true;
             activePointer = e.pointerId;
-            canvas.setPointerCapture(e.pointerId);
+            e.currentTarget.setPointerCapture(e.pointerId);
         }
         else
             scene.notify('按住饼的下沿，向上拖拢');
@@ -3656,7 +4211,16 @@ canvas.addEventListener('pointerdown', e => {
             scene.touchAge = 1.5;
         }
         else if (id.startsWith('customer:')) {
-            game.next = Number(id.split(':')[1]);
+            const oldPan = game.activePan;
+            if (!game.selectCustomer(Number(id.split(':')[1])))
+                return;
+            if (oldPan !== game.activePan) {
+                scene.toastAge = 0;
+                scene.touchAge = 0;
+                drawService(0);
+                renderPanControls();
+                return;
+            }
             if (game.cooking.stage === 'bagged') {
                 success = game.serve();
                 const review = game.reaction;
@@ -3681,6 +4245,12 @@ canvas.addEventListener('pointerdown', e => {
                 sound.play('fold');
         }
         else if (id === 'flip') {
+            const requiresAnother = game.needsEgg;
+            if (game.cooking.stage === 'egg' && game.cooking.eggSpread >= 1 && requiresAnother) {
+                scene.notify('至少还要一颗蛋，按订单补齐再翻面');
+                sound.play('error');
+                return;
+            }
             success = game.cooking.flip();
             game.message = success && !game.tutorial ? '翻面完成，开始刷酱加配料' : nextAction(game).detail;
             effect = success ? id : '';
@@ -3693,9 +4263,21 @@ canvas.addEventListener('pointerdown', e => {
         else if (id === 'bag') {
             success = game.cooking.bag();
             effect = success ? 'bag' : '';
-            game.message = success ? '装袋完成，点击顾客交餐' : nextAction(game).detail;
+            game.message = success ? '装袋完成，点击顾客交餐' : game.cooking.stage === 'folded' ? '饼边还在合拢，马上就能装袋' : '先把饼折好再装袋';
         }
         else if (id === 'discard') {
+            if (game.cooking.stage === 'empty') {
+                scene.notify('这口锅还空着');
+                return;
+            }
+            if (pendingDiscard !== game.cooking || performance.now() > discardDeadline) {
+                pendingDiscard = game.cooking;
+                discardDeadline = performance.now() + 2000;
+                scene.notify('再点一次丢弃这张饼');
+                scene.toastAge = 2;
+                return;
+            }
+            pendingDiscard = null;
             stopGesture();
             game.cooking = game.newPan();
             game.message = '清空铁板，已用食材不会退回';
@@ -3714,6 +4296,8 @@ canvas.addEventListener('pointerdown', e => {
         }
         if (!id.startsWith('order:')) {
             scene.notify(game.message, effect, game);
+            if (success && effect && effect !== 'serve')
+                scene.toastAge = .78;
             if (!effect && (id.startsWith('food:') || ['scrape', 'flip', 'fold', 'bag', 'discard'].includes(id))) {
                 scene.touchFocus = id;
                 scene.touchAge = 1.5;
@@ -3731,10 +4315,12 @@ canvas.addEventListener('pointerdown', e => {
         game.cooking.beginBrush(p.x, p.y);
         dragging = true;
         activePointer = e.pointerId;
-        canvas.setPointerCapture(e.pointerId);
+        e.currentTarget.setPointerCapture(e.pointerId);
     }
-});
-canvas.addEventListener('pointermove', e => {
+}
+function moveGesture(e) {
+    if (portal?.blocked || screen !== 'service' || game.paused)
+        return;
     const p = position(e);
     if (activePointer !== null && activePointer !== e.pointerId)
         return;
@@ -3763,86 +4349,147 @@ canvas.addEventListener('pointermove', e => {
     if (dragging)
         scene.toolAngle += ((Math.max(-.5, Math.min(.5, (p.x - last.x) * .04))) - scene.toolAngle) * .25;
     last = p;
-    canvas.style.cursor = scene.hits.some(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h) ? 'pointer' : insideGriddle(p.x, p.y) ? 'crosshair' : 'default';
+    (portrait ? phoneCanvas : canvas).style.cursor = scene.hits.some(h => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h) ? 'pointer' : insideGriddle(p.x, p.y) ? 'crosshair' : 'default';
+}
+for (const surface of [canvas, phoneCanvas]) {
+    surface.addEventListener('pointerdown', onPress);
+    surface.addEventListener('pointermove', e => {
+        const samples = activePointer === e.pointerId ? e.getCoalescedEvents?.() : undefined;
+        if (samples?.length) {
+            for (const sample of samples)
+                moveGesture(sample);
+        }
+        else
+            moveGesture(e);
+    });
+    surface.addEventListener('pointerup', e => {
+        if (activePointer !== e.pointerId)
+            return;
+        const p = position(e);
+        if (p.x !== last.x || p.y !== last.y)
+            moveGesture(e);
+        stopGesture();
+    });
+    surface.addEventListener('pointerleave', () => { if (activePointer === null)
+        scene.pointer = { x: -100, y: -100 }; });
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+        surface.addEventListener(type, e => { if (activePointer === e.pointerId)
+            stopGesture(); });
+    }
+}
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.repeat && !portal?.blocked && !settings.open && !modeDialog.open && !shopDialog.open && !equipmentDialog.open)
+        pauseService(!game.paused);
 });
-canvas.addEventListener('pointerleave', () => { if (!dragging && !eggDragging && !foldDragging)
-    scene.pointer = { x: -100, y: -100 }; });
-for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    canvas.addEventListener(event, (e) => { if (activePointer === null || activePointer === e.pointerId)
-        stopGesture(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !settings.open && !modeDialog.open && !shopDialog.open && !equipmentDialog.open && game.started && !game.ended) {
-    game.paused = !game.paused;
+function silence() {
     stopGesture();
-    toolbar();
-} });
-document.addEventListener('visibilitychange', () => { if (document.hidden && equipmentDialog.open) {
-    benchPaused = true;
-    benchPointer = null;
-    benchGame?.cooking.endStroke();
-    if (benchScene)
-        benchScene.dragging = false;
-    renderEquipment();
-} if (document.hidden) {
+    sound.stopReview();
     sound.activity(false);
     sound.motorActivity(false);
-} if (document.hidden && game.started && !game.ended) {
-    game.paused = true;
-    stopGesture();
-    toolbar();
-} });
-let previous = performance.now();
-function frame(now) { const dt = Math.min(.1, (now - previous) / 1000); previous = now; if (!document.hidden) {
-    if (equipmentDialog.open && benchGame && benchScene) {
-        if (!benchPaused && benchScene.upgradeAge <= 0) {
-            tickRotor(benchGame, dt);
-            benchGame.cooking.tick(dt);
-        }
-        benchScene.drawWorkshop(benchGame, benchPaused ? 0 : dt);
-        updateBenchStatus();
+    if (benchGame) {
+        benchGame.cooking.endStroke();
+        benchPointer = null;
+        if (benchScene)
+            benchScene.dragging = false;
     }
-    const wasRefilling = game.inventory.refill > 0;
-    game.tick(dt);
-    if (wasRefilling && !game.inventory.refill)
-        sound.play('sprinkle');
-    saveProgress();
-    if (game.started && !game.ended && !game.paused)
-        sound.tick(dt, !['empty', 'bagged', 'folded'].includes(game.cooking.stage), dragging, game.cooking.stage === 'flipped');
-    else
-        sound.activity(false);
-    sound.motorActivity(equipmentDialog.open ? !!benchGame && !benchPaused && rotorWorking(benchGame) : game.started && !game.ended && !game.paused && rotorWorking(game));
+}
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        previous = performance.now();
+        sound.muted = !!portal?.blocked || mutedByPlayer;
+        return;
+    }
+    silence();
+    sound.muted = true;
+    if (equipmentDialog.open) {
+        benchPaused = true;
+        renderEquipment();
+    }
+    if (!portal?.blocked)
+        pauseService(true);
+});
+if (portal) {
+    portal.onBlock = blocked => {
+        if (blocked)
+            silence();
+        document.body.inert = blocked;
+        sound.muted = document.hidden || blocked || mutedByPlayer;
+        previous = performance.now();
+    };
+}
+function drawService(dt) {
     scene.dragging = dragging;
     scene.muted = sound.muted;
-    if (screen === 'service') {
-        lobbyBackdrop = '';
-        scene.draw(game, game.paused ? 0 : dt);
-        renderPanControls();
-    }
-    else if (screen !== lobbyBackdrop) {
-        scene.drawLobby(screen === 'summary');
-        lobbyBackdrop = screen;
-    }
-    if (!loading.hidden)
-        loading.hidden = true;
-    if (game.ended && !saved) {
-        screen = 'summary';
-        stopGesture();
-        if (!game.tutorial) {
-            profile.days++;
-            saveProgress();
+    scene.draw(game, dt, portrait);
+    if (portrait)
+        drawPortrait(phoneCanvas, scene, game);
+}
+function settle() {
+    saved = true;
+    screen = 'summary';
+    stopGesture();
+    silence();
+    if (!game.tutorial) {
+        profile.days++;
+        const stored = saveProgress();
+        const receipt = { version: 2, money: game.money, served: game.served, satisfaction: game.satisfaction, bonusPoints: game.bonusPoints, bestStreak: game.bestStreak, perfect: game.cleanServed, date: new Date().toISOString() };
+        if (stored)
             try {
-                localStorage.setItem('jianbing-legend:last-day', JSON.stringify({ version: 2, money: game.money, served: game.served, satisfaction: game.satisfaction, bonusPoints: game.bonusPoints, bestStreak: game.bestStreak, date: new Date().toISOString() }));
+                localStorage.setItem('jianbing-legend:last-day', JSON.stringify(receipt));
             }
             catch { }
-        }
-        saved = true;
-        toolbar();
     }
-} requestAnimationFrame(frame); }
+    toolbar();
+    breakOffered = false;
+}
+let previous = performance.now();
+function frame(now) {
+    const dt = Math.min(.1, Math.max(0, (now - previous) / 1000));
+    previous = now;
+    if (!document.hidden && !portal?.blocked) {
+        const trying = equipmentDialog.open && benchGame && benchScene;
+        if (trying && benchGame && benchScene && !benchPaused) {
+            if (benchScene.upgradeAge <= 0) {
+                tickRotor(benchGame, dt);
+                benchGame.cooking.tick(dt);
+            }
+            benchScene.drawWorkshop(benchGame, dt);
+            updateBenchStatus();
+        }
+        if (screen === 'service') {
+            if (game.ended && !saved)
+                settle();
+            else if (!game.paused) {
+                const wasRefilling = game.inventory.refill > 0;
+                game.tick(dt);
+                if (wasRefilling && !game.inventory.refill)
+                    sound.play('sprinkle');
+                if (game.ended && !saved)
+                    settle();
+                else {
+                    sound.tick(dt, !['empty', 'bagged', 'folded'].includes(game.cooking.stage), dragging, game.cooking.stage === 'flipped');
+                    lobbyBackdrop = '';
+                    drawService(dt);
+                    renderPanControls();
+                }
+            }
+        }
+        sound.motorActivity(trying && benchGame ? (!benchPaused && rotorWorking(benchGame)) : screen === 'service' && !game.paused && rotorWorking(game));
+        if (screen !== 'service' && lobbyBackdrop !== screen) {
+            scene.drawLobby(screen === 'summary');
+            lobbyBackdrop = screen;
+        }
+        if (!loading.hidden)
+            loading.hidden = true;
+    }
+    requestAnimationFrame(frame);
+}
 const artwork = [scene.background, scene.neighbors, scene.kitchen, scene.foodAtlas, scene.hands, scene.market, scene.trayFood];
 const loadingBar = document.querySelector('#loading-progress');
 const loadingPercent = document.querySelector('#loading-percent');
 const loadingStatus = document.querySelector('#loading-status');
 function showLoadingProgress(value) {
+    portal?.progress(value);
     loadingBar.value = value;
     loadingPercent.textContent = value + '%';
 }
@@ -3852,5 +4499,12 @@ showLoadingProgress(90);
 Promise.all(artwork.map(async (image) => {
     await image.decode();
     showLoadingProgress(90 + Math.round(++decoded * 10 / artwork.length));
-})).then(() => { previous = performance.now(); requestAnimationFrame(frame); }, () => { loadingStatus.textContent = bi('美术加载失败，请刷新页面重试。', 'Artwork failed to load. Refresh to try again.'); });
+})).then(async () => {
+    if (portal) {
+        await portal.ready();
+        portal.onBlock?.(portal.blocked);
+    }
+    previous = performance.now();
+    requestAnimationFrame(frame);
+}, () => { loadingStatus.textContent = bi('美术加载失败', 'Artwork could not load'); element('retry').textContent = bi('重新加载', 'Retry'); element('retry').hidden = false; });
 })();</script></html>

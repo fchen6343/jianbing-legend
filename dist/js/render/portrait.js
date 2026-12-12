@@ -1,0 +1,170 @@
+import { foods, customerComment } from '../systems/game.js';
+import { getLanguage, foodLabel, t } from '../i18n.js';
+import { stationRect, toolRect, toolIds, tutorialStepCount, nextAction, ingredientStatus, clawGeometry } from '../ui.js';
+// Render the same working griddle and guests in a taller arrangement. The inverse
+// of each drawing transform sends finger positions into the normal cooking logic.
+const guests = { x: 0, y: 82, w: 720, h: 162 };
+const streetCrop = { x: 280, y: 102, w: 1000, h: 225 };
+const iron = { x: 0, y: 416, w: 720, h: 328 };
+const panCrop = { x: 364, y: 376, w: 552, h: 251 };
+const portraitFoods = ['batter', 'egg', 'sweet', 'chili', 'scallion', 'cilantro', 'sesame', 'crisp', 'ham', 'pork', 'sausage', 'chicken', 'lettuce', 'youtiao'];
+const touchTools = ['刮板', '铲子 · 翻面', '折叠', '纸袋', '丢弃'];
+const skipBox = { x: 549, y: 325, w: 164, h: 79 };
+const clawBox = { x: 200, y: 159, w: 320, h: 84 };
+function contains(r, x, y) { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
+function mapPoint(r, source, x, y) {
+    return { x: source.x + (x - r.x) * source.w / r.w, y: source.y + (y - r.y) * source.h / r.h };
+}
+function trayCells(g) {
+    const ids = g.profile.mode === 'classic' ? portraitFoods : portraitFoods.filter(id => g.availableFoods.some(([food]) => food === id));
+    const columns = ids.length > 8 ? 4 : 2;
+    return ids.map((id, i) => {
+        const span = columns === 4 && i >= 12 ? 2 : 1, w = 700 / columns * span;
+        return { id, x: 10 + (i % columns) * w, y: 852 + Math.floor(i / columns) * 123, w, h: 122 };
+    });
+}
+const centerOf = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+export function portraitPoint(g, x, y) {
+    if (g.tutorial && contains(skipBox, x, y))
+        return { x: 172, y: 259 };
+    if (g.theft && contains(clawBox, x, y)) {
+        const claw = clawGeometry(g);
+        if (claw)
+            return { x: claw.hx, y: claw.hy };
+    }
+    if (contains(guests, x, y))
+        return mapPoint(guests, streetCrop, x, y);
+    if (contains(iron, x, y))
+        return mapPoint(iron, panCrop, x, y);
+    if (y >= 744 && y < 850 && x >= 0 && x < 720)
+        return centerOf(toolRect(Math.floor(x / 144)));
+    const cell = trayCells(g).find(r => contains(r, x, y));
+    if (cell)
+        return centerOf(stationRect(foods.findIndex(([id]) => id === cell.id)));
+    return { x: -100, y: -100 };
+}
+function phoneHeat(p, zh) {
+    if (p.stage === 'empty')
+        return '';
+    if (p.stage === 'bagged')
+        return zh ? '已装袋' : 'Packed';
+    if (p.doneness === 'raw')
+        return zh ? '生饼' : 'Raw';
+    if (p.doneness === 'charred')
+        return zh ? '已糊透' : 'Burnt';
+    if (p.doneness === 'scorched')
+        return zh ? '焦边' : 'Scorched';
+    if (p.scorchAt - p.heat < 8)
+        return zh ? '快焦了' : 'Nearly burnt';
+    return zh ? '已熟' : 'Ready';
+}
+export function drawPortrait(canvas, view, g) {
+    const c = canvas.getContext('2d'), zh = getLanguage() === 'zh', p = g.cooking;
+    const action = nextAction(g), source = view.canvas;
+    const patch = (from, to) => c.drawImage(source, from.x, from.y, from.w, from.h, to.x, to.y, to.w, to.h);
+    const box = (x, y, w, h, color, r = 10) => {
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+        c.fillStyle = color;
+        c.fill();
+    };
+    const label = (s, x, y, size, w, ink = '#fff2d2', align = 'center') => {
+        c.font = '600 ' + size + 'px system-ui,sans-serif';
+        c.textAlign = align;
+        c.fillStyle = ink;
+        c.fillText(t(s), x, y, w);
+    };
+    c.fillStyle = '#4c3022';
+    c.fillRect(0, 0, 720, 1360);
+    const stats = [['今日收入', '¥' + g.money], [g.tutorial ? '新手练习' : '剩余时间', g.tutorial ? action.step + ' / ' + tutorialStepCount : Math.floor(Math.ceil(g.time) / 60) + ':' + String(Math.ceil(g.time) % 60).padStart(2, '0')], ['顾客满意', g.ratings.length ? g.satisfaction + '%' : '—']];
+    stats.forEach(([title, value], i) => {
+        label(title, 107 + 202 * i, 29, 20, 185, '#f5c885');
+        label(value, 107 + 202 * i, 65, 32, 186);
+    });
+    patch(streetCrop, guests);
+    if (g.theft) {
+        box(clawBox.x, clawBox.y, clawBox.w, clawBox.h, g.theft.slapped ? '#44673e' : '#ae4225');
+        label(g.theft.slapped ? '夹子收好啦' : '快点夹子！ ' + g.theft.remaining.toFixed(1), 360, 212, 27, 299);
+    }
+    else if (g.reaction) {
+        const r = g.reaction;
+        box(8, 87, 704, 59, '#fff1d9f7');
+        label(customerComment(r.customer, r.actual, r.taste), 21, 124, 23, 482, '#733d25', 'left');
+        label('¥' + r.earned + (r.bonus ? '  +' + r.bonus + (zh ? '分' : ' pts') : ''), 605, 125, 25, 182, '#416642');
+    }
+    // Leave the order strip visible as a customer reacts and the next order arrives.
+    box(0, 245, 720, 83, '#fff1d5', 0);
+    if (g.target) {
+        const target = g.target, items = foods.filter(([id]) => id !== 'batter' && (target.recipe[id] || p.ingredients[id]));
+        const columns = Math.ceil(items.length / (items.length > 7 ? 2 : 1)), cell = Math.min(85, 550 / Math.max(columns, 1));
+        label('当前订单', 76, 281, 23, 137, '#65422e');
+        if (target.noCilantro && !g.tutorial)
+            label('不要香菜', 76, 310, 21, 135, '#a23823');
+        const saved = view.ctx;
+        view.ctx = c;
+        try {
+            items.forEach(([id], i) => {
+                const x = 151 + i % columns * cell, one = items.length <= 7, y = 249 + Math.floor(i / columns) * 39;
+                const state = ingredientStatus(g, id);
+                box(x, y, cell - 4, one ? 74 : 36, state === 'extra' ? '#ffc8b1' : state === 'done' ? '#cce3b2' : '#efdfbb');
+                if (one)
+                    view.foodArt(id, x + cell / 2 - 24, y + 1, 44, 45);
+                else
+                    view.foodArt(id, x + 2, y + 1, cell * .42, 33);
+                label((p.ingredients[id] || 0) + '/' + (target.recipe[id] || 0), x + cell * (one ? .47 : .68), y + (one ? 67 : 26), one ? 24 : 19, cell * .56, state === 'extra' ? '#973321' : '#314a2f');
+            });
+        }
+        finally {
+            view.ctx = saved;
+        }
+    }
+    const status = phoneHeat(p, zh), sauced = p.ingredients.sweet || p.ingredients.chili;
+    const sauce = sauced && p.stage !== 'bagged' ? (p.salty ? (zh ? '偏咸' : 'Salty') : p.sauceDose < .48 ? (zh ? '薄酱' : 'Light') : (zh ? '适口' : 'Balanced')) : '';
+    const warning = p.salty || p.heat >= p.scorchAt - 8;
+    const width = g.tutorial ? 518 : 684;
+    const detail = view.toastAge > 0 && view.toast && (!g.tutorial || view.toastAge > 1.2) ? view.toast : action.detail;
+    label(detail, 18, 362, 24, width, '#fff1d2', 'left');
+    const prompt = t(action.key);
+    label([prompt, status, sauce].filter(Boolean).join('  ·  '), 18, 396, 22, width, warning ? '#ffab75' : '#f4c581', 'left');
+    if (g.tutorial) {
+        box(554, 338, 153, 62, '#7c4f36');
+        label('跳过教程', 630, 378, 21, 137);
+    }
+    patch(panCrop, iron);
+    box(0, 744, 720, 106, '#452b1d', 0);
+    const desktop = view.ctx;
+    view.ctx = c;
+    try {
+        toolIds.forEach((id, i) => {
+            const r = toolRect(i), left = i * 144;
+            if (action.focus.includes(id))
+                box(left + 4, 747, 136, 99, '#85522d');
+            c.save();
+            c.translate(left + 72, 781);
+            c.scale(1.24, 1.18);
+            c.translate(-r.x - 52, -r.y - 26);
+            view.drawTool(g, i, r);
+            c.restore();
+            label(id === 'fold' && ['folding', 'folded'].includes(p.stage) ? '展开煎饼' : touchTools[i], left + 72, 838, 21, 131);
+        });
+    }
+    finally {
+        view.ctx = desktop;
+    }
+    const wood = view.background, seam = Math.round(wood.naturalHeight * .595);
+    c.drawImage(wood, 0, seam, wood.naturalWidth, wood.naturalHeight - seam, 0, 850, 720, 510);
+    c.fillStyle = '#50261147';
+    c.fillRect(0, 850, 720, 510);
+    for (const cell of trayCells(g)) {
+        const { id, x, y, w } = cell, focus = action.focus.includes('food:' + id);
+        const aspect = id === 'batter' ? 1.14 : id === 'egg' ? 1.56 : id === 'sweet' || id === 'chili' ? 1.12 : 3.3;
+        const h = aspect < 2 ? 88 : 80, fw = Math.min(w - 10, h * aspect);
+        if (focus)
+            box(x + 3, y + 1, w - 6, 119, '#ffcb6daa', 16);
+        view.drawPhoneFood(c, g, id, { x: x + (w - fw) / 2, y: y + 3 + (90 - h) / 2, w: fw, h }, focus);
+        const empty = !g.inventory.stock[id];
+        const plaque = Math.min(w - 14, 164);
+        box(x + (w - plaque) / 2, y + 92, plaque, 28, focus ? '#ffde92' : '#472719e5', 12);
+        label(empty ? (zh ? '补货' : 'Restock') : foodLabel(id, g.profile.mode === 'tianjin'), x + w / 2, y + 114, 21, plaque - 10, focus ? '#50311c' : empty ? '#ffc9ad' : '#fff4da');
+    }
+}

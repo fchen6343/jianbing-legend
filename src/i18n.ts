@@ -3,7 +3,19 @@ export type Language = 'zh' | 'en';
 let language: Language = 'zh';
 export function getLanguage(){ return language; }
 export function setLanguage(value: Language){ language = value; }
+export function initialLanguage(saved:string|null,system:string):Language{
+ if(saved==='zh'||saved==='en')return saved;
+ return /^zh(-|$)/i.test(system)?'zh':'en';
+}
 const english: Record<string,string> = {
+ "新手练习":"Practice",
+ "从蛋黄开始拖动，把蛋液涂到整张饼":"Start on the yolk, then sweep over the pancake",
+ "至少还要一颗蛋，按订单补齐再翻面":"Add the remaining egg before flipping",
+ "这口锅还空着":"This griddle is empty",
+ "饼边还在合拢，马上就能装袋":"Let the fold settle before bagging",
+ "先把饼折好再装袋":"Fold the pancake before bagging it",
+ "再点一次丢弃这张饼":"Tap again to discard this pancake",
+
 "收摊后可以切换模式":"Change recipe mode after closing.",
 "向上折饼":"Fold upwards",
 "按住饼的下沿，向上拖拢":"Hold the lower edge and drag up to wrap",
@@ -55,7 +67,6 @@ const english: Record<string,string> = {
 "鸡蛋落到饼上了，从蛋黄开始摊匀":"Egg landed. Start at the yolk and spread it out.",
 "点饼面中央敲蛋，再按住向两侧拉开":"Tap the pancake to crack, then hold and pull to either side",
 "点蛋盘拿蛋，敲开并拉开蛋壳；共两个":"Pick up, crack and open two eggs, one at a time",
-"从蛋黄开始拖动，把蛋液涂到整张饼":"Start at the yolk; sweep the egg over the whole pancake",
 "点饼面中央敲一下 · 再点蛋盘可放回":"Tap the pancake to crack \u00b7 Tap the tray to return",
 
 "库存充足":"Stock full", "新鲜食材":"FRESH FOOD", "补满":"Full!", "夹子收好啦":"Claw retracted!", "有人用夹子偷吃！快点夹子！":"A sneaky claw! Tap it!", "叮！夹子收回去，想吃得先点单！":"Clink! Retract that claw and order first!", "请先交餐或清空铁板，再切换模式":"Serve or clear the griddle before changing mode", "模式已切换，顾客已重新点单":"Mode changed. Customers have reordered.",
