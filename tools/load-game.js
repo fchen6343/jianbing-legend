@@ -19,23 +19,48 @@ async function loadGame({code,art,codeSize,images}) {
   if(progress.value!==step){progress.value=step;percent.textContent=step+'%';globalThis.stallPortal?.progress(step);}
  }
  async function read(url,size){
-  const response=await fetch(url);
-  if(!response.ok)throw new Error('Download failed');
-  const bytes=new Uint8Array(size);
-  if(!response.body){
-   const data=new Uint8Array(await response.arrayBuffer());
-   if(data.length!==size)throw new Error('Unexpected file size');
-   advance(size);return data;
+  // A retry credits only bytes beyond this file's previous high-water mark.
+  let credited=0;
+  function note(offset){
+   if(offset>credited){advance(offset-credited);credited=offset;}
   }
-  const reader=response.body.getReader();
-  let offset=0;
-  for(;;){
-   const {value,done}=await reader.read();
-   if(done)break;
-   bytes.set(value,offset);offset+=value.length;advance(value.length);
+  for(let attempt=0;;attempt++){
+   const controller=globalThis.AbortController?new AbortController():null;
+   let timer,permanent=false;
+   function watch(){
+    if(!controller)return;
+    clearTimeout(timer);
+    timer=setTimeout(()=>controller.abort(),15000);
+   }
+   try{
+    watch();
+    const response=await fetch(url,{signal:controller?.signal,cache:attempt?'reload':'default'});
+    if(!response.ok){
+     permanent=response.status<500&&response.status!==408;
+     throw new Error('Download failed');
+    }
+    if(!response.body){
+     const data=new Uint8Array(await response.arrayBuffer());
+     if(data.length!==size)throw new Error('Unexpected file size');
+     note(size);return data;
+    }
+    const bytes=new Uint8Array(size),reader=response.body.getReader();
+    let offset=0;
+    for(;;){
+     const {value,done}=await reader.read();
+     if(done)break;
+     watch();
+     bytes.set(value,offset);offset+=value.length;note(offset);
+    }
+    if(offset!==size)throw new Error('Incomplete download');
+    return bytes;
+   }catch(error){
+    controller?.abort();
+    if(permanent||attempt>=2)throw error;
+    status.textContent=chinese?'正在重新连接…':'Reconnecting…';
+   }finally{if(controller)clearTimeout(timer);}
+   if(globalThis.setTimeout)await new Promise(done=>setTimeout(done,350*(attempt+1)));
   }
-  if(offset!==size)throw new Error('Incomplete download');
-  return bytes;
  }
  try{
   const [source,atlas]=await Promise.all([read(code,codeSize),read(art,artSize)]);

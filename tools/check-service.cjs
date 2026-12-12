@@ -10,7 +10,19 @@ async function cook(browser,phone,auto=false){
  const page=await browser.newPage({locale:'zh-CN',viewport,hasTouch:phone,isMobile:phone});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
  try{
+  let scripts=0,atlases=0;
+  if(phone)await page.route('**/docs/*',route=>{
+   const url=route.request().url();
+   if(url.endsWith('.js')&&++scripts<3)return route.abort('connectionreset');
+   if(url.endsWith('.bin'))atlases++;
+   return route.continue();
+  });
   await page.goto(origin+'/docs/');await page.locator('#loading').waitFor({state:'hidden'});
+  if(phone){
+   assert.deepEqual([scripts,atlases],[3,1]);
+   console.log('PASS: two network failures recovered with a single art transfer');
+   await page.unroute('**/docs/*');
+  }
   if(auto){
    await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,days:1,wallet:120})));
    await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
