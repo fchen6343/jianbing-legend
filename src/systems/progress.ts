@@ -21,3 +21,52 @@ export function patienceMultiplier(p:Profile){return 1+Math.min(50,charm(p)*2)/1
 export function purchase(p:Profile,id:string){const d=decorations.find(d=>d.id===id);if(!d||p.owned.includes(id)||d.id.endsWith('-reward')||p.wallet<d.cost||(d.festival&&d.festival!==p.festival))return false;p.wallet-=d.cost;p.owned.push(id);p.equipped.push(id);return true;}
 export function openShop(p:Profile){if(p.shop||p.wallet<180)return false;p.wallet-=180;p.shop=true;return true;}
 export function rewardService(p:Profile,earned:number,correct:boolean){p.wallet+=earned;if(correct){p.events[p.festival]++;const id=p.festival+'-reward';if(p.events[p.festival]>=6&&!p.owned.includes(id)){p.owned.push(id);p.equipped.push(id);}}}
+
+// A second local copy protects the most recent completed transaction, not a live pan.
+const progressKey='jianbing-legend:progress';
+const backupKey=progressKey+':backup';
+type ProfileStorage=Pick<Storage,'getItem'|'setItem'>;
+function snapshotState(raw:string|null){
+ if(raw===null)return 'empty';
+ try{
+  const value=JSON.parse(raw);
+  if(Number.isInteger(value?.version)&&value.version>1)return 'newer';
+  if(value?.version===1&&Number.isFinite(value.wallet)&&value.wallet>=0)return 'ok';
+ }catch{}
+ return 'invalid';
+}
+export class ProfileStore {
+ private storage?:ProfileStorage;
+ private expected:string|null=null;
+ status:'ok'|'restored'|'unavailable'|'invalid'|'newer'|'changed'|'no-backup'='ok';
+ readonly profile:Profile;
+ constructor(getStorage:()=>ProfileStorage){
+  let raw:string|null=null;
+  try{
+   this.storage=getStorage();
+   raw=this.expected=this.storage.getItem(progressKey);
+   const state=snapshotState(raw);
+   if(state==='newer')this.status='newer';
+   else if(state!=='ok'){
+    const backup=this.storage.getItem(backupKey);
+    if(snapshotState(backup)==='ok'){
+     raw=backup;this.status='restored';
+    }else if(state==='invalid'||backup!==null)this.status='invalid';
+   }
+  }catch{this.status='unavailable';this.storage=undefined;}
+  this.profile=restoreProfile(raw);
+ }
+ save(){
+  if(!this.storage||this.status==='invalid'||this.status==='newer'||this.status==='changed')return false;
+  const raw=JSON.stringify(this.profile);
+  try{
+   // Another tab may have completed a day since this copy was loaded.
+   if(this.storage.getItem(progressKey)!==this.expected){this.status='changed';return false;}
+   if(raw===this.expected&&this.status==='ok')return true;
+   this.storage.setItem(progressKey,raw);
+   this.expected=raw;this.status='ok';
+  }catch{this.status='unavailable';return false;}
+  try{this.storage.setItem(backupKey,raw);}catch{this.status='no-backup';}
+  return true;
+ }
+}

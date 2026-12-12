@@ -5,13 +5,20 @@ const {execFileSync}=require('node:child_process');
 const origin='http://127.0.0.1:8123';
 const line=([x,y],[a,b],n)=>Array.from({length:n+1},(_,i)=>[x+(a-x)*i/n,y+(b-y)*i/n]);
 const ring=(w,h,n)=>Array.from({length:n+1},(_,i)=>[640+w*Math.cos(i/n*Math.PI*2),502+h*Math.sin(i/n*Math.PI*2)]);
-async function cook(browser,phone){
+async function cook(browser,phone,auto=false){
  const viewport=phone?{width:390,height:844}:{width:960,height:540};
  const page=await browser.newPage({locale:'zh-CN',viewport,hasTouch:phone,isMobile:phone});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
  try{
   await page.goto(origin+'/docs/');await page.locator('#loading').waitFor({state:'hidden'});
-  await page.locator('#learn').click();
+  if(auto){
+   await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,days:1,wallet:120})));
+   await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
+   await page.locator('#hub-open').click();await page.locator('#equipment-open').click();
+   await page.locator('#buy-rotor').click();
+   await page.locator('#rotor-switch').click();await page.locator('#rotor-switch').click();
+   await page.locator('#equipment-close').click();await page.locator('#open-day').click();
+  }else await page.locator('#learn').click();
   const surface=page.locator(phone?'#portrait':'#game');
   await surface.waitFor();const box=await surface.boundingBox();
   function point([x,y]){
@@ -49,7 +56,12 @@ async function cook(browser,phone){
   }
   // The order is cooked exclusively via player controls, including the final handoff.
   await tap([94,393]);const poured=Date.now();
-  await drag(ring(138,61,36));await tap([280,518]);
+  if(auto){
+   await page.waitForTimeout(1350);await page.locator('#pause').click();
+   await page.waitForTimeout(350);await page.locator('#resume-service').click();
+   await page.waitForTimeout(3600);
+  }else await drag(ring(138,61,36));
+  await tap([280,518]);
   await drag(line([640,502],[701,502],6));await page.waitForTimeout(520);
   await drag([...line([640,502],[785,502],12),...ring(145,63,40),
               ...line([785,502],[713,502],6),...ring(73,32,24),...line([713,502],[640,502],6)]);
@@ -62,7 +74,18 @@ async function cook(browser,phone){
   await tap([751,655]);await tap([445,208]);
   const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
   assert.ok(save,'No order was served. Errors: '+JSON.stringify(errors));
-  if(phone){
+  if(auto){
+   assert.ok(save.rotorOwned&&save.rotorOn);
+   assert.equal(save.wallet,42,'120 minus 90 plus a 12-yuan order');
+   await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress','corrupt'));
+   await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
+   assert.match(await page.locator('#save-status').innerText(),/备份/);
+   assert.match(await page.locator('#lobby-day').innerText(),/¥42/);
+   await page.locator('#open-day').click();await page.locator('#pause').click();
+   await page.locator('#end-day').click();await page.locator('#day-receipt').waitFor();
+   const fixed=await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
+   assert.equal(fixed.wallet,42);assert.equal(fixed.days,2);
+  }else if(phone){
    assert.equal(save.wallet,11,'Salty first order should be discounted');
    await page.locator('#pause').click();await page.locator('#end-day').click();
    await page.locator('#day-receipt').waitFor();
@@ -74,7 +97,7 @@ async function cook(browser,phone){
    await page.locator('#lobby-title').filter({hasText:'练习完成'}).waitFor();
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: '+(phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including crack, spread, brush, fold and handoff'));
+  console.log('PASS: '+(auto?'rotor purchase, off/on, paused automated spread, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including crack, spread, brush, fold and handoff'));
  }finally{await page.close();}
 }
 
@@ -113,6 +136,7 @@ async function portalFrame(browser){
 module.exports=async browser=>{
  await cook(browser,false);
  await cook(browser,true);
+ await cook(browser,false,true);
  await portalFrame(browser);
 };
 if(require.main===module)(async()=>{

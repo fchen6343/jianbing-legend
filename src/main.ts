@@ -1,4 +1,4 @@
-import {restoreProfile,decorations,charm,patienceMultiplier,purchase,openShop,Festival,Mode,kitchenTools,KitchenTool} from './systems/progress.js';
+import {ProfileStore,decorations,charm,patienceMultiplier,purchase,openShop,Festival,Mode,kitchenTools,KitchenTool} from './systems/progress.js';
 import {getLanguage,setLanguage,t,initialLanguage} from './i18n.js';
 import {rotorEquipment,buyRotor,setRotor,equipmentPreparation,tickRotor,rotorWorking,buyWarmer,toggleWarmer,warmerAvailable,warmerCost,buyPan,panPrices,buyFlipper,setFlipper,flipperPrice,changeKitchenTool,kitchenPrices,setBrushDose} from './systems/equipment.js';
 import {Game,Cooking,Food,customerComment} from './systems/game.js';
@@ -31,7 +31,7 @@ const help=document.querySelector<HTMLElement>('#accessible')!;
 const titleKey=document.title,ariaKey=canvas.getAttribute('aria-label')!,helpKey=help.textContent!;
 const scene=new Scene(canvas),sound=new Sound();
 const loading=document.querySelector<HTMLElement>('#loading')!;
-let profile=restoreProfile(null);try{profile=restoreProfile(localStorage.getItem('jianbing-legend:progress'));}catch{}
+const saves=new ProfileStore(()=>localStorage),profile=saves.profile;
 let game=new Game(Math.random,profile),dragging=false,eggDragging=false,foldDragging=false,activePointer:number|null=null,last={x:0,y:0},saved=false;
 let savedLanguage:string|null=null;
 try{savedLanguage=localStorage.getItem('jianbing-legend:language');sound.muted=localStorage.getItem('jianbing-legend:muted')==='true';}catch{}
@@ -43,6 +43,7 @@ let lobbyBackdrop='';
 const element=(id:string)=>document.querySelector<HTMLElement>('#'+id)!;
 function toolbar(){
  const live=screen==='service';
+ saveNotice();
  shell.setAttribute('data-screen',screen);
  portrait=live&&!!tall?.matches;
  phoneCanvas.hidden=!portrait;
@@ -124,8 +125,20 @@ const equipmentDialog=document.querySelector<HTMLDialogElement>('#equipment-dial
 let benchGame:Game|null=null,benchScene:Scene|null=null,benchPaused=false,benchPointer:number|null=null,benchLast={x:0,y:0};
 const shopDialog=document.querySelector<HTMLDialogElement>('#shop-dialog')!;
 let previewItem='';
-let resumeAfterShop=false,lastProgress='',storageFailed=false;
-function saveProgress(){const raw=JSON.stringify(profile);if(raw===lastProgress&&!storageFailed)return;try{localStorage.setItem('jianbing-legend:progress',raw);lastProgress=raw;storageFailed=false;element('save-status').textContent='';}catch{storageFailed=true;document.querySelector('#save-status')!.textContent=t('浏览器无法保存，进度仅在本次打开期间保留');}}
+let resumeAfterShop=false;
+function saveNotice(){
+ const messages={
+  ok:'',
+  restored:bi('已从本机备份恢复进度','Progress recovered from a local backup'),
+  unavailable:t('浏览器无法保存，进度仅在本次打开期间保留'),
+  invalid:bi('存档损坏，已保留原档。本次进度不会保存','Save unreadable. Original kept. This session will not save.'),
+  newer:bi('存档来自更新版本，已停止写入。请刷新游戏','Newer save found. Reload before continuing.'),
+  changed:bi('其他窗口已更新存档。请刷新以继续保存','Progress changed in another tab. Reload to resume saving.'),
+  'no-backup':bi('进度已保存，本机备份空间不足','Progress saved. Local backup unavailable.')
+ };
+ element('save-status').textContent=messages[saves.status];
+}
+function saveProgress(){const saved=saves.save();saveNotice();return saved;}
 function stopGesture(){scene.dragging=false;dragging=false;eggDragging=false;foldDragging=false;game.cooking.releaseFold();game.cooking.releaseEgg();activePointer=null;game.cooking.endStroke();}
 function begin(tutorial=false){if((screen==='service'&&(!game.tutorial||tutorial))||portal?.blocked)return;screen='service';pendingDiscard=null;stopGesture();game=new Game(Math.random,profile,tutorial,!tutorial&&profile.days===1);game.started=true;game.newCustomer();game.spawn=9;saved=false;scene.effects=[];scene.flipAge=1;scene.toastAge=0;scene.touchAge=0;scene.refillPrevious=0;scene.refillFlash=0;scene.pointer={x:-100,y:-100};scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;
  scene.departures=[];previous=performance.now();sound.start();toolbar();drawService(0);portal?.start();
@@ -149,7 +162,7 @@ function renderShop(){
 
  <h3>${bi('节日活动','Festival events')}</h3><p>${bi('可随时选择主题体验，不受现实日期限制。当前主题正确出餐六份，即获限定奖励；进度跨局保留。','Choose any theme, regardless of the calendar. Serve six correct orders in a theme for its exclusive reward; progress carries over.')}</p><div class="festival-tabs">${(['spring','dragon','autumn'] as Festival[]).map((f,i)=>`<button data-festival="${f}" aria-pressed="${profile.festival===f}" ${active?'disabled':''}>${getLanguage()==='zh'?['春节','端午','中秋'][i]:['Spring Festival','Dragon Boat','Mid-Autumn'][i]} · ${Math.min(6,profile.events[f])}/6</button>`).join('')}</div>
  <div class="decor-grid">${decorations.filter(d=>!d.festival||d.festival===profile.festival).map(d=>{const owned=profile.owned.includes(d.id),on=profile.equipped.includes(d.id),reward=d.id.endsWith('-reward');return `<article><h3>${getLanguage()==='zh'?d.zh:d.en}</h3><p>+${d.charm} ${bi('魅力','charm')} · ${reward?bi('活动奖励','Event reward'):'¥'+d.cost}</p><button data-preview="${d.id}">${bi('预览','Preview')}</button> <button data-item="${d.id}" ${!owned&&(reward||profile.wallet<d.cost)?'disabled':''}>${owned?(on?bi('已装上 · 卸下','Equipped · Remove'):bi('装上','Equip')):reward?bi('六份正确订单解锁','Unlock: six correct orders'):bi('购买并装上','Buy & equip')}</button></article>`;}).join('')}</div>
- <p>${storageFailed?t('浏览器无法保存，进度仅在本次打开期间保留'):bi('钱包、装饰和活动进度自动保存在当前浏览器。教程不产生收入或活动进度。','Wallet, decorations and events save in this browser. Tutorials do not earn money or event progress.')}</p>`;
+ <p>${element('save-status').textContent||bi('钱包、装饰和活动进度自动保存在当前浏览器。教程不产生收入或活动进度。','Wallet, decorations and events save in this browser. Tutorials do not earn money or event progress.')}</p>`;
  const previewCanvas=document.querySelector<HTMLCanvasElement>('#decor-preview')!;const previewProfile={...profile,equipped:[...profile.equipped]};if(previewItem&&!previewProfile.equipped.includes(previewItem))previewProfile.equipped.push(previewItem);const previewGame=new Game(()=>.5,previewProfile);const previewScene=new Scene(previewCanvas);copyArtwork(previewScene);previewScene.ctx.scale(.5,.5);previewGame.started=true;previewScene.draw(previewGame,0);
 }
 function showShop(){if(screen==='service')return;resumeAfterShop=game.started&&!game.ended&&!game.paused;game.paused=game.started&&!game.ended;stopGesture();renderShop();shopDialog.showModal();toolbar();}
@@ -373,9 +386,9 @@ function drawService(dt:number){
 function settle(){
  saved=true;screen='summary';stopGesture();silence();
  if(!game.tutorial){
-  profile.days++;saveProgress();
+  profile.days++;const stored=saveProgress();
   const receipt={version:2,money:game.money,served:game.served,satisfaction:game.satisfaction,bonusPoints:game.bonusPoints,bestStreak:game.bestStreak,perfect:game.cleanServed,date:new Date().toISOString()};
-  try{localStorage.setItem('jianbing-legend:last-day',JSON.stringify(receipt));}catch{}
+  if(stored)try{localStorage.setItem('jianbing-legend:last-day',JSON.stringify(receipt));}catch{}
  }
  toolbar();
  breakOffered=false;

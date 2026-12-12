@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {Game,foods,foldTarget} from '../dist/js/systems/game.js';
-import {freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
+import {ProfileStore,freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
 import {initialLanguage} from '../dist/js/i18n.js';
 import {stationRect,toolRect,toolEnabled} from '../dist/js/ui.js';
 import {portraitPoint} from '../dist/js/render/portrait.js';
@@ -136,4 +136,36 @@ test('no SDK or an unavailable ad cannot lock the game or add ads to public buil
  assert.equal(portal.blocked,false);assert.deepEqual(calls.slice(-2),[true,false]);
  for(const file of ['play.html','docs/index.html','dist/index.html'])
   assert.doesNotMatch(readFileSync(file,'utf8'),/integration\.gamepix\.com|GamePixConfig/);
+});
+
+function localSaves(){
+ const data=new Map();
+ const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+ const open=()=>new ProfileStore(()=>storage);
+ return {storage,data,open,key:'jianbing-legend:progress'};
+}
+test('wallet and kitchen upgrades survive damage to the primary profile and repair on the next save',()=>{
+ const {open,key,data}=localSaves(),first=open();
+ Object.assign(first.profile,{wallet:75,panCount:3,rotorOwned:true,rotorOn:true,recordStreak:8});
+ assert.ok(first.save());data.set(key,'{"version":1,');
+ const recovered=open();assert.equal(recovered.status,'restored');
+ assert.deepEqual(recovered.profile,first.profile);
+ recovered.profile.wallet+=12;assert.ok(recovered.save());assert.equal(open().profile.wallet,87);
+ assert.equal(open().status,'ok');
+});
+test('stale tabs and unreadable or newer profiles cannot silently replace existing progress',()=>{
+ const {open,data,key}=localSaves(),a=open(),b=open();
+ a.profile.wallet=50;a.save();
+ b.profile.wallet=19;assert.equal(b.save(),false);assert.equal(b.status,'changed');
+ assert.equal(open().profile.wallet,50);
+ const future='{"version":2,"wallet":990}';data.set(key,future);
+ const c=open();assert.equal(c.status,'newer');assert.equal(c.save(),false);assert.equal(data.get(key),future);
+ data.clear();data.set(key,'broken');assert.equal(open().save(),false);assert.equal(data.get(key),'broken');
+});
+test('blocked storage stays playable, and a failed backup never hides a successful write',()=>{
+ const blocked=new ProfileStore(()=>{throw Error('storage blocked');});
+ blocked.profile.wallet=15;assert.equal(blocked.save(),false);assert.equal(blocked.profile.wallet,15);
+ const {open,storage,key,data}=localSaves(),g=open();
+ storage.setItem=(k,v)=>{if(k!==key)throw Error('quota');data.set(k,v);};
+ g.profile.wallet=57;assert.ok(g.save());assert.equal(g.status,'no-backup');assert.equal(open().profile.wallet,57);
 });
