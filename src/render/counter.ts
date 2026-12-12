@@ -184,8 +184,11 @@ export class CounterStock {
   contactShadow(c,r.x,r.y+r.h*.86,r.w,r.h*.18);
   c.drawImage(tile,r.x,r.y,r.w,r.h);
   if(focus){
-   c.beginPath();c.moveTo(r.x+r.w*.31,r.y+r.h*.97);c.quadraticCurveTo(r.x+r.w*.5,r.y+r.h+2,r.x+r.w*.7,r.y+r.h*.97);
-   c.strokeStyle='#ffe5aa';c.lineCap='round';c.lineWidth=2;c.stroke();
+   // A small, moving enamel marker points at the actual tray without boxing in its artwork.
+   const cx=r.x+r.w*.5,cy=r.y+r.h*.12+Math.sin(clock*5)*2;
+   c.save();c.lineWidth=2;c.lineJoin='round';c.strokeStyle='#873e1e';c.fillStyle='#fff0ad';
+   c.beginPath();c.moveTo(cx-10,cy-5);c.lineTo(cx+10,cy-5);c.lineTo(cx,cy+7);c.closePath();c.fill();c.stroke();
+   c.restore();
   }
  }
 }

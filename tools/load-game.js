@@ -2,12 +2,21 @@
 async function loadGame({code,art,codeSize,images}) {
  const progress=document.querySelector('#loading-progress');
  const percent=document.querySelector('#loading-percent');
+ const status=document.querySelector('#loading-status');
+ let chinese=true;
+ if(globalThis.navigator){
+  const system=navigator.language;
+  let saved=null;
+  try{saved=localStorage.getItem('jianbing-legend:language');}catch{}
+  chinese=saved==='zh'||(saved!=='en'&&/^zh(-|$)/i.test(system));
+ }
+ if(!chinese){status.textContent='Loading the stall…';progress.setAttribute('aria-label','Loading progress');}
  const artSize=images.reduce((sum,n)=>sum+n,0);
  let received=0;
  function advance(n){
   received+=n;
   const step=Math.min(90,Math.floor(90*received/(codeSize+artSize)));
-  if(progress.value!==step){progress.value=step;percent.textContent=step+'%';}
+  if(progress.value!==step){progress.value=step;percent.textContent=step+'%';globalThis.stallPortal?.progress(step);}
  }
  async function read(url,size){
   const response=await fetch(url);
@@ -39,6 +48,8 @@ async function loadGame({code,art,codeSize,images}) {
   script.textContent=new TextDecoder().decode(source);
   document.head.append(script);
  }catch{
-  document.querySelector('#loading-status').textContent='游戏加载失败，请刷新页面重试。';
+  status.textContent=chinese?'游戏加载失败，点击重试。':'Could not load the game. Try again.';
+  const retry=document.querySelector('#retry');
+  if(retry){retry.hidden=false;retry.textContent=chinese?'重新加载':'Retry';retry.onclick=()=>location.reload();}
  }
 }

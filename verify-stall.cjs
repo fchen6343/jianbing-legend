@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
  try{
-  const page=await browser.newPage({viewport:{width:960,height:540}});
+  const page=await browser.newPage({locale:'zh-CN',viewport:{width:960,height:540}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
   await page.goto('http://127.0.0.1:8123/docs/');
   await page.locator('#loading').waitFor({state:'hidden'});
@@ -70,5 +70,7 @@ const assert=require('node:assert/strict');
   await page.locator('#lobby-title').filter({hasText:'今日收摊'}).waitFor();await page.locator('#equipment-open').click();await page.locator('#equipment-close').click();
   await page.locator('#open-day').click();assert.ok(!await page.locator('#lobby').isVisible());
   assert.deepEqual(errors,[]);console.log('PASS: released shell, settings, mode, purchases, pan switching, pause, settlement and next day');
+  await page.close();
+  await require('./tools/check-service.cjs')(browser);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -37,7 +37,7 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
  return {step:5,key:'交给这位顾客',detail:'点击正在制作的顾客完成交餐',focus:g.target?['customer:'+g.target.id]:[],progress:1};
 }
 export function ingredientStatus(g:Game,id:Food){const expected=g.target?.recipe[id]||0,actual=g.cooking.ingredients[id]||0;return actual>expected?'extra':actual>=expected&&expected>0?'done':'needed';}
-export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)return id==='discard';return id==='discard'?p.stage!=='empty':id==='scrape'?['batter','egg','flipped'].includes(p.stage):id==='flip'?p.stage==='egg'&&!!p.ingredients.egg&&p.eggSpread>=1:id==='fold'?(['folding','folded'].includes(p.stage)||p.canFold()):id==='bag'?p.stage==='folded'&&p.foldTime>=.22:true;}
+export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)return id==='discard';return id==='discard'?p.stage!=='empty':id==='scrape'?['batter','egg','flipped'].includes(p.stage):id==='flip'?p.stage==='egg'&&!g.needsEgg&&!!p.ingredients.egg&&p.eggSpread>=1:id==='fold'?(['folding','folded'].includes(p.stage)||p.canFold()):id==='bag'?p.stage==='folded'&&p.foldTime>=.22:true;}
 
 export function customerX(index:number,shop:boolean){return shop?373+index*137:445+index*190;}
 

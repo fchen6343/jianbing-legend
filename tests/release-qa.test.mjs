@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {Game,foods,foldTarget} from '../dist/js/systems/game.js';
+import {freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
+import {initialLanguage} from '../dist/js/i18n.js';
+import {stationRect,toolRect,toolEnabled} from '../dist/js/ui.js';
+import {portraitPoint} from '../dist/js/render/portrait.js';
+import {spreadBatter,spreadEgg,crackEgg,completeFold} from './helpers.mjs';
+
+test('first launch follows the system with English fallback and honors an explicit choice',()=>{
+ assert.equal(initialLanguage(null,'zh-Hant-HK'),'zh');
+ for(const locale of ['fr-FR','EN-GB','', 'pt'])assert.equal(initialLanguage(null,locale),'en');
+ assert.equal(initialLanguage('zh','en-US'),'zh');
+ assert.equal(initialLanguage('en','zh-CN'),'en');
+ assert.equal(initialLanguage('unknown','zh-CN'),'zh');
+});
+
+test('portrait routes each ingredient, tool, guest and griddle location to the matching action',()=>{
+ const g=new Game();
+ const classic=['batter','egg','sweet','chili','scallion','cilantro','sesame','crisp','ham','pork','sausage','chicken','lettuce','youtiao'];
+ const center=r=>({x:r.x+r.w/2,y:r.y+r.h/2});
+ for(const mode of ['classic','tianjin']){
+  g.switchMode(mode);
+  const cols=mode==='classic'?4:2;
+  classic.filter(id=>g.availableFoods.some(([f])=>id===f)).forEach((id,i)=>{
+   const w=i>=12?350:700/cols;
+   const r=stationRect(foods.findIndex(([f])=>f===id));
+   assert.deepEqual(portraitPoint(g,10+(i%cols+.5)*w,912+Math.floor(i/cols)*123),center(r),id);
+  });
+ }
+ for(let i=0;i<5;i++)assert.deepEqual(portraitPoint(g,72+i*144,789),center(toolRect(i)));
+ assert.deepEqual(portraitPoint(g,360,580),{x:640,y:501.5});
+ assert.deepEqual(portraitPoint(g,118.8,154),{x:445,y:202});
+ assert.deepEqual(portraitPoint(g,22,300),{x:-100,y:-100});
+});
+
+test('a fast first stroke starts at the yolk, and the flip tool respects double eggs',()=>{
+ const g=new Game(()=>.2);g.newCustomer();g.addFood('batter');
+ const p=g.cooking;spreadBatter(p);crackEgg(p,g.inventory,640,502);
+ p.beginBrush(640,502);p.drag(722,502,65);
+ assert.equal(p.eggLayers[0].broken,true);
+ spreadEgg(p);assert.equal(p.eggSpread,1);assert.equal(toolEnabled(g,'flip'),false);
+ crackEgg(p,g.inventory,583,507);spreadEgg(p);
+ assert.ok(toolEnabled(g,'flip'));
+});
+
+test('aborted fold releases the pancake for sauce and missing ingredients',()=>{
+ const g=new Game(),p=g.cooking;p.stage='flipped';g.addFood('sweet');
+ const {x,y}=foldTarget;assert.ok(p.beginFold(x,y));p.pullFold(x,y-46);
+ assert.ok(p.foldProgress>0&&p.foldProgress<1);p.releaseFold();p.tick(.32);
+ assert.equal(p.stage,'flipped');assert.equal(p.foldProgress,0);
+ g.addFood('crisp');assert.equal(p.ingredients.crisp,1);
+ p.beginBrush(600,489);p.drag(670,489,70);assert.ok(p.brushTravel>50);
+ completeFold(p);assert.ok(p.undoFold());assert.equal(p.flippedFor,1);
+});
+
+test('practice leaves time to read instructions without spoiling a meal',()=>{
+ const g=new Game(Math.random,undefined,true);g.started=true;g.newCustomer();g.addFood('batter');
+ const time=g.time;for(let i=0;i<1100;i++)g.tick(.1);
+ assert.equal(g.time,time);assert.equal(g.cooking.doneness,'ready');
+ assert.equal(g.cooking.stage,'batter');assert.equal(g.money,0);
+});
+
+test('multiple pans keep their orders, the final egg and the right handoff',()=>{
+ const profile=freshProfile();profile.panCount=2;
+ const g=new Game(()=>.8,profile);g.started=true;
+ g.newCustomer();g.newCustomer();g.newCustomer();
+ const [a,b,c]=g.customers;
+ g.inventory.stock.egg=1;
+ g.addFood('batter');spreadBatter(g.cooking);g.addFood('egg');
+ assert.ok(g.switchPan(1));assert.equal(g.target,b);
+ g.addFood('batter');spreadBatter(g.cooking);g.addFood('egg');
+ assert.equal(g.cooking.heldEgg,null);
+ g.cooking.stage='bagged';g.cooking.ingredients={...b.recipe};
+ assert.ok(g.selectCustomer(a.id));assert.equal(g.activePan,0);assert.equal(g.target,a);
+ g.addFood('egg');assert.equal(g.inventory.stock.egg,1);
+ assert.ok(g.switchPan(1));assert.equal(g.target,b);
+ g.theft={customer:b.id,food:'ham',remaining:1,slapped:false};
+ assert.ok(g.serve());assert.equal(g.theft,null);assert.equal(g.target,c);
+ assert.equal(g.pans[0].stage,'egg');
+});
+
+for(const mode of ['classic','tianjin'])test('ten cooked orders with replenishment, combo record and saved festival reward / '+mode,()=>{
+ let seed=71;
+ const g=new Game(()=>((seed=seed*16807%2147483647)/2147483647),undefined,false,true);
+ g.profile.mode=mode;g.started=true;g.newCustomer();
+ for(let order=1;order<=10;order++){
+  const p=g.cooking,r=g.target.recipe;
+  if(foods.some(([id])=>g.inventory.stock[id]<(r[id]||0))){
+   assert.ok(g.inventory.request());g.inventory.tick(g.inventory.refillSeconds);
+  }
+  g.addFood('batter');spreadBatter(p);
+  for(let i=0;i<r.egg;i++)crackEgg(p,g.inventory,605+60*i,490);
+  spreadEgg(p);assert.equal(p.flip(),true);
+  for(const [id] of g.availableFoods)if(!['egg','batter'].includes(id))
+   for(let i=0;i<(r[id]||0);i++)g.addFood(id);
+  p.beginBrush(570,500);p.drag(706,500,136);
+  completeFold(p);p.tick(.3);assert.ok(p.bag());assert.ok(g.serve());
+  assert.equal(g.streak,order);
+ }
+ const recovered=restoreProfile(JSON.stringify(g.profile));
+ assert.equal(recovered.wallet,g.money);assert.equal(recovered.recordStreak,10);
+ assert.ok(recovered.owned.includes('spring-reward'));
+ assert.equal(g.cleanServed,10);assert.equal(g.bonusPoints,300);
+});
+
+const bridgeSource=readFileSync('tools/gamepix.js','utf8');
+function mockPortal(interstitial){
+ const calls=[],listeners={},window={GamePix:{
+  lifecycle:{loading:n=>calls.push(n),loaded:async()=>calls.push('ready'),gameStart:()=>calls.push('play')},
+  events:{on:(name,fn)=>listeners[name]=fn},ads:{interstitial}
+ }};
+ runInNewContext(bridgeSource,{window,console:{warn(){}}});
+ const portal=window.stallPortal;
+ portal.onBlock=flag=>calls.push(flag);
+ return {portal,calls,listeners};
+}
+test('portal progress is monotone, starts once and waits for both ad and host to release',async()=>{
+ let release,count=0;
+ const {portal,calls,listeners}=mockPortal(()=>new Promise(resolve=>{count++;release=resolve;}));
+ portal.start();portal.progress(50);portal.progress(50);portal.progress(35);portal.progress(100);
+ await portal.ready();portal.start();portal.start();portal.progress(101);
+ assert.deepEqual(calls,[0,50,100,'ready','play']);
+ const ad=portal.betweenDays();listeners.pause();listeners.resume();
+ assert.equal(portal.blocked,true);await portal.betweenDays();assert.equal(count,1);
+ listeners.pause();release();await ad;assert.ok(portal.blocked);
+ listeners.resume();listeners.resume();assert.equal(portal.blocked,false);
+ assert.deepEqual(calls.slice(5),[true,false]);
+});
+test('no SDK or an unavailable ad cannot lock the game or add ads to public builds',async()=>{
+ const window={};runInNewContext(bridgeSource,{window});assert.equal(window.stallPortal,undefined);
+ const {portal,calls}=mockPortal(async()=>{throw Error('no fill');});
+ await portal.ready();portal.start();await portal.betweenDays();
+ assert.equal(portal.blocked,false);assert.deepEqual(calls.slice(-2),[true,false]);
+ for(const file of ['play.html','docs/index.html','dist/index.html'])
+  assert.doesNotMatch(readFileSync(file,'utf8'),/integration\.gamepix\.com|GamePixConfig/);
+});
