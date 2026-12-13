@@ -1,6 +1,11 @@
 import { rotorWorking } from './systems/equipment.js';
 import { foods, theftReach, foldTarget } from './systems/game.js';
 export { foldTarget };
+// Use the same projection for the zoomed-in griddle and pointer coordinates.
+export const trialView = { x: 332, y: 322, w: 640, h: 360 };
+export function trialPoint(u, v) {
+    return { x: trialView.x + u * trialView.w, y: trialView.y + v * trialView.h };
+}
 export const griddle = { x: 640, y: 505, rx: 205, ry: 94 };
 export function insideGriddle(x, y) { return ((x - griddle.x) / griddle.rx) ** 2 + ((y - griddle.y) / griddle.ry) ** 2 <= 1; }
 const stations = {

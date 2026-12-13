@@ -18,7 +18,9 @@ export function upgradeItems(g, room) {
             const equipped = active ? p.equipped : [...p.equipped, d.id];
             const patience = Math.round((patienceMultiplier({ ...p, equipped }) - 1) * 100);
             const label = (cn ? d.zh : d.en).split(' · ').pop();
-            items.push({ id: d.id, name: label, label, cost: d.cost, owned, active, toggle: true, reward, charm: d.charm,
+            // Keep names short on the scene. Details and accessible names use the full title.
+            const short = cn ? label : { plant: 'Plants', sign: 'Sign', awning: 'Awning', autumn: 'Moon lamp' }[d.id] || label;
+            items.push({ id: d.id, name: label, label: short, cost: d.cost, owned, active, toggle: true, reward, charm: d.charm,
                 requirement: reward && !owned ? say('正确出餐 ', 'Correct orders ') + Math.min(6, p.events[p.festival]) + '/6' : undefined,
                 description: reward && !owned ? say('本节日正确出餐 6 份后免费挂上。', 'Serve 6 correct orders this festival to unlock it for free.') :
                     say('魅力 +' + d.charm + '。装上后新顾客耐心共增加 ' + patience + '%（上限 50%）。', '+' + d.charm + ' charm. Total patience with this item is +' + patience + '% (max 50%).') });

@@ -14,7 +14,7 @@ const tall = globalThis.matchMedia?.('(orientation: portrait)');
 let portrait = false;
 let pendingDiscard = null;
 let discardDeadline = 0;
-import { insideGriddle, nextAction, tutorialAllows } from './ui.js';
+import { insideGriddle, trialPoint, nextAction, tutorialAllows } from './ui.js';
 const canvas = document.querySelector('#game');
 const languageButton = document.querySelector('#language');
 const pauseButton = document.querySelector('#pause');
@@ -111,6 +111,7 @@ function toolbar() {
     languageButton.textContent = bi('语言　中文 / English', 'Language　English / 中文');
     soundButton.textContent = bi('游戏音效　', 'Game sound　') + (sound.muted ? bi('关', 'Off') : bi('开', 'On'));
     soundButton.setAttribute('aria-pressed', String(!sound.muted));
+    element('pans').setAttribute('aria-label', bi('煎锅', 'Griddles'));
     pauseButton.textContent = game.paused ? '▶' : 'Ⅱ';
     pauseButton.setAttribute('aria-label', t(game.paused ? '继续营业' : '暂停'));
     renderPanControls();
@@ -132,7 +133,9 @@ function renderPanControls() {
     const markup = game.pans.map((p, i) => {
         const warning = p.stage !== 'empty' && p.stage !== 'bagged' && p.heat >= p.scorchAt - 8;
         const state = warning ? (p.doneness === 'ready' ? bi('快焦了', 'Hot') : p.doneness === 'charred' ? bi('糊透', 'Burnt') : bi('焦边', 'Scorched')) : labels[p.stage][cn ? 0 : 1];
-        return `<button data-pan="${i}" data-hot="${warning}" aria-pressed="${game.activePan === i}">${cn ? '锅' : 'Pan '}${i + 1} · ${state}</button>`;
+        const name = (cn ? '锅' : 'Pan ') + (i + 1);
+        const short = state === 'Scorched' ? 'Scorch' : state;
+        return `<button aria-label="${name} · ${state}" data-pan="${i}" data-hot="${warning}" aria-pressed="${game.activePan === i}"><span>${name}</span><span>${short}</span></button>`;
     }).join('');
     if (markup !== panControlState) {
         element('pans').innerHTML = markup;
@@ -428,12 +431,10 @@ equipmentDialog.addEventListener('change', e => {
         showSaveWarning();
     }
 });
-function copyArtwork(target) { target.trayFood = scene.trayFood; target.market = scene.market; target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
 function benchReset() { if (!benchGame)
     return; benchGame.cooking = new Cooking(); benchGame.inventory.stock.batter = 8; benchGame.addFood('batter'); benchPaused = false; benchPointer = null; if (benchScene)
     benchScene.dragging = false; }
 function renderTrial() {
-    const focused = document.activeElement?.id;
     if (!benchGame) {
         benchGame = new Game(() => .5, { ...profile, owned: [...profile.owned], equipped: [...profile.equipped], events: { ...profile.events }, rotorOwned: true, rotorOn: true });
         benchGame.started = true;
@@ -442,14 +443,22 @@ function renderTrial() {
     benchPointer = null;
     benchGame.cooking.endStroke();
     const auto = benchGame.profile.rotorOn;
+    if (benchScene) {
+        benchScene.dragging = false;
+        element('bench-auto').setAttribute('aria-pressed', String(auto));
+        element('bench-manual').setAttribute('aria-pressed', String(!auto));
+        element('bench-pause').textContent = benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial');
+        updateBenchStatus();
+        benchScene.drawWorkshop(benchGame, 0);
+        return;
+    }
     element('equipment-body').innerHTML = `<div class="ws-trial">
  <button data-return>‹ ${bi('返回厨具', 'Back to tools')}</button>
  <canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台', 'Free rotating-spreader trial')}"></canvas>
  <div class="bench-controls" role="group" aria-label="${bi('选择试用方式', 'Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用', 'Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用', 'Try manual')}</button><button id="bench-pour">${bi('倒面糊重试', 'Pour and retry')}</button><button id="bench-pause">${benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial')}</button></div><p id="bench-status" role="status"></p></div>`;
     const el = document.querySelector('#equipment-preview');
-    benchScene = new Scene(el);
-    copyArtwork(benchScene);
-    const point = (e) => { const r = el.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1280 / r.width, y: (e.clientY - r.top) * 720 / r.height }; };
+    benchScene = new Scene(el, scene);
+    const point = (e) => { const r = el.getBoundingClientRect(); return trialPoint((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
     el.addEventListener('pointerdown', e => { if (!benchGame || !benchScene || benchPaused || benchGame.profile.rotorOn || benchPointer !== null)
         return; const p = point(e); if (!insideGriddle(p.x, p.y))
         return; benchGame.cooking.endStroke(); benchPointer = e.pointerId; benchLast = p; benchScene.dragging = true; benchScene.pointer = p; el.setPointerCapture(e.pointerId); });
@@ -471,11 +480,10 @@ function renderTrial() {
     document.querySelector('#bench-pause').addEventListener('click', () => { benchPaused = !benchPaused; renderTrial(); });
     updateBenchStatus();
     benchScene.drawWorkshop(benchGame, 0);
-    const focus = focused?.startsWith('bench-') ? element(focused) : equipmentDialog.querySelector('[data-return]');
-    focus?.focus({ preventScroll: true });
+    equipmentDialog.querySelector('[data-return]')?.focus({ preventScroll: true });
 }
 function updateBenchStatus() { if (!benchGame)
-    return; const message = benchScene && benchScene.upgradeAge > 0 ? bi('正在安装旋转刮板…', 'Installing the rotating spreader…') : benchPaused ? bi('试用已暂停，面糊与设备保持当前位置', 'Trial paused: batter and machine stay in place') : benchGame.cooking.stage === 'egg' ? bi('摊好了！可以换一种方式比较，或倒面糊重试。', 'Batter spread! Compare the other method, or pour again.') : benchGame.profile.rotorOn ? bi('正在自动摊糊，等待刮板绕完一圈', 'Spreading automatically; let the blade complete its circle') : bi('按住试用铁板绕圈摊开面糊', 'Hold and circle the trial griddle to spread the batter'); const status = document.querySelector('#bench-status'); if (status && status.textContent !== message)
+    return; const message = benchPaused ? bi('试用已暂停，面糊与设备保持当前位置', 'Trial paused: batter and machine stay in place') : benchGame.cooking.stage === 'egg' ? bi('摊好了！可以换一种方式比较，或倒面糊重试。', 'Batter spread! Compare the other method, or pour again.') : benchGame.profile.rotorOn ? bi('正在自动摊糊，等待刮板绕完一圈', 'Spreading automatically; let the blade complete its circle') : bi('按住试用铁板绕圈摊开面糊', 'Hold and circle the trial griddle to spread the batter'); const status = document.querySelector('#bench-status'); if (status && status.textContent !== message)
     status.textContent = message; }
 document.querySelector('#learn').addEventListener('click', () => { if (screen !== 'service')
     begin(true); });
@@ -797,10 +805,9 @@ function frame(now) {
     if (!document.hidden && !portal?.blocked) {
         const trying = equipmentDialog.open && benchGame && benchScene;
         if (trying && benchGame && benchScene && !benchPaused) {
-            if (benchScene.upgradeAge <= 0) {
-                tickRotor(benchGame, dt);
+            tickRotor(benchGame, dt);
+            if (benchGame.cooking.stage === 'batter')
                 benchGame.cooking.tick(dt);
-            }
             benchScene.drawWorkshop(benchGame, dt);
             updateBenchStatus();
         }
