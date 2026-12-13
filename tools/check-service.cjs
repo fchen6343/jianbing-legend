@@ -251,8 +251,65 @@ async function workshop(browser){
   console.log('PASS: clickable kitchen and decor, color, previews, purchases, wallet, griddles, reload and four viewport sizes');
  }finally{await page.close();}
 }
+async function compactWorkshop(browser){
+ const page=await browser.newPage({locale:'en-US',viewport:{width:320,height:568},isMobile:true,hasTouch:true});
+ const get=s=>page.locator(s),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(6000);
+ try{
+  await page.goto(origin+'/docs/');await get('#loading').waitFor({state:'hidden'});
+  await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({
+   version:1,days:5,wallet:300,panCount:3,festival:'autumn'
+  })));
+  await page.reload();await get('#loading').waitFor({state:'hidden'});
+  await get('#hub-open').tap();await get('#shop-open').tap();
+  for(const [width,height] of [[320,568],[568,320]]){
+   await page.setViewportSize({width,height});
+   for(const room of ['shop','equipment']){
+    await get('dialog[open] [data-room="'+room+'"]').tap();
+    const clips=await get('dialog[open] .ws-tag').evaluateAll(tags=>tags.filter(tag=>{
+     const r=tag.getBoundingClientRect();
+     return [r.left+5,r.left+r.width/2,r.right-5].some(x=>!tag.contains(document.elementFromPoint(x,r.top+r.height/2)));
+    }).map(el=>el.innerText));
+    assert.deepEqual(clips,[],room+' hidden nameplates at '+width+'px: '+clips);
+    const items=await get('dialog[open] [data-slot]').all();
+    for(const item of items){
+     await item.tap();
+     const name=await item.getAttribute('data-slot');
+     const confirm=get('dialog[open] [data-confirm]');
+     assert.equal(await confirm.getAttribute('data-target'),name);
+     const r=await confirm.boundingBox();
+     assert.ok(r.y>=0&&r.y+r.height<=height&&r.x+r.width<=width,name+' offscreen at '+width+'px');
+    }
+   }
+  }
+  await get('[data-slot=rotor]').tap();await get('[data-trial]').tap();await get('#bench-manual').tap();
+  const box=await get('#equipment-preview').boundingBox();
+  const session=await page.context().newCDPSession(page);
+  for(let i=0;i<=36;i++){
+   const a=i*Math.PI/18;
+   const x=box.x+box.width*(.48+.21*Math.cos(a)),y=box.y+box.height*(.51+.16*Math.sin(a));
+   await session.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x,y}]});
+  }
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await get('#bench-status').filter({hasText:'Batter spread!'}).waitFor();
+  await get('[data-return]').tap();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')).wallet),300);
+  await get('dialog[open] [data-room=shop]').tap();await get('[data-slot=shop]').tap();
+  await get('[data-confirm=buy]').tap();await get('#shop-close').tap();await get('#open-day').tap();
+  await get('#pans button').first().waitFor();
+  for(const [width,height] of [[568,320],[640,480],[844,390],[960,540],[1280,720]]){
+   await page.setViewportSize({width,height});
+   const stage=await get('#game').boundingBox(),last=await get('[data-pan="2"]').boundingBox();
+   assert.ok(last.x+last.width < stage.x+stage.width*307/1280,'pan control blocked the first guest at '+width);
+   assert.ok(last.y+last.height < stage.y+stage.height*327/720,'pan control blocked food at '+width);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS: English 320px/568px nameplates and purchase controls, real trial drag, 3 pan buttons clear of the 5-seat queue');
+ }finally{await page.close();}
+}
 module.exports=async browser=>{
  await workshop(browser);
+ await compactWorkshop(browser);
  await cook(browser,false);
  await cook(browser,true);
  await cook(browser,false,true);

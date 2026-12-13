@@ -10,12 +10,11 @@
 #loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#34271f;color:#ffe8bb;font-size:clamp(14px,2vw,25px);margin:0}#loading[hidden]{display:none}.loading-inner{width:min(78vw,320px);text-align:center;padding:16px}.loading-inner p{margin:0 0 12px}.loading-inner progress{display:block;width:100%;height:9px;accent-color:#ecae70}.loading-inner span{font-size:14px;font-variant-numeric:tabular-nums}#loading:not([hidden])~*{visibility:hidden}[hidden],#management [hidden],#lobby[hidden],#toolbar[hidden]{display:none!important}
 </style>
 <style data-play>
-#management{position:absolute;right:1.6%;top:13%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:23%}#management button,dialog button{font:600 13px system-ui;background:#805239;color:#fff5dd;border:1px solid #c59d6d;border-radius:8px;padding:9px 12px;cursor:pointer}#management button{font-size:clamp(9px,1vw,13px);padding:6px 9px}button:disabled{opacity:.45;cursor:default}dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;border:1px solid #d6b788;border-radius:20px;padding:25px;background:#fff5df;color:#563c2b;box-shadow:0 15px 100px #0008}dialog::backdrop{background:#21190edb}dialog h2{margin:0}dialog p{line-height:1.5;font-size:13px}dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-25px;padding:12px 0;background:#fff5df;z-index:1}.shop-balance{font-weight:bold;font-size:19px!important}.shop-settings{display:grid;grid-template-columns:1fr 1fr;gap:20px}.decor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.decor-grid article{background:#efdfbd;border-radius:12px;padding:15px}.decor-grid h3{font-size:16px}.festival-tabs{display:flex;gap:8px;flex-wrap:wrap}button[aria-pressed=true]{background:#b95d38!important}#save-status{position:fixed;bottom:0;background:#6d312b;color:white;font-size:12px;margin:0}@media(max-width:600px){.decor-grid{grid-template-columns:1fr 1fr}.shop-settings{grid-template-columns:1fr}dialog{padding:15px}dialog header{top:-15px}}
-#decor-preview{width:100%;max-width:640px;aspect-ratio:16/9;height:auto;border-radius:12px;display:block;touch-action:auto}button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.equipment-details,.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.equipment-details{justify-content:space-between;background:#f0e1bd;padding:15px;border-radius:12px}.equipment-details h3{margin:0}.equipment-details p{margin:7px 0}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}.equipment-details+.equipment-details{margin-top:10px}
+#management{position:absolute;right:1.6%;top:13%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:23%}#management button,dialog button{font:600 13px system-ui;background:#805239;color:#fff5dd;border:1px solid #c59d6d;border-radius:8px;padding:9px 12px;cursor:pointer}#management button{font-size:clamp(9px,1vw,13px);padding:6px 9px}button:disabled{opacity:.45;cursor:default}dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;border:1px solid #d6b788;border-radius:20px;padding:25px;background:#fff5df;color:#563c2b;box-shadow:0 15px 100px #0008}dialog::backdrop{background:#21190edb}dialog h2{margin:0}dialog p{line-height:1.5;font-size:13px}dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-25px;padding:12px 0;background:#fff5df;z-index:1}button[aria-pressed=true]{background:#b95d38!important}#save-status{position:fixed;bottom:0;background:#6d312b;color:white;font-size:12px;margin:0}@media(max-width:600px){dialog{padding:15px}dialog header{top:-15px}}
+button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}
 #pans,#flip-timer{position:absolute;left:1.6%;top:39%;display:flex;gap:.35cqw}#pans button,#flip-timer{font:600 clamp(9px,1.1cqw,15px) system-ui;color:#fff3d3;background:#44362bed;border:1px solid #ad906d;border-radius:7px;padding:.55em .65em}#flip-timer{top:42.7%;pointer-events:none}
 #home-open{position:absolute;z-index:1;top:3%;left:2%;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid #ad8a62;background:#453125ed;color:#ffe5b3;cursor:pointer}#home-open:hover,#home-open:focus-visible{background:#805338;color:#fff4d6;outline:2px solid #e7bc73}
 .brush-dose{font-weight:600}.brush-dose select{min-height:32px;border:1px solid #bc9970;border-radius:5px;background:#fff5df;color:#5a3b26}
-
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #game-shell{isolation:isolate}
 #game-shell canvas{touch-action:none;-webkit-touch-callout:none}
@@ -48,18 +47,20 @@ button:focus-visible,select:focus-visible{outline:3px solid #e8b45f;outline-offs
 #game-shell[data-screen="summary"] #lobby h1{font-size:4.4cqw}
 #game-shell[data-screen="summary"] #lobby-summary{font-weight:650;color:#ffda94;margin:.22em 0;font-size:clamp(15px,2.3cqw,26px)}
 #game-shell[data-screen="summary"] #festival-goal{font-size:clamp(12px,1.3cqw,17px);margin-bottom:.7em}
-#pans{top:36%;left:1.4%;gap:4px}
-#pans button,#flip-timer{padding:.58em .62em;min-height:32px;font-size:clamp(11px,1.15cqw,15px)}
+/* The first guest's card starts at x=314 on a 1280px five-seat stall. */
+#pans{left:1.1%;top:auto;bottom:55.7%;width:21.8%;gap:clamp(2px,.32cqw,5px);display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
+#pans button{min-width:0;display:flex;align-items:center;justify-content:center;gap:.24em;white-space:nowrap}
+#pans button span:first-child{color:#ffe59f;font-weight:800}
+#pans button,#flip-timer{padding:.38em .12em;min-height:36px;font-size:clamp(10px,1.03cqw,15px)}
+@media(orientation:landscape){
+ #pans button{flex-direction:column;gap:.12em;line-height:1.12;min-height:clamp(38px,4cqw,53px);font-size:clamp(10px,1.19cqw,16px)}
+}
 #pans button[data-hot=true]{border:2px solid #ffe3a7;background:#9e361a!important}
 #flip-timer{top:auto;bottom:54%;left:auto;right:1.8%;min-height:0;font-size:clamp(10px,1.15cqw,15px);padding:4px 9px}
 dialog{overscroll-behavior:contain;touch-action:pan-y}
 dialog header{border-bottom:1px solid #dec49c;margin-bottom:12px;z-index:3}
 dialog button:hover:enabled{background:#9e5030}
 dialog h2{font-size:clamp(20px,3vw,27px)}
-.equipment-details>div:first-child{flex:1 1 240px}
-.equipment-details h3{color:#603720;font-size:17px}
-.equipment-details p{max-width:62ch}
-.equipment-details button{white-space:normal}
 #brush-dose{font-size:16px;min-height:40px;padding:3px 9px}
 #save-status:empty{display:none}
 #save-status{z-index:6;pointer-events:none;border-radius:6px;padding:4px 8px;max-width:95vw}
@@ -70,10 +71,8 @@ dialog h2{font-size:clamp(20px,3vw,27px)}
  #lobby-summary{margin:.3em 0 .8em}
  #management button{padding:.45em .6em}
  #day-receipt{padding:7px 0;margin:4px 0 7px;gap:2px 15px}
- #pans{top:35%;max-width:38%;gap:2px}
- #pans button{padding:4px;min-width:45px;line-height:1.1}
+ #pans button{padding:3px 0}
  #flip-timer{bottom:54.5%;right:1%}
- .equipment-details{padding:11px}
  dialog{padding:14px}dialog header{top:-14px;padding:6px 0}
 }
 @media(orientation:portrait){
@@ -95,9 +94,10 @@ dialog h2{font-size:clamp(20px,3vw,27px)}
  #game-shell[data-screen="summary"] #lobby{top:37%;height:62%}
  #game-shell[data-screen="summary"] #lobby-summary{font-size:5.3cqw}
  #game-shell[data-screen="summary"] #festival-goal{font-size:3.9cqw}
- #pans{top:30%;left:1.5%;gap:3px}
- #pans button{min-height:32px;padding:4px 6px;font-size:3cqw}
- #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw}
+ #pans{top:30%;bottom:auto;left:1.5%;width:65%;height:5.45%;gap:3px}
+ #pans button{min-height:0;height:100%;padding:0;line-height:1.12;font-size:3.25cqw}
+ :lang(en) #pans button{flex-direction:column;gap:0}
+ #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw;max-width:31%;padding:3px 1.4cqw}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
 /* The whole counter is the upgrade menu. Each target includes artwork and its nameplate. */
@@ -172,6 +172,10 @@ dialog.stall-room{
 .ws-slot[data-slot=awning] .ws-tag{bottom:17%}
 .ws-slot[data-slot=plant] .ws-tag{bottom:1%}
 .ws-slot[data-slot=shop] .ws-tag{bottom:2%}
+@container (max-width:430px){
+ .ws-slot[data-slot=sign] .ws-tag{bottom:12%}
+ .ws-slot[data-slot=shop] .ws-tag{bottom:7%}
+}
 /* The lower strip occupies 12.1% of a 1040 × 680 stage. Extend it below the art on small screens. */
 .ws-stage:has(.ws-themes){margin-bottom:max(0px,calc(46px - 7.9%))}
 .ws-themes{position:absolute;display:flex;justify-content:center;align-items:center;inset:87.9% 0 0;min-height:46px;gap:1.4cqw;background:#402619}

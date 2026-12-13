@@ -4,7 +4,7 @@ import {charm,patienceMultiplier} from '../systems/progress.js';
 import {rotorWorking} from '../systems/equipment.js';
 import {t,getLanguage,foodLabel} from '../i18n.js';
 import {Game,foods,Food,Cooking,EggLayer,eggAreas,customerComment,stockCapacity,saltyDose} from '../systems/game.js';
-import {Rect,stationRect,ticketSpace,toolRect,toolIds,nextAction,ingredientStatus,toolEnabled,griddle,customerX,restockPhase,clawGeometry,foldTarget,tutorialStepCount,insideGriddle} from '../ui.js';
+import {Rect,trialView,stationRect,ticketSpace,toolRect,toolIds,nextAction,ingredientStatus,toolEnabled,griddle,customerX,restockPhase,clawGeometry,foldTarget,tutorialStepCount,insideGriddle} from '../ui.js';
 export interface Hit {id:string;x:number;y:number;w:number;h:number;}
 interface Effect {kind:'food'|'coin'|'text';age:number;life:number;x:number;y:number;tx:number;ty:number;index:number;label?:string;color?:string;}
 const herbStyles={
@@ -72,7 +72,7 @@ export function fillingPieces(id:SolidFood,portion:number){
 
 export class Scene {
  trayFood=new Image();market=new Image();ctx:CanvasRenderingContext2D; background=new Image();neighbors=new Image();kitchen=new Image();foodAtlas=new Image();hands=new Image();
- hits:Hit[]=[];upgradeAge=0;clock=0;pointer={x:-100,y:-100};dragging=false;toolAngle=0;muted=false;tutorialDone=false;
+ hits:Hit[]=[];clock=0;pointer={x:-100,y:-100};dragging=false;toolAngle=0;muted=false;tutorialDone=false;
  refillPrevious=0;refillFlash=0;flipAge=1;toast='';toastAge=0;touchFocus='';touchAge=0;effects:Effect[]=[];
  private visibleFold=0;
  private counter=new CounterStock();
@@ -186,7 +186,7 @@ export class Scene {
  for(const d of this.departures){
   c.save();c.globalAlpha=1-d.age/.4;this.person(d.look,d.x+d.age*90,personY,guestWidth,326-personY);c.restore();
  }
- this.drawRestock(g,dt);
+ this.drawRestock(g,dt,portrait);
 
  // The near edge of the same street painting hides the feet of the people behind the counter.
  c.drawImage(street,0,seam,street.naturalWidth,street.naturalHeight-seam,0,counterY,1280,720-counterY);
@@ -311,7 +311,7 @@ export class Scene {
  }
 
  }
- drawRotor(g:Game){if(!g.profile.rotorOwned||g.tutorial)return;const c=this.ctx,p=g.cooking,d=p.rotorDeploy,working=rotorWorking(g),angle=p.rotorAngle;c.save();if(this.upgradeAge>0)c.translate(0,-85*(this.upgradeAge/1.2)**2);
+ drawRotor(g:Game,trial=false){if(!g.profile.rotorOwned||g.tutorial)return;const c=this.ctx,p=g.cooking,d=p.rotorDeploy,working=rotorWorking(g),angle=p.rotorAngle;c.save();
  // A parked mast, hinged arm and radial wooden blade are tied to real machine state.
  const metal=c.createLinearGradient(880,0,930,0);metal.addColorStop(0,'#627973');metal.addColorStop(.45,'#e5e9da');metal.addColorStop(1,'#79948b');
  this.ellipse(903,580,35,9,'#1b2b2544');this.box(877,553,53,25,'#496b5d',8);this.box(890,425,23,137,metal as unknown as string,6);this.box(877,421,51,32,'#5c8874',8);this.ellipse(903,437,9,9,'#e0dfb1');
@@ -321,7 +321,7 @@ export class Scene {
  const bx=cx+Math.cos(angle)*135*d,by=cy+Math.sin(angle)*58*d,ux=-Math.sin(angle)*30,uy=Math.cos(angle)*13;
  c.strokeStyle='#65442d';c.lineWidth=9;c.beginPath();c.moveTo(cx,cy);c.lineTo(bx,by);c.moveTo(bx-ux,by-uy);c.lineTo(bx+ux,by+uy);c.stroke();c.strokeStyle='#c69256';c.lineWidth=5;c.stroke();
  this.ellipse(902,568,4,4,working?'#dceba0':g.profile.rotorOn?'#9cc37b':'#b7aaa0');
- if(working){this.panel(767,581,163,23,'#3e6350ef',7);this.text('旋转刮板工作中',849,597,10,'#fff0bd','center',151);}
+ if(working&&!trial){this.panel(767,581,163,23,'#3e6350ef',7);this.text('旋转刮板工作中',849,597,10,'#fff0bd','center',151);}
  c.restore();
  }
  private drawLadle(sx:number,sy:number,tx:number,ty:number,u:number){
@@ -358,17 +358,28 @@ export class Scene {
   this.ellipse(919,557,200,45,'#986f46');this.ellipse(917,550,201,42,'#f2d5a2');
   this.atlasFood(14,722,285,374,282);
  }
- drawWorkshop(g:Game,dt:number){const c=this.ctx;this.clock+=dt;this.upgradeAge=Math.max(0,this.upgradeAge-dt);c.clearRect(0,0,1280,720);
- this.box(0,0,1280,720,'#eed5a5',0);for(let i=0;i<12;i++){c.strokeStyle='#d7b884';c.lineWidth=2;c.beginPath();c.moveTo(i*118,0);c.lineTo(i*118,401);c.stroke();}
- this.panel(34,30,1212,102,'#76523b',17);this.text('厨具升级屋',65,76,30,'#fff0cc','left',1140);this.text('免费试用台 · 只比较摊糊，不扣钱或库存',66,111,17,'#efdcb3','left',1140);
- this.box(0,394,1280,326,'#a77343',0);for(let i=0;i<7;i++)this.box(0,414+i*49,1280,3,'#875735',0);
- this.panel(53,179,278,366,'#f8e8c4',14);this.text('手动刮板',192,221,23,'#785036','center',250);c.save();c.translate(177,357);c.rotate(-.23);c.strokeStyle='#835831';c.lineCap='round';c.lineWidth=16;c.beginPath();c.moveTo(-71,0);c.lineTo(65,0);c.moveTo(0,0);c.lineTo(0,-95);c.stroke();c.strokeStyle='#c29558';c.lineWidth=9;c.stroke();c.restore();this.text('亲手绕圈摊开',192,432,16,'#8b6242','center',250);this.text('随时可以保留手动操作',192,463,13,'#8b6242','center',250);
- this.panel(969,181,254,282,'#f8e8c4',14);this.text('自动旋转刮板',1096,224,22,'#785036','center',230);this.text('Lv. 1',1096,265,29,'#567d54');this.text('腾出手接单、补货、拦夹子',1096,309,14,'#8b6242','center',230);this.text('鸡蛋、配料、折叠仍由你做',1096,342,14,'#8b6242','center',230);this.text('营业前可以关闭',1096,389,16,'#567d54','center',230);
- this.ellipse(640,525,242,108,'#3c3c2c55');this.ellipse(640,516,235,105,'#222f29');this.ellipse(640,505,226,96,'#3b5144');this.ellipse(640,505,211,89,'#293f34');
- if(g.cooking.stage!=='empty')this.drawPancake(g.cooking);this.drawRotor(g);
- this.panel(365,622,572,54,'#4d5f40',14);this.text(g.cooking.stage==='egg'?'摊好了，试试另一种方式':g.profile.rotorOn?'自动旋转摊糊，观察刮板走过的地方':'按住铁板绕圈，亲手铺开面糊',651,655,18,'#fff0c5','center',544);
- if(this.dragging&&!g.profile.rotorOn&&g.cooking.stage==='batter'){c.save();c.beginPath();c.rect(350,405,595,205);c.clip();this.handArt(0,this.pointer.x-55,this.pointer.y-37,205,187);c.restore();}
- if(this.upgradeAge>0){const u=1-this.upgradeAge/1.2;for(let i=0;i<12;i++){const a=i/12*Math.PI*2;this.text('✦',902+Math.cos(a)*(25+u*70),453+Math.sin(a)*(20+u*50),19,'#fff1a7');}this.panel(444,153,400,40,'#527a4a',12);this.text('安装完成，下一局就能用！',644,179,19,'#fff0b9','center',380);}
+ drawWorkshop(g:Game,dt:number){
+  // Match the cooktop in service, enlarged for the trial. Hints and controls are live HTML.
+  const c=this.ctx,p=g.cooking,wood=this.background;
+  this.clock+=dt;
+  const seam=Math.round(wood.naturalHeight*.595);
+  c.drawImage(wood,0,seam,wood.naturalWidth,wood.naturalHeight-seam,0,0,c.canvas.width,c.canvas.height);
+  c.save();
+  c.scale(c.canvas.width/trialView.w,c.canvas.height/trialView.h);
+  c.translate(-trialView.x,-trialView.y);
+  drawIron(c,this.market);
+  if(p.stage!=='empty')this.drawPancake(p);
+  if(g.profile.rotorOn)this.drawRotor(g,true);
+  else if(p.stage==='batter'){
+   if(this.dragging)this.handArt(0,this.pointer.x-55,this.pointer.y-37,205,187);
+   else{
+    const a=this.clock*1.55;
+    c.beginPath();c.ellipse(640,505,138,58,0,a-1.7,a);
+    c.lineCap='round';c.strokeStyle='#ffdf96';c.lineWidth=4;c.stroke();
+    this.ellipse(640+Math.cos(a)*138,505+Math.sin(a)*58,7,7,'#fff5d6');
+   }
+  }
+  c.restore();
  }
  drawInstruction(message:string,x:number,y:number){
   const c=this.ctx,value=t(message),english=getLanguage()==='en';
@@ -870,22 +881,25 @@ export class Scene {
   c.lineWidth=1.2;c.strokeStyle='#fff0ad';c.stroke();
   c.restore();
  }
- private drawRestock(g:Game,dt:number){
+ private drawRestock(g:Game,dt:number,portrait:boolean){
   const c=this.ctx,{refill,refillSeconds}=g.inventory;
   if(this.refillPrevious>0&&!refill)this.refillFlash=1;
   this.refillPrevious=refill;this.refillFlash=Math.max(0,this.refillFlash-dt);
   const elapsed=5*(1-refill/refillSeconds),phase=restockPhase(5-elapsed);
-  const bossX=1157+(phase==='fetch'?Math.sin(elapsed/1.3*Math.PI)*38:phase==='carry'?-Math.sin((elapsed-1.3)/1.2*Math.PI)*45:0);
+  const carry=phase==='carry'?Math.sin((elapsed-1.3)/1.2*Math.PI):0;
+  const bossX=1163+(phase==='fetch'?Math.sin(elapsed/1.3*Math.PI)*32:-23*carry);
   const bob=refill?Math.sin(elapsed*9)*2:0;
-  this.person(3,bossX,132+bob,143,136);
+  // The landscape auto-flip countdown occupies the strip just above the right-hand trays.
+  const timerY=portrait?265:246;
+  this.person(3,bossX,timerY-133+bob,143,136);
   // The cart replaces the crate. Both stay inside the owner's area above the countdown.
   if(refillSeconds===3){
    const travel=easeFold(Math.min(elapsed/1.3,5-elapsed));
-   const cartX=1178+(bossX-37-1178)*travel;
-   this.ellipse(cartX+37,260,32,4,'#45240c61');
-   drawFixture(c,'supplyCart',cartX,200+bob,74,63);
+   const cartX=1178+(bossX-37-carry*25-1178)*travel;
+   this.ellipse(cartX+37,timerY-5,32,4,'#45240c61');
+   drawFixture(c,'supplyCart',cartX,timerY-65+bob,74,63);
   }else if(refill&&phase!=='fetch'){
-   c.save();c.translate(bossX,230+bob);
+   c.save();c.translate(bossX,timerY-35+bob);
    if(phase==='pour')c.rotate(-Math.sin((elapsed-2.5)/2.5*Math.PI)*.24);
    this.panel(-43,-21,86,42,'#b87a42',7);
    this.box(-36,-15,72,6,'#e5bc79',2);this.box(-36,10,72,5,'#80542f',2);
@@ -893,13 +907,13 @@ export class Scene {
    this.text('新鲜食材',0,5,11,'#fff0c0','center',77);c.restore();
   }
   this.hit('boss',1068,131,184,166);
-  this.panel(1075,265,177,30,'#4b4934ed',9);
+  this.panel(1075,timerY,177,30,'#4b4934ed',9);
   const missing=g.availableFoods.filter(([id])=>g.inventory.stock[id]<stockCapacity(id)).length;
   const zh=getLanguage()==='zh';
   const label=refill?(zh?{fetch:'老板取货',carry:'搬货回来',pour:'倒料补满',ready:''}:{fetch:'Fetching',carry:'Carrying',pour:'Refilling',ready:''})[phase]+' '+refill.toFixed(1)+'s':
    missing?(zh?`补货 · ${missing} 种不足`:`Restock · ${missing} low`):this.refillFlash>0?t('补满'):t('库存充足');
-  this.text(label,1163,285,13,'#ffefcd','center',159);
-  if(refill)this.box(1080,291,167*(elapsed/5),3,'#e2c77b',2);
+  this.text(label,1163,timerY+20,13,'#ffefcd','center',159);
+  if(refill)this.box(1080,timerY+26,167*(elapsed/5),3,'#e2c77b',2);
  }
  drawDecor(g:Game,portrait=false){
   const p=g.profile,c=this.ctx,owned=(id:string)=>p.equipped.includes(id);
@@ -909,9 +923,9 @@ export class Scene {
     this.box(x,93,16,235,'#754023',3);this.box(x+4,94,3,232,'#aa6c34',1);
    }
   }
-  if(owned('awning'))drawFixture(c,'awning',279,portrait?102:79,786,portrait?22:24);
+  if(owned('awning'))drawFixture(c,'awning',280,portrait?102:79,786,portrait?22:24);
   if(owned('sign')){
-   if(portrait)drawFixture(c,'sign',1111,102,92,32);
+   if(portrait)drawFixture(c,'sign',1121,102,84,28);
    else drawFixture(c,'sign',352,8,190,68);
   }
   if(owned('plant'))drawFixture(c,'plant',994,263,69,62);
