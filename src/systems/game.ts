@@ -298,7 +298,11 @@ export class Game {
  if(this.profile.mode==='tianjin'){recipe[this.random()<.5?'youtiao':'crisp']=this.random()<.3?2:1;for(const id of ['scallion','cilantro','chili'] as Food[])if(this.random()<.4)recipe[id]=1;}
  else{const protein=(['ham','pork','sausage','chicken'] as Food[])[Math.floor(this.random()*4)];recipe[protein]=this.random()<.2?2:1;for(const id of ['scallion','sesame','crisp','lettuce','chili','cilantro'] as Food[])if(this.random()<.35)recipe[id]=this.random()<.15?3:1;}
  return recipe;}
- newCustomer(){if(this.guidedOrder&&this.customers.length)return;const recipe=this.makeRecipe();
+ newCustomer(){
+ // Schedule every arrival here, including the interval after the first guest.
+ this.spawn=this.profile.shop?5:9;
+ if(this.guidedOrder&&this.customers.length)return;
+ const recipe=this.makeRecipe();
  const max=100*patienceMultiplier(this.profile);const c={id:++this.serial,look:this.serial%3,recipe,patience:max,max,noCilantro:(!this.guidedOrder||this.openingCompleted>=2)&&!recipe.cilantro};if(this.tutorial)c.noCilantro=true;this.customers.push(c);if(!this.next||(this.cooking.stage==='empty'&&this.panOrders.some((id,i)=>i!==this.activePan&&id===this.next)))this.next=c.id;}
 
  canSwitchMode(){return !this.started||this.ended;}
@@ -349,7 +353,7 @@ export class Game {
   this.customers=this.customers.filter(v=>v.id!==c.id);this.panOrders[this.activePan]=0;
   this.next=this.freeCustomer()?.id||0;this.cooking=this.newPan();
   if(this.theft?.customer===c.id)this.theft=null;
-  if(this.openingService&&!this.tutorial&&!this.customers.length){this.newCustomer();this.spawn=this.profile.shop?5:9;}
+  if(this.openingService&&!this.tutorial&&!this.customers.length){this.newCustomer();}
   return accepted;
  }
  slap(){if(!this.theft||this.theft.slapped)return false;this.theft.reach=theftReach(this.theft.remaining);this.theft.slapped=true;this.theft.remaining=.65;this.message='叮！夹子收回去，想吃得先点单！';return true;}
@@ -366,7 +370,7 @@ export class Game {
    pan.autoFlipTime+=dt;if(pan.autoFlipTime>=3)pan.flip();
   }else pan.autoFlipTime=0;
  }
- this.spawn-=dt;if(this.customers.length<(this.profile.shop?5:3)&&this.spawn<=0){this.newCustomer();this.spawn=this.profile.shop?5:9;}
+ this.spawn-=dt;if(this.customers.length<(this.profile.shop?5:3)&&this.spawn<=0){this.newCustomer();}
  for(const c of this.customers)c.patience-=dt*(c.id===this.next?.valueOf()? .72:.38);
  const leaving=this.customers.filter(c=>c.patience<=0);this.lost+=leaving.length;if(leaving.length)this.streak=0;for(const c of leaving)this.ratings.push(0);this.customers=this.customers.filter(c=>c.patience>0);if(this.theft&&!this.customers.some(c=>c.id===this.theft!.customer))this.theft=null;if(!this.customers.some(c=>c.id===this.next))this.next=this.freeCustomer()?.id||0;
  if(!this.guidedOrder)this.theftIn-=dt;if(!this.theft&&this.theftIn<=0&&this.customers.length){const choices=(this.profile.mode==='tianjin'?['crisp','scallion','youtiao'] as Food[]:['crisp','scallion','ham'] as Food[]).filter(id=>this.inventory.stock[id]>0);if(choices.length){this.theft={customer:this.customers[0].id,food:choices[Math.floor(this.random()*choices.length)],remaining:3,slapped:false};this.message='有人用夹子偷吃！快点夹子！';}this.theftIn=22+this.random()*18;}

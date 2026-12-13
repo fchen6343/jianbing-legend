@@ -27,8 +27,20 @@ async function cook(browser,phone,auto=false){
    await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,days:1,wallet:120})));
    await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
    await page.locator('#hub-open').click();await page.locator('#equipment-open').click();
+   await page.locator('[data-slot=rotor]').click();
+   await page.locator('[data-trial]').click();
+   await page.locator('#bench-manual').click();
+   await page.locator('#bench-auto').click();
+   await page.locator('#bench-pause').click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'bench-pause');
+   await page.keyboard.press('Escape');
+   assert.ok(await page.locator('[data-trial]').evaluate(el=>el===document.activeElement));
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')).wallet),120);
    await page.locator('#buy-rotor').click();
-   await page.locator('#rotor-switch').click();await page.locator('#rotor-switch').click();
+   await page.locator('#rotor-switch').click();
+   assert.equal(await page.locator('[data-slot=rotor]').getAttribute('data-state'),'off');
+   await page.locator('#rotor-switch').click();
+   assert.equal(await page.locator('[data-slot=rotor]').getAttribute('data-state'),'active');
    await page.locator('#equipment-close').click();await page.locator('#open-day').click();
   }else await page.locator('#learn').click();
   const surface=page.locator(phone?'#portrait':'#game');
@@ -145,7 +157,102 @@ async function portalFrame(browser){
  }finally{await page.close();}
 }
 
+// Decode the exact, self-contained SVGs used on the in-service canvas in real Chrome.
+async function checkFixtures(page){
+ await page.evaluate(async()=>{
+  const {drawFixture}=await import('/dist/js/render/workshop.js');
+  const ids=['awning','sign','plant','spring','dragon','autumn','spring-reward','dragon-reward','autumn-reward','supplyCart','shop'];
+  const canvas=document.createElement('canvas');canvas.width=ids.length*128;canvas.height=100;
+  const c=canvas.getContext('2d',{willReadFrequently:true});
+  for(let frame=0;frame<90;frame++){
+   c.clearRect(0,0,canvas.width,canvas.height);
+   ids.forEach((id,i)=>drawFixture(c,id,128*i,0,128,100));
+   const blank=ids.filter((id,i)=>{
+    const rgba=c.getImageData(128*i,0,128,100).data;
+    let painted=0;
+    for(let j=3;j<rgba.length;j+=4)if(rgba[j]>80)painted++;
+    return painted<100;
+   });
+   if(!blank.length)return;
+   if(frame===89)throw Error('Fixture failed to paint: '+blank.join(', '));
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+  }
+ });
+}
+async function workshop(browser){
+ const page=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(6000);
+ const get=s=>page.locator(s),slot=id=>get('dialog[open] [data-slot="'+id+'"]');
+ const tab=room=>get('dialog[open] [data-room="'+room+'"]');
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
+ const tint=id=>slot(id).locator('.ws-art').evaluate(node=>getComputedStyle(node).filter);
+ const ready=()=>get('#loading').waitFor({state:'hidden'});
+ try{
+  await page.goto(origin+'/docs/');await ready();
+  await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,wallet:500,days:3})));
+  await page.reload();await ready();await get('#hub-open').tap();await get('#equipment-open').tap();
+  assert.equal(await get('[data-slot]').count(),8);
+  await slot('pan3').tap();assert.ok(await get('[data-confirm]').isDisabled());
+  assert.match(await tint('pan2'),/grayscale/);
+  await slot('pan2').tap();assert.equal((await read()).wallet,500);
+  await get('#buy-pan').tap();assert.equal((await read()).wallet,435);
+  assert.equal(await slot('pan2').getAttribute('data-state'),'active');
+  await slot('heavyPlate').tap();
+  const purchase=await get('[data-confirm]').boundingBox();
+  for(let i=0;i<2;i++)await page.touchscreen.tap(purchase.x+purchase.width/2,purchase.y+purchase.height/2);
+  assert.deepEqual((await read()).kitchenEnabled,['heavyPlate']);
+  assert.equal((await read()).wallet,367);
+  await tab('shop').tap();await slot('spring').tap();
+  await get('[data-preview]').tap();assert.equal((await read()).wallet,367);
+  assert.equal(await slot('spring').getAttribute('data-state'),'locked');
+  assert.ok(await slot('spring').evaluate(el=>el.classList.contains('ws-preview')));
+  assert.deepEqual((await read()).owned,[]);
+  await get('[data-preview]').tap();await get('[data-confirm]').tap();
+  assert.equal((await read()).wallet,322);
+  await get('[data-confirm=disable]').tap();assert.deepEqual((await read()).equipped,[]);
+  await get('[data-confirm=enable]').tap();assert.deepEqual((await read()).equipped,['spring']);
+  await get('[data-festival=dragon]').tap();await slot('dragon-reward').tap();
+  assert.ok(await get('[data-confirm]').isDisabled());
+  await get('[data-festival=autumn]').tap();await slot('autumn').tap();
+  await get('[data-festival=spring]').tap();await slot('shop').tap();await get('[data-confirm]').tap();
+  assert.equal((await read()).wallet,142);
+  await tab('equipment').tap();
+  assert.doesNotMatch(await tint('pan2'),/grayscale/);
+  for(const [width,height] of [[390,844],[640,480],[844,390],[1280,720]]){
+   await page.setViewportSize({width,height});
+   for(const room of ['equipment','shop']){
+    await tab(room).click();
+    const misses=await get('dialog[open] [data-slot]').evaluateAll(nodes=>nodes.filter(node=>{
+     const r=node.getBoundingClientRect();
+     return r.width<38||r.height<38||!node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }).map(node=>node.dataset.slot));
+    assert.deepEqual(misses,[],room+' at '+width);
+    const r=await get('dialog[open] [data-confirm]').boundingBox();
+    assert.ok(r.y+r.height<=height&&r.x+r.width<=width,room+' confirmation clipped at '+width);
+   }
+  }
+  await page.reload();await ready();await get('#hub-open').click();await get('#equipment-open').click();
+  await slot('pan2').click();assert.equal(await slot('pan2').getAttribute('data-state'),'active');
+  await get('#equipment-close').click();await get('#open-day').click();await get('#pans button').first().waitFor();
+  assert.equal(await get('#pans button').count(),2);
+  await get('#pause').click();await get('#end-day').click();
+  await get('#equipment-open').click();
+  // A second tab wins a save race. The warning must be visible inside the modal.
+  await page.evaluate(()=>{
+   const key='jianbing-legend:progress';
+   localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),wallet:222}));
+  });
+  await slot('warmer').click();await get('[data-confirm]').click();
+  assert.equal((await read()).wallet,222);
+  assert.match(await get('dialog[open] .ws-hint').innerText(),/其他窗口/);
+  assert.deepEqual(errors,[]);
+  await checkFixtures(page);
+  console.log('PASS: in-service SVGs, rapid taps and stale save feedback');
+  console.log('PASS: clickable kitchen and decor, color, previews, purchases, wallet, griddles, reload and four viewport sizes');
+ }finally{await page.close();}
+}
 module.exports=async browser=>{
+ await workshop(browser);
  await cook(browser,false);
  await cook(browser,true);
  await cook(browser,false,true);

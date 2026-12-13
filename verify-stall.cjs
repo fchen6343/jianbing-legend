@@ -18,8 +18,14 @@ const assert=require('node:assert/strict');
   await page.locator('#hub-open').click();await page.locator('#mode-open').click();
   await page.locator('#mode-options [data-mode=tianjin]').click();await page.locator('#mode-close').click();
   await page.locator('#shop-open').click();await page.locator('#shop-close').click();
-  await page.locator('#equipment-open').click();await page.locator('#buy-pan').click();await page.locator('#buy-rotor').click();await page.locator('#flipper').click();
-  for(const id of ['meteredBrush','heavyPlate','supplyCart'])await page.locator('[data-kitchen="'+id+'"]').click();
+  await page.locator('#equipment-open').click();
+  for(const id of ['pan2','rotor','flipper','heavyPlate','supplyCart','meteredBrush']){
+   await page.locator('[data-slot="'+id+'"]').click();
+   const purchase=page.locator('[data-confirm=buy][data-target="'+id+'"]');
+   assert.equal(await purchase.isEnabled(),true);
+   await purchase.click();
+   assert.equal(await page.locator('[data-slot="'+id+'"]').getAttribute('data-state'),'active');
+  }
   await page.locator('#brush-dose').selectOption('3');await page.locator('#equipment-close').click();
   const profile=await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
   assert.equal(profile.wallet,52);assert.equal(profile.brushSetting,3);assert.equal(profile.kitchenEnabled.length,3);assert.equal(profile.panCount,2);assert.ok(profile.rotorOn&&profile.flipperOn);
