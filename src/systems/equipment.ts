@@ -48,7 +48,7 @@ export function setFlipper(g:Game,on:boolean){
  g.profile.flipperOn=on;return true;
 }
 
-export const kitchenPrices:Record<KitchenTool,number>={meteredBrush:32,heavyPlate:68,supplyCart:48};
+export const kitchenPrices:Record<KitchenTool,number>={meteredBrush:32,heavyPlate:68,supplyCart:48,swatter:58};
 export function changeKitchenTool(g:Game,id:KitchenTool){
  if(!equipmentPreparation(g))return false;
  const p=g.profile,price=kitchenPrices[id];

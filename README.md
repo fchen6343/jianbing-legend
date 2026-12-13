@@ -25,6 +25,12 @@ npm run dev
 - [开发日志 / Development log](DEVLOG.md)
 - [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
 
+## v0.19.0 · 即时翻面和自动苍蝇拍 / Instant flip and auto swatter
+
+在摊位经营的设备商店点选厨具。自动翻面铲（¥145）会在面糊和订单所需的鸡蛋都摊好时立即翻面。双蛋单要等两颗都摊匀。翻面后还能撒葱花、香菜和芝麻。自动苍蝇拍（¥58）会拍回偷吃的夹子，食材不会减少。两件设备都能在营业前关闭。新手练习保持手动。
+
+Select equipment in stall management. The auto flipper (¥145) turns the pancake as soon as the batter and every required egg are spread. Herbs and sesame can go on after the flip. The auto swatter (¥58) knocks back sneaky tongs before they take any stock. Both can be switched off between shifts. Practice stays manual.
+
 ## v0.18.0 · 点选摊位升级 / Upgrade the stall
 
 从「摊位经营」或收摊结算进入「设备商店」和「装饰与经营」。点灰色物件先看价格和效果，确认后扣款，物件在原位亮起。二号锅解锁后才能添三号锅。带暂停标记的物件已经买过，可以免费重新启用。试用自动摊糊和预览装饰都不花钱。

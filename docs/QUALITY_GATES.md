@@ -16,7 +16,7 @@ This changes implementation priority without cancelling scope. The linked Chines
 | Seasoning and heat / 刷酱与火候 | Free brushing or three metered doses. Heat continues until bagging. Refused and discounted meals show actual payment. | Human review of brush control, browning pace and local voice |
 | Eggs / 鸡蛋 | v0.11.0: pick, tap, pull shell, settle and spatially spread each egg / 手动拿蛋、敲壳、拉开、落液和逐蛋空间涂抹 | Double egg logic tested. Human ten-order review pending / 一张双蛋浏览器整单通过，十单/真人/触屏待验收 |
 | Folding / 折叠 | v0.14.6: one upward drag tucks the sides and folds the pancake in half, with rollback and unwrap / 上拖下沿，收边后对折包馅，保留回落和展开 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
-| Automation / 设备 | Independent griddles, optional rotor, timed flipper, metered brush, heavy plate and supply cart / 多锅、摊糊机、翻面器、定量刷、厚底锅和备料推车 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
+| Automation / 设备 | Independent griddles, optional rotor, instant flipper, metered brush, heavy plate, supply cart and swatter / 多锅、摊糊机、即时翻面铲、定量刷、厚底锅、备料推车和自动苍蝇拍 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
 | Saves / 存档 | One local profile, recovery copy and conflict checks / 一份本机档案、备份与冲突检测 | Three isolated slots and file transfers / 三槽隔离及导入导出 |
 | Screens / 场景 | Title offers practice and settings. Management offers the shop, decor, modes and a home icon. / 首页进入练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
 | Long-term / 长线 | Wallet, clickable storefront, nine decorations and three festivals / 钱包、实景开店、九件装饰、三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
@@ -49,6 +49,12 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
   设备要真实改变操作，有过程、可关闭；验证手动/自动/关闭、钱不足、暂停、刷新及重复输入。
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
+
+## v0.19.0 · 验收范围 / Acceptance
+
+113 项规则测试通过。新增单蛋与双蛋即时翻面、未完成面糊、暂停、关店、练习、旧档以及两种模式的夹子拦截测试。Chrome 购买三件设备后整单交付，不点翻面铲。横竖屏均检查了自动拍回、库存保持及关闭后手动点击区恢复。[运行记录](https://github.com/fchen6343/jianbing-legend/actions/runs/49161165663)
+
+Physical checks still pending. Try two eggs on separate griddles, scatter herbs after the flip, and keep spreading while the swatter blocks a reach. Repeat with the switches off. The portal check uses a mock SDK.
 
 ## v0.18.0 · 验收范围 / Acceptance
 

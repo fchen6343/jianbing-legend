@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.18.0">
+<meta name="application-version" content="0.19.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -12,7 +12,7 @@
 <style data-play>
 #management{position:absolute;right:1.6%;top:13%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:23%}#management button,dialog button{font:600 13px system-ui;background:#805239;color:#fff5dd;border:1px solid #c59d6d;border-radius:8px;padding:9px 12px;cursor:pointer}#management button{font-size:clamp(9px,1vw,13px);padding:6px 9px}button:disabled{opacity:.45;cursor:default}dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;border:1px solid #d6b788;border-radius:20px;padding:25px;background:#fff5df;color:#563c2b;box-shadow:0 15px 100px #0008}dialog::backdrop{background:#21190edb}dialog h2{margin:0}dialog p{line-height:1.5;font-size:13px}dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-25px;padding:12px 0;background:#fff5df;z-index:1}button[aria-pressed=true]{background:#b95d38!important}#save-status{position:fixed;bottom:0;background:#6d312b;color:white;font-size:12px;margin:0}@media(max-width:600px){dialog{padding:15px}dialog header{top:-15px}}
 button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}
-#pans,#flip-timer{position:absolute;left:1.6%;top:39%;display:flex;gap:.35cqw}#pans button,#flip-timer{font:600 clamp(9px,1.1cqw,15px) system-ui;color:#fff3d3;background:#44362bed;border:1px solid #ad906d;border-radius:7px;padding:.55em .65em}#flip-timer{top:42.7%;pointer-events:none}
+#pans{position:absolute;left:1.6%;top:39%;display:flex;gap:.35cqw}#pans button{font:600 clamp(9px,1.1cqw,15px) system-ui;color:#fff3d3;background:#44362bed;border:1px solid #ad906d;border-radius:7px;padding:.55em .65em}
 #home-open{position:absolute;z-index:1;top:3%;left:2%;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid #ad8a62;background:#453125ed;color:#ffe5b3;cursor:pointer}#home-open:hover,#home-open:focus-visible{background:#805338;color:#fff4d6;outline:2px solid #e7bc73}
 .brush-dose{font-weight:600}.brush-dose select{min-height:32px;border:1px solid #bc9970;border-radius:5px;background:#fff5df;color:#5a3b26}
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -51,12 +51,12 @@ button:focus-visible,select:focus-visible{outline:3px solid #e8b45f;outline-offs
 #pans{left:1.1%;top:auto;bottom:55.7%;width:21.8%;gap:clamp(2px,.32cqw,5px);display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
 #pans button{min-width:0;display:flex;align-items:center;justify-content:center;gap:.24em;white-space:nowrap}
 #pans button span:first-child{color:#ffe59f;font-weight:800}
-#pans button,#flip-timer{padding:.38em .12em;min-height:36px;font-size:clamp(10px,1.03cqw,15px)}
+#pans button{padding:.38em .12em;min-height:36px;font-size:clamp(10px,1.03cqw,15px)}
 @media(orientation:landscape){
  #pans button{flex-direction:column;gap:.12em;line-height:1.12;min-height:clamp(38px,4cqw,53px);font-size:clamp(10px,1.19cqw,16px)}
 }
 #pans button[data-hot=true]{border:2px solid #ffe3a7;background:#9e361a!important}
-#flip-timer{top:auto;bottom:54%;left:auto;right:1.8%;min-height:0;font-size:clamp(10px,1.15cqw,15px);padding:4px 9px}
+
 dialog{overscroll-behavior:contain;touch-action:pan-y}
 dialog header{border-bottom:1px solid #dec49c;margin-bottom:12px;z-index:3}
 dialog button:hover:enabled{background:#9e5030}
@@ -72,7 +72,7 @@ dialog h2{font-size:clamp(20px,3vw,27px)}
  #management button{padding:.45em .6em}
  #day-receipt{padding:7px 0;margin:4px 0 7px;gap:2px 15px}
  #pans button{padding:3px 0}
- #flip-timer{bottom:54.5%;right:1%}
+
  dialog{padding:14px}dialog header{top:-14px;padding:6px 0}
 }
 @media(orientation:portrait){
@@ -97,7 +97,7 @@ dialog h2{font-size:clamp(20px,3vw,27px)}
  #pans{top:30%;bottom:auto;left:1.5%;width:65%;height:5.45%;gap:3px}
  #pans button{min-height:0;height:100%;padding:0;line-height:1.12;font-size:3.25cqw}
  :lang(en) #pans button{flex-direction:column;gap:0}
- #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw;max-width:31%;padding:3px 1.4cqw}
+
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
 /* The whole counter is the upgrade menu. Each target includes artwork and its nameplate. */
@@ -282,7 +282,7 @@ dialog.stall-room{
   <div class="pause-actions"><button type="button" id="pause-settings"></button><button type="button" id="leave-practice" hidden></button><button type="button" id="end-day" hidden></button></div>
  </div>
 </section>
-<nav id="pans" aria-label="煎锅" hidden></nav><aside id="flip-timer" hidden></aside>
+<nav id="pans" aria-label="煎锅" hidden></nav>
 <button id="home-open" type="button" hidden aria-label="返回主菜单"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h5v-6h3v6h5V9"/></svg></button>
 <section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="festival-goal" hidden></p><button id="open-day" type="button"></button>
 <nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button></section></dialog>

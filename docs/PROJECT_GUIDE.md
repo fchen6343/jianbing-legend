@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.18.0 · 摊位升级与经营 / Interactive stall upgrades**.
+当前版本 / Current version: **v0.19.0 · 即时翻面与自动苍蝇拍 / Instant flip and auto swatter**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -81,6 +81,6 @@ Tap the object or its nameplate to see the price and effect. The lock on Pan 3 m
 
 ## 厨具 / Equipment
 
-在两天之间升级。保温台 ¥12，定量刷 ¥32，备料推车 ¥48，厚底锅 ¥68。第二、三口锅分别 ¥65 和 ¥185。自动摊糊 ¥90，可试用、开关或手动操作。自动翻面 ¥145，在鸡蛋数量足够并摊好后等待三秒。练习中手工制作。
+在两天之间升级。保温台 ¥12，定量刷 ¥32，备料推车 ¥48，厚底锅 ¥68。第二、三口锅分别 ¥65 和 ¥185。自动摊糊 ¥90，可试用、开关或手动操作。自动翻面铲 ¥145，按每口锅对应的订单，在面糊和全部鸡蛋摊匀后立即翻面。翻面后可以补撒葱花、香菜和芝麻。自动苍蝇拍 ¥58，伸缩夹刚探出就会被拍回，不损失库存。两件设备均可关闭。练习中手工制作。
 
-Between shifts you can buy a warmer, metered brush, supply cart, heavy plate or two extra griddles. Try the rotating spreader for free before buying. Auto-flip waits three seconds after the required eggs are spread. Eggs, fillings, sauce, folding and delivery remain hands-on.
+Between shifts you can buy a warmer, metered brush, supply cart, heavy plate or two extra griddles. Try the rotating spreader for free before buying. The ¥145 flipper checks each griddle separately and flips immediately once the batter and all required eggs are spread. The ¥58 swatter intercepts tongs before stock is lost. Either device can be switched off. Eggs, fillings, sauce, folding and delivery remain hands-on.

@@ -8,6 +8,12 @@ export function initialLanguage(saved:string|null,system:string):Language{
  return /^zh(-|$)/i.test(system)?'zh':'en';
 }
 const english: Record<string,string> = {
+ "按订单加蛋":"Add the eggs on the ticket",
+ "摊匀所有鸡蛋后自动翻面":"Spread all the eggs to flip automatically",
+ "摊匀后自动翻面":"Spread to auto-flip",
+ "从蛋黄开始拖动，小料翻面后也能加":"Start at the yolk. You can add herbs and sesame after the flip.",
+ "自动翻面完成":"Flipped automatically",
+ "啪！苍蝇拍护住了食材":"Swat! Ingredients saved",
  "新手练习":"Practice",
  "从蛋黄开始拖动，把蛋液涂到整张饼":"Start on the yolk, then sweep over the pancake",
  "至少还要一颗蛋，按订单补齐再翻面":"Add the remaining egg before flipping",

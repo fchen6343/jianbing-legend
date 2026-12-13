@@ -27,6 +27,10 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
  if(p.stage==='batter'&&rotorWorking(g))return {step:1,key:'自动摊开中',detail:'旋转刮板正在绕圈，可先接单或补货',focus:[],progress:p.spread};
  if(p.stage==='batter')return {step:1,key:'摊开煎饼',detail:'按住铁板绕圈移动，让面糊铺满',focus:['scrape'],progress:p.spread};
  if(p.stage==='egg'){
+  if(g.flipperActive&&c){
+   if(g.needsEgg)return {step:2,key:'按订单加蛋',detail:'摊匀所有鸡蛋后自动翻面',focus:['food:egg'],progress:0};
+   return {step:2,key:'摊匀后自动翻面',detail:'从蛋黄开始拖动，小料翻面后也能加',focus:['scrape'],progress:p.eggSpread};
+  }
   const needed=foods.filter(([id])=>['egg','scallion','sesame','cilantro'].includes(id)&&(c?.recipe[id]||0)>(p.ingredients[id]||0)).map(([id])=>'food:'+id);
   if(!needed.length&&p.eggSpread<1)return {step:2,key:'抹匀鸡蛋',detail:'从蛋黄开始拖动，把蛋液涂到整张饼',focus:['scrape'],progress:p.eggSpread};
   return {step:2,key:needed.length?'加入蛋与小料':'可以翻面了',detail:needed.length?'按订单加入鸡蛋和小料':'点击铲子，把煎饼翻过来',focus:needed.length?needed:['flip'],progress:0};
@@ -42,7 +46,7 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
  return {step:5,key:'交给这位顾客',detail:'点击正在制作的顾客完成交餐',focus:g.target?['customer:'+g.target.id]:[],progress:1};
 }
 export function ingredientStatus(g:Game,id:Food){const expected=g.target?.recipe[id]||0,actual=g.cooking.ingredients[id]||0;return actual>expected?'extra':actual>=expected&&expected>0?'done':'needed';}
-export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)return id==='discard';return id==='discard'?p.stage!=='empty':id==='scrape'?['batter','egg','flipped'].includes(p.stage):id==='flip'?p.stage==='egg'&&!g.needsEgg&&!!p.ingredients.egg&&p.eggSpread>=1:id==='fold'?(['folding','folded'].includes(p.stage)||p.canFold()):id==='bag'?p.stage==='folded'&&p.foldTime>=.22:true;}
+export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)return id==='discard';return id==='discard'?p.stage!=='empty':id==='scrape'?['batter','egg','flipped'].includes(p.stage):id==='flip'?p.canFlip(g.target?.recipe.egg):id==='fold'?(['folding','folded'].includes(p.stage)||p.canFold()):id==='bag'?p.stage==='folded'&&p.foldTime>=.22:true;}
 
 export function customerX(index:number,shop:boolean){return shop?373+index*137:445+index*190;}
 

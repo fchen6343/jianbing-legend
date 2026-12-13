@@ -2,7 +2,7 @@ import { charm, patienceMultiplier } from '../systems/progress.js';
 import { getLanguage } from '../i18n.js';
 const seasonal = [112, 145, 160, 213], prize = [754, 154, 174, 204];
 export const placements = {
-    warmer: [51, 23, 228, 203], rotor: [401, 9, 238, 217], flipper: [759, 17, 227, 209],
+    warmer: [22, 24, 216, 202], rotor: [282, 24, 216, 202], flipper: [542, 24, 216, 202], swatter: [802, 24, 216, 202],
     pan2: [24, 267, 283, 163], pan3: [733, 267, 283, 163], heavyPlate: [314, 327, 412, 269],
     supplyCart: [44, 447, 225, 202], meteredBrush: [771, 448, 224, 201],
     awning: [66, 16, 908, 125], sign: [311, 153, 418, 156], plant: [130, 366, 186, 167],
@@ -46,6 +46,26 @@ function griddleArt(heavy) {
 function machineArt(id) {
     if (['pan2', 'pan3', 'heavyPlate'].includes(id))
         return ['300 167', griddleArt(id === 'heavyPlate')];
+    if (id === 'swatter')
+        return ['240 185', `
+  <g transform="translate(75 68) rotate(33)">
+   <path d="M37 -15L83 -6H118V6H83L37 15Z" fill="${steel}"/>
+   <path d="M61 -4L112 -2" stroke="#fffcde" stroke-width="3"/>
+   <rect x="92" y="-15" width="82" height="30" rx="14" fill="${jade}"/>
+   <path d="M111 -8H148" stroke="#bceec1" stroke-width="3"/>
+   <rect x="88" y="-16" width="15" height="32" rx="5" fill="${brass}"/>
+   <circle cx="159" r="7" fill="#39281e" stroke="#f1bd67" stroke-width="3"/>
+   <rect x="42" y="-17" width="26" height="34" rx="9" fill="${brass}"/>
+   <rect x="-55" y="-46" width="112" height="96" rx="23" fill="#883224"/>
+   <rect x="-56" y="-50" width="112" height="96" rx="23" fill="${cherry}"/>
+   <rect x="-45" y="-39" width="90" height="74" rx="13" fill="#672e21" stroke="#ffbd63" stroke-width="3"/>
+   <g stroke="#ec7545" stroke-width="4">
+    ${many(6, i => `<path d="M${i * 13 - 32.5} -37V33"/>`)}
+    ${many(5, i => `<path d="M-43 ${i * 12 - 26}H43"/>`)}
+   </g>
+   <path d="M-49 -26Q-48 -45 -29 -45H19" stroke="#ffdf99" stroke-width="4"/>
+   ${stud(60, 0, 4)}
+  </g>`];
     if (id === 'warmer')
         return ['240 180', `
   <rect x="31" y="131" width="178" height="28" rx="10" fill="${wsIron}"/>

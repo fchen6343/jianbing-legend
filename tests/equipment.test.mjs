@@ -49,8 +49,8 @@ test('extra pans keep separate pancakes and both devices run on a background ord
  crackEgg(g.cooking,g.inventory);spreadEgg(g.cooking);tick(g,35);
  assert.equal(g.cooking.stage,'egg','double-egg orders wait for the second egg');
  crackEgg(g.cooking,g.inventory);spreadEgg(g.cooking);
- assert.ok(g.switchPan(1));g.paused=true;tick(g,35);assert.equal(g.pans[0].autoFlipTime,0);
- g.paused=false;tick(g,20);assert.ok(g.pans[0].autoFlipTime>1);tick(g,12);
+ assert.ok(g.switchPan(1));g.paused=true;tick(g,35);assert.equal(g.pans[0].stage,'egg');
+ g.paused=false;g.tick(.001);
  assert.equal(g.pans[0].stage,'flipped');assert.equal(g.pans[1].stage,'egg');
  assert.equal(g.inventory.stock.egg,10);assert.equal(g.served,0);
  assert.ok(!setFlipper(g,false));g.ended=true;assert.ok(setFlipper(g,false));

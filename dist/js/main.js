@@ -120,10 +120,6 @@ let panControlState = '';
 function renderPanControls() {
     const live = screen === 'service' && !game.tutorial && !game.paused;
     element('pans').hidden = !live || game.pans.length < 2;
-    const timer = element('flip-timer'), seconds = Math.ceil(3 - game.cooking.autoFlipTime);
-    timer.hidden = !live || game.cooking.autoFlipTime <= 0;
-    if (!timer.hidden)
-        timer.textContent = bi('自动翻面 · ' + seconds + ' 秒', 'Auto flip · ' + seconds + 's');
     if (!live || game.pans.length < 2) {
         panControlState = '';
         return;
@@ -607,7 +603,7 @@ function onPress(e) {
                 sound.play('error');
                 return;
             }
-            success = game.cooking.flip();
+            success = game.cooking.flip(game.target?.recipe.egg);
             game.message = success && !game.tutorial ? '翻面完成，开始刷酱加配料' : nextAction(game).detail;
             effect = success ? id : '';
         }
@@ -640,8 +636,8 @@ function onPress(e) {
         }
         else if (id === 'slap') {
             success = game.slap();
-            game.message = success ? '叮！夹子收回去，想吃得先点单！' : game.message;
-            sound.play('flip');
+            if (success)
+                sound.play('slap');
         }
         else if (id === 'scrape')
             game.message = nextAction(game).detail;
@@ -816,7 +812,17 @@ function frame(now) {
                 settle();
             else if (!game.paused) {
                 const wasRefilling = game.inventory.refill > 0;
+                const wasSpreadingEgg = game.cooking.stage === 'egg', wasBlocked = game.theft?.slapped;
                 game.tick(dt);
+                if (wasSpreadingEgg && game.cooking.stage === 'flipped') {
+                    stopGesture();
+                    sound.play('flip');
+                    scene.notify('自动翻面完成', 'flip', game);
+                    scene.toastAge = .72;
+                    scene.touchAge = 0;
+                }
+                if (!wasBlocked && game.swatterActive && game.theft?.slapped)
+                    sound.play('slap');
                 if (wasRefilling && !game.inventory.refill)
                     sound.play('sprinkle');
                 if (game.ended && !saved)

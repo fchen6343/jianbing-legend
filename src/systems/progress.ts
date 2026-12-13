@@ -1,6 +1,6 @@
 export type Festival='spring'|'dragon'|'autumn';
 export type Mode='classic'|'tianjin';
-export const kitchenTools=['meteredBrush','heavyPlate','supplyCart'] as const;
+export const kitchenTools=['meteredBrush','heavyPlate','supplyCart','swatter'] as const;
 export type KitchenTool=typeof kitchenTools[number];
 export interface Profile {version:1;recordStreak:number;brushSetting:1|2|3;kitchenOwned:KitchenTool[];kitchenEnabled:KitchenTool[];wallet:number;shop:boolean;owned:string[];equipped:string[];festival:Festival;events:Record<Festival,number>;mode:Mode;days:number;tutorial:boolean;rotorOwned:boolean;rotorOn:boolean;warmerOwned:boolean;warmerOn:boolean;panCount:number;flipperOwned:boolean;flipperOn:boolean;}
 export const decorations=[

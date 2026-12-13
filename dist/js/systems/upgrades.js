@@ -36,7 +36,9 @@ export function upgradeItems(g, room) {
         { id: 'rotor', name: say('自动旋转刮板', 'Rotating spreader'), label: say('自动摊糊', 'Spreader'), cost: rotorEquipment.cost, owned: p.rotorOwned, active: p.rotorOn, toggle: true,
             description: say('倒糊后约 4 秒自动摊开。打蛋、刷酱和折饼仍由你来。', 'Spreads batter in about 4s. Crack eggs, brush sauce and fold by hand.') },
         { id: 'flipper', name: say('自动翻面铲', 'Auto flipper'), label: say('自动翻面', 'Flipper'), cost: flipperPrice, owned: p.flipperOwned, active: p.flipperOn, toggle: true,
-            description: say('按订单摊好全部鸡蛋后，等 3 秒自动翻面。你也可以先动手。', 'Flips 3s after all ordered eggs are spread. Flip sooner by hand if you like.') },
+            description: say('摊匀面糊和订单要求的全部鸡蛋，立即翻面。小料翻面后也能加。', 'Flips as soon as the batter and all ordered eggs are spread. You can still add herbs and sesame.') },
+        { id: 'swatter', name: say('自动苍蝇拍', 'Auto swatter'), label: say('苍蝇拍', 'Swatter'), ...installed('swatter'),
+            description: say('啪！自动拍回偷吃的夹子，保护全部食材。关闭后可手动拦截。', 'Swats away sneaky tongs before they take any food. Turn it off to guard the counter by hand.') },
         { id: 'pan2', name: say('第二口煎锅', 'Second griddle'), label: say('二号锅', 'Pan 2'), cost: panPrices[0], owned: p.panCount >= 2, active: p.panCount >= 2, toggle: false,
             description: say('能同时做两张饼。切换煎锅时，订单跟着原来的锅。', 'Cook two pancakes at once. Each griddle keeps its own order.') },
         { id: 'heavyPlate', name: say('厚底匀热锅', 'Heavy griddle'), label: say('厚底锅', 'Thick plate'), ...installed('heavyPlate'),
@@ -70,6 +72,7 @@ export function applyUpgrade(g, room, id, action) {
         case 'flipper': return buy ? buyFlipper(g) : setFlipper(g, !p.flipperOn);
         case 'pan2':
         case 'pan3': return buy && buyPan(g);
+        case 'swatter':
         case 'meteredBrush':
         case 'heavyPlate':
         case 'supplyCart': return changeKitchenTool(g, id);

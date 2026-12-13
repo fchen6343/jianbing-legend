@@ -24,7 +24,7 @@ async function cook(browser,phone,auto=false){
    await page.unroute('**/docs/*');
   }
   if(auto){
-   await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,days:1,wallet:120})));
+   await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,days:1,wallet:323})));
    await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
    await page.locator('#hub-open').click();await page.locator('#equipment-open').click();
    await page.locator('[data-slot=rotor]').click();
@@ -35,12 +35,17 @@ async function cook(browser,phone,auto=false){
    assert.equal(await page.evaluate(()=>document.activeElement.id),'bench-pause');
    await page.keyboard.press('Escape');
    assert.ok(await page.locator('[data-trial]').evaluate(el=>el===document.activeElement));
-   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')).wallet),120);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')).wallet),323);
    await page.locator('#buy-rotor').click();
    await page.locator('#rotor-switch').click();
    assert.equal(await page.locator('[data-slot=rotor]').getAttribute('data-state'),'off');
    await page.locator('#rotor-switch').click();
    assert.equal(await page.locator('[data-slot=rotor]').getAttribute('data-state'),'active');
+   for(const id of ['swatter','flipper']){
+    const slot=page.locator('[data-slot='+id+']');
+    await slot.click();await page.locator('[data-confirm]').click();
+    assert.equal(await slot.getAttribute('data-state'),'active');
+   }
    await page.locator('#equipment-close').click();await page.locator('#open-day').click();
   }else await page.locator('#learn').click();
   const surface=page.locator(phone?'#portrait':'#game');
@@ -89,7 +94,8 @@ async function cook(browser,phone,auto=false){
   await drag(line([640,502],[701,502],6));await page.waitForTimeout(520);
   await drag([...line([640,502],[785,502],12),...ring(145,63,40),
               ...line([785,502],[713,502],6),...ring(73,32,24),...line([713,502],[640,502],6)]);
-  await tap([529,655]);await tap([222,411]);
+  if(!auto)await tap([529,655]);
+  await tap([222,411]);
   if(phone){
    for(let i=0;i<7;i++)await drag(line([500,500],[780,500],12));
   }else await drag(line([535,476],[615,476],7));
@@ -99,8 +105,8 @@ async function cook(browser,phone,auto=false){
   const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
   assert.ok(save,'No order was served. Errors: '+JSON.stringify(errors));
   if(auto){
-   assert.ok(save.rotorOwned&&save.rotorOn);
-   assert.equal(save.wallet,42,'120 minus 90 plus a 12-yuan order');
+   assert.ok(save.rotorOwned&&save.rotorOn&&save.flipperOwned&&save.flipperOn&&save.kitchenEnabled.includes('swatter'));
+   assert.equal(save.wallet,42,'323 minus 90, 58 and 145 plus a 12-yuan order');
    await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress','corrupt'));
    await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
    assert.match(await page.locator('#save-status').innerText(),/备份/);
@@ -121,7 +127,7 @@ async function cook(browser,phone,auto=false){
    await page.locator('#lobby-title').filter({hasText:'练习完成'}).waitFor();
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: '+(auto?'rotor purchase, off/on, paused automated spread, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including crack, spread, brush, fold and handoff'));
+  console.log('PASS: '+(auto?'rotor, swatter and flipper purchases, paused spread, immediate flip without tapping, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including crack, spread, brush, fold and handoff'));
  }finally{await page.close();}
 }
 
@@ -161,7 +167,7 @@ async function portalFrame(browser){
 async function checkFixtures(page){
  await page.evaluate(async()=>{
   const {drawFixture}=await import('/dist/js/render/workshop.js');
-  const ids=['awning','sign','plant','spring','dragon','autumn','spring-reward','dragon-reward','autumn-reward','supplyCart','shop'];
+  const ids=['awning','sign','plant','spring','dragon','autumn','spring-reward','dragon-reward','autumn-reward','supplyCart','swatter','shop'];
   const canvas=document.createElement('canvas');canvas.width=ids.length*128;canvas.height=100;
   const c=canvas.getContext('2d',{willReadFrequently:true});
   for(let frame=0;frame<90;frame++){
@@ -179,6 +185,45 @@ async function checkFixtures(page){
   }
  });
 }
+async function verifySwatter(browser){
+ const page=await browser.newPage();
+ try{
+  await page.goto(origin+'/dist/');await page.locator('#loading').waitFor({state:'hidden'});
+  await checkFixtures(page);
+  const results=await page.evaluate(async()=>{
+   const [{Scene},{Game},{drawPortrait}]=await Promise.all([
+    import('/dist/js/render/scene.js'),import('/dist/js/systems/game.js'),import('/dist/js/render/portrait.js')
+   ]);
+   const canvas=document.createElement('canvas'),phone=document.createElement('canvas');
+   canvas.width=1280;canvas.height=720;phone.width=720;phone.height=1360;
+   const scene=new Scene(canvas),ctx=scene.ctx,draw=ctx.drawImage.bind(ctx);
+   await Promise.all([scene.market,scene.trayFood,scene.background,scene.neighbors,scene.foodAtlas,scene.kitchen,scene.hands].map(a=>a.decode()));
+   let swings=0;
+   ctx.drawImage=(image,...args)=>{
+    if(image.src?.startsWith('data:image/svg+xml')&&args[0]===-75)swings++;
+    draw(image,...args);
+   };
+   const results=[];
+   for(const portrait of [false,true]){
+    const game=new Game(()=>.8);game.started=true;game.newCustomer();
+    game.profile.kitchenOwned.push('swatter');game.profile.kitchenEnabled.push('swatter');
+    const stock=JSON.stringify(game.inventory.stock);
+    game.theftIn=0;swings=0;
+    const render=()=>{scene.draw(game,.1,portrait);if(portrait)drawPortrait(phone,scene,game);};
+    const hasTap=()=>scene.hits.some(h=>h.id==='slap');
+    for(let i=0;i<5;i++){game.tick(.1);render();}
+    results.push(game.theft?.slapped===true&&!hasTap()&&swings>0);
+    for(let i=0;i<8;i++)game.tick(.1);
+    results.push(!game.theft&&stock===JSON.stringify(game.inventory.stock));
+    game.profile.kitchenEnabled=[];game.theftIn=0;swings=0;game.tick(.1);render();
+    results.push(hasTap()&&swings===0);
+   }
+   return results;
+  });
+  assert.deepEqual(results,Array(6).fill(true));
+  console.log('PASS: visible swat in both layouts, no conflicting tap, no loss, disabled restores manual play');
+ }finally{await page.close();}
+}
 async function workshop(browser){
  const page=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(6000);
@@ -191,7 +236,7 @@ async function workshop(browser){
   await page.goto(origin+'/docs/');await ready();
   await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,wallet:500,days:3})));
   await page.reload();await ready();await get('#hub-open').tap();await get('#equipment-open').tap();
-  assert.equal(await get('[data-slot]').count(),8);
+  assert.equal(await get('[data-slot]').count(),9);
   await slot('pan3').tap();assert.ok(await get('[data-confirm]').isDisabled());
   assert.match(await tint('pan2'),/grayscale/);
   await slot('pan2').tap();assert.equal((await read()).wallet,500);
@@ -310,6 +355,7 @@ async function compactWorkshop(browser){
 module.exports=async browser=>{
  await workshop(browser);
  await compactWorkshop(browser);
+ await verifySwatter(browser);
  await cook(browser,false);
  await cook(browser,true);
  await cook(browser,false,true);
