@@ -25,6 +25,7 @@ export class Inventory {
 }
 // Twenty-five sample areas describe the real coating, independent of input distance.
 export const eggAreas = [{ x: 640, y: 502 }, ...Array.from({ length: 8 }, (_, i) => ({ x: 640 + Math.cos(i / 8 * Math.PI * 2) * 73, y: 502 + Math.sin(i / 8 * Math.PI * 2) * 32 })), ...Array.from({ length: 16 }, (_, i) => ({ x: 640 + Math.cos(i / 16 * Math.PI * 2) * 145, y: 502 + Math.sin(i / 16 * Math.PI * 2) * 63 }))];
+export const swatAt = 3 - .42;
 export function theftReach(remaining) { return remaining < .8 ? Math.max(0, remaining / .8) : Math.min(1, (3 - remaining) / 1.1); }
 export const cookTimes = { ready: 4, scorch: 48, char: 78 };
 export const saltyDose = 1.55;
@@ -36,7 +37,6 @@ export class Cooking {
         this.meteredBrush = meteredBrush;
         this.heavyPlate = heavyPlate;
         this.brushLimit = brushLimit;
-        this.autoFlipTime = 0;
         this.flippedFor = 1;
         this.stage = 'empty';
         this.ingredients = {};
@@ -78,7 +78,7 @@ export class Cooking {
     get charring() { return Math.max(0, Math.min(1, (this.heat - (this.scorchAt - 10)) / (this.charAt - this.scorchAt + 10))); }
     addSauceDose(amount) { this.sauceDose = this.meteredBrush ? Math.min(this.brushLimit, this.sauceDose + amount) : this.sauceDose + amount; }
     get eggSpread() { return this.eggLayers.length ? Math.min(...this.eggLayers.map(e => e.spread)) : 0; }
-    add(id, inventory) {
+    add(id, inventory, autoFlip = false) {
         if (id === 'egg')
             return this.pickEgg(inventory);
         if (this.heldEgg)
@@ -92,7 +92,7 @@ export class Cooking {
                 return '摊开饼后再撒料';
         }
         else if (this.stage !== 'flipped')
-            return '先加鸡蛋，用铲子翻面';
+            return autoFlip ? '摊匀所有鸡蛋后自动翻面' : '先加鸡蛋，用铲子翻面';
         if ((this.ingredients[id] || 0) >= 5)
             return '每种最多五份';
         if (!inventory.take(id))
@@ -292,8 +292,12 @@ export class Cooking {
         if (this.spread === 1)
             this.stage = 'egg';
     }
-    flip() { if (this.heldEgg || this.stage !== 'egg' || !this.ingredients.egg || this.eggSpread < 1)
-        return false; this.stage = 'flipped'; this.flippedFor = 0; this.autoFlipTime = 0; return true; }
+    canFlip(requiredEggs = 1) {
+        return this.stage === 'egg' && this.spread >= 1 && !this.heldEgg &&
+            (this.ingredients.egg || 0) >= Math.max(1, requiredEggs) && this.eggSpread >= 1;
+    }
+    flip(requiredEggs = 1) { if (!this.canFlip(requiredEggs))
+        return false; this.endStroke(); this.stage = 'flipped'; this.flippedFor = 0; return true; }
     canFold() { return this.stage === 'flipped' && !this.heldEgg; }
     fold() {
         if (!this.canFold())
@@ -345,7 +349,6 @@ export class Cooking {
         this.releaseFold();
         this.stage = 'flipped';
         this.flippedFor = 1;
-        this.autoFlipTime = 0;
         return true;
     }
     bag() { if (this.stage !== 'folded' || this.foldTime < .22)
@@ -492,7 +495,7 @@ export class Game {
             return '用完了，叫右侧老板补货';
         if (!this.availableFoods.some(f => f[0] === id))
             return '天津模式不提供这种配料';
-        const message = this.cooking.add(id, this.inventory);
+        const message = this.cooking.add(id, this.inventory, this.flipperActive && !!this.target);
         return this.profile.mode === 'tianjin' ? message.replace('薄脆', '果篦儿') : message;
     }
     makeRecipe() {
@@ -613,8 +616,10 @@ export class Game {
         }
         return accepted;
     }
-    slap() { if (!this.theft || this.theft.slapped)
-        return false; this.theft.reach = theftReach(this.theft.remaining); this.theft.slapped = true; this.theft.remaining = .65; this.message = '叮！夹子收回去，想吃得先点单！'; return true; }
+    get flipperActive() { return !this.tutorial && this.profile.flipperOwned && this.profile.flipperOn; }
+    get swatterActive() { return !this.tutorial && this.profile.kitchenOwned.includes('swatter') && this.profile.kitchenEnabled.includes('swatter'); }
+    slap() { if (this.paused || this.ended || !this.theft || this.theft.slapped)
+        return false; this.theft.reach = theftReach(this.theft.remaining); this.theft.slapped = true; this.theft.remaining = .65; this.message = this.swatterActive ? '啪！苍蝇拍护住了食材' : '叮！夹子收回去，想吃得先点单！'; return true; }
     tick(dt) {
         if (!this.started || this.ended || this.paused || !Number.isFinite(dt) || dt <= 0)
             return;
@@ -636,13 +641,8 @@ export class Game {
             tickRotor(this, dt, pan);
             pan.tick(dt);
             const order = index === this.activePan ? this.target : this.customers.find(c => c.id === this.panOrders[index]);
-            if (this.profile.flipperOwned && this.profile.flipperOn && order && pan.stage === 'egg' && !pan.heldEgg && pan.eggSpread >= 1 && (pan.ingredients.egg || 0) >= (order.recipe.egg || 1)) {
-                pan.autoFlipTime += dt;
-                if (pan.autoFlipTime >= 3)
-                    pan.flip();
-            }
-            else
-                pan.autoFlipTime = 0;
+            if (this.flipperActive && order)
+                pan.flip(order.recipe.egg);
         }
         this.spawn -= dt;
         if (this.customers.length < (this.profile.shop ? 5 : 3) && this.spawn <= 0) {
@@ -667,15 +667,20 @@ export class Game {
             const choices = (this.profile.mode === 'tianjin' ? ['crisp', 'scallion', 'youtiao'] : ['crisp', 'scallion', 'ham']).filter(id => this.inventory.stock[id] > 0);
             if (choices.length) {
                 this.theft = { customer: this.customers[0].id, food: choices[Math.floor(this.random() * choices.length)], remaining: 3, slapped: false };
-                this.message = '有人用夹子偷吃！快点夹子！';
+                if (!this.swatterActive)
+                    this.message = '有人用夹子偷吃！快点夹子！';
             }
             this.theftIn = 22 + this.random() * 18;
         }
         if (this.theft) {
-            this.theft.remaining -= dt;
-            if (this.theft.remaining <= 0) {
-                if (!this.theft.slapped) {
-                    const id = this.theft.food;
+            const attempt = this.theft;
+            attempt.remaining -= dt;
+            // Let the tongs enter the scene. Intercept before any inventory debit, even on the expiry tick.
+            if (this.swatterActive && !attempt.slapped && attempt.remaining <= swatAt)
+                this.slap();
+            if (attempt.remaining <= 0) {
+                if (!attempt.slapped) {
+                    const id = attempt.food;
                     this.inventory.take(id, Math.min(2, this.inventory.stock[id]));
                     this.message = '哎呀，被顺走两份小料！';
                 }

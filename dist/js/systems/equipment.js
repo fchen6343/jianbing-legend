@@ -66,7 +66,7 @@ export function setFlipper(g, on) {
     g.profile.flipperOn = on;
     return true;
 }
-export const kitchenPrices = { meteredBrush: 32, heavyPlate: 68, supplyCart: 48 };
+export const kitchenPrices = { meteredBrush: 32, heavyPlate: 68, supplyCart: 48, swatter: 58 };
 export function changeKitchenTool(g, id) {
     if (!equipmentPreparation(g))
         return false;

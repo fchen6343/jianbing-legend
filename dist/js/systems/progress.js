@@ -1,4 +1,4 @@
-export const kitchenTools = ['meteredBrush', 'heavyPlate', 'supplyCart'];
+export const kitchenTools = ['meteredBrush', 'heavyPlate', 'supplyCart', 'swatter'];
 export const decorations = [
     { id: 'sign', zh: '手写招牌', en: 'Hand-painted sign', cost: 35, charm: 2, festival: '' },
     { id: 'plant', zh: '桌边绿植', en: 'Counter plants', cost: 60, charm: 3, festival: '' },
