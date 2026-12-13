@@ -524,6 +524,8 @@ export class Game {
         return recipe;
     }
     newCustomer() {
+        // Schedule every arrival here, including the interval after the first guest.
+        this.spawn = this.profile.shop ? 5 : 9;
         if (this.guidedOrder && this.customers.length)
             return;
         const recipe = this.makeRecipe();
@@ -608,7 +610,6 @@ export class Game {
             this.theft = null;
         if (this.openingService && !this.tutorial && !this.customers.length) {
             this.newCustomer();
-            this.spawn = this.profile.shop ? 5 : 9;
         }
         return accepted;
     }
@@ -646,7 +647,6 @@ export class Game {
         this.spawn -= dt;
         if (this.customers.length < (this.profile.shop ? 5 : 3) && this.spawn <= 0) {
             this.newCustomer();
-            this.spawn = this.profile.shop ? 5 : 9;
         }
         for (const c of this.customers)
             c.patience -= dt * (c.id === this.next?.valueOf() ? .72 : .38);

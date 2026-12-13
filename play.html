@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.17.1">
+<meta name="application-version" content="0.18.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -100,6 +100,157 @@ dialog h2{font-size:clamp(20px,3vw,27px)}
  #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
+/* The whole counter is the upgrade menu. Each target includes artwork and its nameplate. */
+dialog.stall-room{
+ --ws-height:min(98dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6px));
+ inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 6px);max-height:var(--ws-height);
+ width:min(96vw,1390px,calc((var(--ws-height) - 86px)*2.07));
+ padding:0;background:#543322;color:#552f22;border:3px solid #65361f;border-radius:23px;
+ box-shadow:0 0 0 2px #f0b86b,0 20px 90px #160b0999;overflow:auto;scrollbar-width:thin;
+ container-type:inline-size;font-weight:600;
+}
+.stall-room::backdrop{background:#20150fcb;backdrop-filter:blur(6px)}
+.stall-room header{
+ position:relative;top:0;margin:0;border:0;padding:clamp(5px,1cqw,14px) 1.6cqw;gap:2cqw;
+ background:linear-gradient(#72432b,#492818);box-shadow:inset 0 -3px #ac7545;z-index:2
+}
+.stall-room h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.stall-room button{font-weight:800;font-size:clamp(12px,1.45cqw,19px);border:0}
+.stall-room :is(button,select):focus-visible{outline:3px solid #fff3ae;outline-offset:-3px;box-shadow:0 0 0 2px #412112!important}
+.stall-room header>button{border-radius:50%;display:grid;place-items:center;flex:none;width:clamp(42px,4.2cqw,54px);aspect-ratio:1;min-height:42px;padding:0;color:#ffebbc;background:#3b2015;box-shadow:0 1px 1px #bc8559,inset 0 2px 5px #150d0990}
+.stall-room nav{flex:1;display:flex;align-items:center;gap:1cqw}
+.stall-room nav button,.ws-themes button{border-radius:10px;color:#efd1a6;background:transparent;padding:0 1.5cqw;box-shadow:none;min-height:clamp(42px,4cqw,52px)}
+.stall-room nav button[aria-pressed=true],.ws-themes button[aria-pressed=true]{background:linear-gradient(#fff2bc,#f2bf74)!important;color:#592f19;box-shadow:0 3px #85421c,inset 0 2px #fff4ce}
+.ws-wallet{display:flex;gap:.75cqw;align-items:center;margin-left:auto;padding:.3em .85em .3em .4em;background:#331d15;color:#ffde99;font-size:clamp(14px,1.9cqw,26px);border-radius:40px;box-shadow:0 1px 1px #b68052;font-variant-numeric:tabular-nums}
+.ws-wallet b{display:grid;place-items:center;border-radius:50%;width:1.55em;aspect-ratio:1;background:linear-gradient(#fff4a7,#ef9a28);border:2px solid #ffdb6b;box-shadow:inset 0 0 0 2px #e59928;color:#a95b1d;font-size:.86em}
+.ws-layout{display:grid;grid-template-columns:minmax(0,1fr) max(27%,158px);align-items:center;isolation:isolate}
+.ws-paints{position:absolute;pointer-events:none}
+.ws-stage{position:relative;width:100%;aspect-ratio:1040/680;isolation:isolate;container-type:inline-size}
+.ws-stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stall-room button.ws-slot,.stall-room button.ws-slot[aria-pressed=true]{
+ display:block;position:absolute;background:none!important;min-height:0;min-width:0;padding:0;border:none;
+ box-shadow:none;outline:0;isolation:isolate;border-radius:40%;transition:none;transform:none;
+}
+.ws-slot::before{
+ content:"";position:absolute;inset:74% 7% -2%;z-index:-1;
+ background:radial-gradient(ellipse,#431b0b8a,transparent 72%);pointer-events:none
+}
+.ws-slot[data-slot=awning]::before,.ws-slot[data-slot=sign]::before{opacity:0}
+.ws-slot::after{
+ content:"";position:absolute;inset:-5% -8%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse,#ffefad 10%,#ffe48199 41%,transparent 72%);opacity:0
+}
+.ws-art{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 .55cqw .32cqw #49271085)}
+.ws-slot .ws-art{transform-origin:50% 88%;transition:transform .16s ease-out,filter .22s}
+.ws-slot[data-state=locked]:not(.ws-preview) .ws-art{filter:grayscale(1) contrast(.75) brightness(1.21) drop-shadow(0 0 2px #fffbec) drop-shadow(0 .5cqw .35cqw #4b210b88)}
+.ws-slot[data-state=off] .ws-art{filter:saturate(.55) brightness(.83) drop-shadow(0 .4cqw .2cqw #42251666)}
+.ws-slot:is([aria-pressed=true],:focus-visible)::after{opacity:1}
+.ws-slot:focus-visible{outline:3px dashed #fff7bd!important;outline-offset:0!important;z-index:2}
+.ws-slot[aria-pressed=true]{z-index:1}
+.ws-slot[data-slot=pan3][data-state=locked] .ws-tag b{font-size:1em}
+.ws-slot[aria-pressed=true] .ws-art{transform:translateY(-.55cqw) scale(1.03)}
+@media(hover:hover){
+ .ws-slot:hover .ws-art{transform:translateY(-.8cqw) scale(1.045)}
+ .ws-slot:hover::after{opacity:.62}
+ .stall-room nav button:hover,.ws-themes button:hover{background:#98613c}
+}
+.ws-slot:active .ws-art{transform:scale(.97)}
+.ws-tag{
+ position:absolute;display:flex;align-items:center;left:50%;bottom:0;transform:translate(-50%,48%);gap:.4em;
+ border:1px solid #ac734c;border-radius:50px;background:linear-gradient(#64402b,#3e2318);color:#fff2cc;
+ white-space:nowrap;line-height:1;padding:.16em .68em .16em .22em;font-size:clamp(10px,2.05cqw,21px);font-weight:800;
+ box-shadow:0 .17em .24em #3c1e125c;pointer-events:auto
+}
+.ws-tag b{display:grid;place-items:center;width:1.48em;height:1.48em;color:#813d15;background:#f7c357;border-radius:50%;box-shadow:inset 0 1px #ffe999;font-weight:900}
+.ws-slot[data-state=active] .ws-tag b{color:white;background:#438050}
+.ws-slot[data-state=off] .ws-tag b{color:#f8e9bc;background:#745945}
+.ws-slot[aria-pressed=true] .ws-tag{box-shadow:0 0 0 .14em #fff3af,0 .24em .39em #50240b80;background:#aa3b20;border-color:#d67b46;color:white}
+.ws-slot.ws-preview .ws-tag{background:#17615d;border-style:dashed;border-color:#ffefaa;padding-inline:.65em}
+.ws-preview-label,.ws-preview .ws-tag b,.ws-preview .ws-tag-name{display:none}
+.ws-preview .ws-preview-label{display:inline}
+.ws-slot[data-slot=awning] .ws-tag{bottom:17%}
+.ws-slot[data-slot=plant] .ws-tag{bottom:1%}
+.ws-slot[data-slot=shop] .ws-tag{bottom:2%}
+/* The lower strip occupies 12.1% of a 1040 × 680 stage. Extend it below the art on small screens. */
+.ws-stage:has(.ws-themes){margin-bottom:max(0px,calc(46px - 7.9%))}
+.ws-themes{position:absolute;display:flex;justify-content:center;align-items:center;inset:87.9% 0 0;min-height:46px;gap:1.4cqw;background:#402619}
+.ws-themes button{font-size:clamp(11px,2.2cqw,20px);min-height:40px;height:74%;padding:0 1.4cqw;white-space:nowrap}
+.ws-themes small{font-size:.86em;font-variant-numeric:tabular-nums}
+.ws-note{
+ background:linear-gradient(105deg,#ecd39d66,transparent 9%),#fff1ce;align-self:stretch;
+ border-left:.56cqw solid #774025;padding:2.4cqw 1.85cqw 1.9cqw;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:1.25cqw;text-align:center;box-shadow:inset 0 0 0 .44cqw #f2dbab
+}
+.ws-sample{position:relative;width:100%;flex:1;min-height:30px;max-height:12.4cqw;background:radial-gradient(ellipse,#f9d789 0,transparent 69%)}
+.ws-sample svg{position:absolute;inset:0;margin:auto;height:100%;width:88%;filter:drop-shadow(0 .42cqw .25cqw #94572b55)}
+.ws-info{width:100%;min-width:0;overflow-wrap:anywhere}
+.ws-state{color:#a1532b;font-size:clamp(11px,1.26cqw,17px);line-height:1.3;letter-spacing:.06em;font-weight:750}
+.ws-note h3{font-size:clamp(16px,2.21cqw,32px);line-height:1.18;margin:.35em 0;color:#542e1d;text-wrap:balance}
+.ws-note p{margin:.45em 0 0;font-size:clamp(12px,1.36cqw,19px);text-wrap:pretty;line-height:1.46;font-weight:550;color:#734227}
+.ws-actions{width:100%;display:grid;gap:.8cqw;margin-top:auto}
+.ws-hint{font-size:clamp(11px,1.35cqw,19px);font-weight:750;color:#436540}
+.ws-hint[data-short=true]{color:#ae4228}
+.ws-actions button{border-radius:11px;padding:.5em .25em;min-height:clamp(40px,4.2cqw,56px);line-height:1.15}
+.ws-actions .ws-confirm{background:linear-gradient(#df6a35,#b13c20);box-shadow:inset 0 2px #ffc184,0 3px #802c1f;color:#fff3d8;font-size:clamp(14px,1.72cqw,24px)}
+.ws-actions .ws-confirm:disabled{opacity:1;background:#ddc7a1;color:#62442f;box-shadow:0 2px #ae8961}
+.ws-actions .ws-secondary,.ws-dose select{background:#f4dda9;color:#733a20;border:1px solid #c49c70;box-shadow:0 2px #bc8d5e}
+.ws-actions .ws-secondary:hover:enabled{background:#f7d48c}
+.ws-actions .ws-secondary[aria-pressed=true]{background:#17615d!important;color:#fff8d7;border-color:#154843}
+.ws-dose{font-size:clamp(11px,1.32cqw,18px);display:flex;align-items:center;justify-content:center;gap:.5em}
+.ws-dose #brush-dose{min-height:40px;max-width:100%;border-radius:8px;padding:3px;font-size:clamp(12px,1.4cqw,18px)}
+.ws-install .ws-art{animation:ws-pop .56s cubic-bezier(.2,.82,.31,1.14)}
+.ws-install i{position:absolute;pointer-events:none;left:10%;top:19%;height:4.6cqw;width:4.6cqw;background:#fffbe3;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);opacity:0;animation:ws-star .7s ease-out}
+.ws-install i:nth-of-type(2){left:77%;top:50%;animation-delay:.12s}
+.ws-install i:nth-of-type(3){left:58%;top:10%;animation-delay:.19s}
+.ws-install i:nth-of-type(4){left:18%;top:67%;animation-delay:.08s}
+@keyframes ws-pop{0%{transform:scale(.78) translateY(-10%);filter:grayscale(1)}50%{transform:scale(1.1,.93)}80%{transform:scale(.98,1.05)}}
+@keyframes ws-star{0%{opacity:0;transform:scale(.2) translateY(80%)}35%{opacity:1}100%{opacity:0;transform:scale(1.25) translateY(-90%) rotate(35deg)}}
+.ws-trial{padding:1.1cqw 2cqw;background:#fff1ce;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ws-trial #equipment-preview{max-width:min(100%,99dvh)}
+.ws-trial #bench-status{margin:0;text-align:center;line-height:1.3;text-wrap:balance}
+.ws-trial .bench-controls{justify-content:center;margin:0;gap:6px}
+@media(max-width:960px) and (orientation:landscape),(max-height:540px) and (orientation:landscape){
+ dialog.stall-room{width:min(99vw,max(472px,calc((var(--ws-height) - 62px)*2.07)));border-width:2px;border-radius:14px}
+ .stall-room header{padding:4px 1.6cqw}
+ .ws-note{padding:1cqw 1.25cqw;gap:.65cqw}
+ .ws-sample{max-height:9cqw}
+ .ws-note h3{margin:.15em 0;font-size:clamp(15px,2.1cqw,21px)}
+ .ws-note p{font-size:clamp(11px,1.5cqw,14px);line-height:1.27;margin-top:.3em}
+}
+@media(max-width:960px) and (orientation:landscape) and (min-width:480px),(max-height:540px) and (orientation:landscape) and (min-width:480px){
+ /* Keep the trial griddle and every control on screen together. */
+ dialog.stall-room:has(.ws-trial){width:min(99vw,calc((var(--ws-height) - 80px)*16/9 + 196px))}
+ .ws-trial{display:grid;grid-template-columns:minmax(0,1fr) clamp(166px,24cqw,195px);grid-template-rows:auto auto auto;gap:8px 1.4cqw;padding:1.3cqw}
+ .ws-trial #equipment-preview{grid-area:1/1/-1/2;justify-self:center;max-width:min(100%,calc((var(--ws-height) - 82px)*16/9))}
+ .ws-trial .bench-controls{display:grid;grid-template-columns:1fr 1fr}
+ .ws-trial .bench-controls button{padding:4px 3px;line-height:1.2}
+ .ws-trial #bench-status{font-size:12px;min-height:3.9em}
+}
+@media(orientation:portrait),(max-width:479px){
+ dialog.stall-room{width:min(98vw,820px);border-width:2px;border-radius:16px}
+ .stall-room nav button{padding:0 2cqw}
+ .stall-room header{gap:1.4cqw;padding:8px 2cqw}
+ .ws-wallet{padding-right:.55em}
+ .ws-layout{display:flex;flex-direction:column}
+ .ws-note{display:grid;grid-template-columns:27% minmax(0,1fr);border:0;text-align:left;padding:4cqw;gap:2.2cqw 4cqw}
+ .ws-sample{height:23cqw;max-height:23cqw}
+ .ws-state{font-size:clamp(11px,3.1cqw,18px)}
+ .ws-note h3{font-size:clamp(18px,5.4cqw,30px);margin:.15em 0}
+ .ws-note p{font-size:clamp(13px,3.5cqw,19px);margin:.15em 0}
+ .ws-actions{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:2cqw}
+ .ws-actions button{padding:.5em .7em;min-height:44px;font-size:clamp(12px,3.4cqw,20px)}
+ .ws-actions .ws-confirm{font-size:clamp(14px,3.8cqw,23px)}
+ .ws-hint{font-size:clamp(11px,3.05cqw,18px)}
+ .ws-actions:has(.ws-secondary,.ws-dose) .ws-hint{grid-column:1/-1;grid-row:1;text-align:center}
+ .ws-dose #brush-dose{min-height:44px;font-size:16px;min-width:0}
+ .ws-tag{font-size:clamp(9px,2.6cqw,16px);gap:.25em;padding:.12em .45em .12em .18em}
+ .ws-themes button{padding:0 1.2cqw;font-size:clamp(10px,3.15cqw,19px)}
+ .ws-trial{padding:2.5cqw}
+ .ws-trial .bench-controls{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ .ws-trial .bench-controls button{font-size:12px;padding:5px 7px}
+}
+@media(prefers-reduced-motion:reduce){.ws-slot *{animation:none!important;transition:none!important}}
 </style>
 <main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>
 <nav id="toolbar"><button id="pause" type="button">Ⅱ</button></nav>
@@ -991,6 +1142,8 @@ class Game {
         return recipe;
     }
     newCustomer() {
+        // Schedule every arrival here, including the interval after the first guest.
+        this.spawn = this.profile.shop ? 5 : 9;
         if (this.guidedOrder && this.customers.length)
             return;
         const recipe = this.makeRecipe();
@@ -1075,7 +1228,6 @@ class Game {
             this.theft = null;
         if (this.openingService && !this.tutorial && !this.customers.length) {
             this.newCustomer();
-            this.spawn = this.profile.shop ? 5 : 9;
         }
         return accepted;
     }
@@ -1113,7 +1265,6 @@ class Game {
         this.spawn -= dt;
         if (this.customers.length < (this.profile.shop ? 5 : 3) && this.spawn <= 0) {
             this.newCustomer();
-            this.spawn = this.profile.shop ? 5 : 9;
         }
         for (const c of this.customers)
             c.patience -= dt * (c.id === this.next?.valueOf() ? .72 : .38);
@@ -1249,6 +1400,90 @@ function setBrushDose(g, value) {
         return false;
     g.profile.brushSetting = value;
     return true;
+}
+
+
+
+
+function upgradeItems(g, room) {
+    const p = g.profile, cn = getLanguage() === 'zh', say = (zh, en) => cn ? zh : en;
+    if (room === 'shop') {
+        const items = [{
+                id: 'shop', name: say('街角小店', 'Corner shop'), label: say('开店', 'Shop'), cost: 180,
+                description: say('接待位从 3 个增加到 5 个。每 5 秒来一位新顾客。', 'Serve up to five guests instead of three. New guests arrive every 5s.'),
+                owned: p.shop, active: p.shop, toggle: false
+            }];
+        for (const d of decorations) {
+            if (d.festival && d.festival !== p.festival)
+                continue;
+            const reward = d.id.endsWith('-reward'), active = p.equipped.includes(d.id);
+            // Older saves may record the completed festival without its reward ID.
+            const owned = p.owned.includes(d.id) || (reward && p.events[p.festival] >= 6);
+            const equipped = active ? p.equipped : [...p.equipped, d.id];
+            const patience = Math.round((patienceMultiplier({ ...p, equipped }) - 1) * 100);
+            const label = (cn ? d.zh : d.en).split(' · ').pop();
+            items.push({ id: d.id, name: label, label, cost: d.cost, owned, active, toggle: true, reward, charm: d.charm,
+                requirement: reward && !owned ? say('正确出餐 ', 'Correct orders ') + Math.min(6, p.events[p.festival]) + '/6' : undefined,
+                description: reward && !owned ? say('本节日正确出餐 6 份后免费挂上。', 'Serve 6 correct orders this festival to unlock it for free.') :
+                    say('魅力 +' + d.charm + '。装上后新顾客耐心共增加 ' + patience + '%（上限 50%）。', '+' + d.charm + ' charm. Total patience with this item is +' + patience + '% (max 50%).') });
+        }
+        return items;
+    }
+    const installed = (id) => ({
+        cost: kitchenPrices[id], owned: p.kitchenOwned.includes(id), active: p.kitchenEnabled.includes(id), toggle: true
+    });
+    return [
+        { id: 'warmer', name: say('保温台', 'Warming tray'), label: say('保温台', 'Warmer'), cost: warmerCost, owned: p.warmerOwned, active: p.warmerOn, toggle: true,
+            description: say('装袋后保温 15 秒，原本只有 3 秒。忙着做下一张也能留住热度。', 'Keeps a packed order hot for 15s instead of 3s while you make the next one.') },
+        { id: 'rotor', name: say('自动旋转刮板', 'Rotating spreader'), label: say('自动摊糊', 'Spreader'), cost: rotorEquipment.cost, owned: p.rotorOwned, active: p.rotorOn, toggle: true,
+            description: say('倒糊后约 4 秒自动摊开。打蛋、刷酱和折饼仍由你来。', 'Spreads batter in about 4s. Crack eggs, brush sauce and fold by hand.') },
+        { id: 'flipper', name: say('自动翻面铲', 'Auto flipper'), label: say('自动翻面', 'Flipper'), cost: flipperPrice, owned: p.flipperOwned, active: p.flipperOn, toggle: true,
+            description: say('按订单摊好全部鸡蛋后，等 3 秒自动翻面。你也可以先动手。', 'Flips 3s after all ordered eggs are spread. Flip sooner by hand if you like.') },
+        { id: 'pan2', name: say('第二口煎锅', 'Second griddle'), label: say('二号锅', 'Pan 2'), cost: panPrices[0], owned: p.panCount >= 2, active: p.panCount >= 2, toggle: false,
+            description: say('能同时做两张饼。切换煎锅时，订单跟着原来的锅。', 'Cook two pancakes at once. Each griddle keeps its own order.') },
+        { id: 'heavyPlate', name: say('厚底匀热锅', 'Heavy griddle'), label: say('厚底锅', 'Thick plate'), ...installed('heavyPlate'),
+            description: say('所有煎锅约 4 秒就熟，焦边从第 48 秒推迟到第 68 秒。', 'All pans cook in 4s. Scorching starts at 68s instead of 48s.') },
+        { id: 'pan3', name: say('第三口煎锅', 'Third griddle'), label: say('三号锅', 'Pan 3'), cost: panPrices[1], owned: p.panCount >= 3, active: p.panCount >= 3, toggle: false,
+            requirement: p.panCount < 2 ? say('先装二号锅', 'Install Pan 2 first') : undefined,
+            description: say('再添一个独立锅位。三口锅同时加热，注意每张饼的火候。', 'Cook on three griddles. Watch the heat on each one.') },
+        { id: 'supplyCart', name: say('备料推车', 'Supply cart'), label: say('补货车', 'Cart'), ...installed('supplyCart'),
+            description: say('点老板补货，推车 3 秒送到。每趟省下 2 秒。', 'Tap the owner to restock in 3s. Saves 2s on every trip.') },
+        { id: 'meteredBrush', name: say('定量酱刷', 'Metered brush'), label: say('定量刷', 'Brush'), ...installed('meteredBrush'),
+            description: say('刷够一份就停出酱，继续拖动只把湿酱推匀。', 'Stops adding sauce at your chosen dose. Keep brushing to spread it.') },
+    ];
+}
+// Recheck ownership, prerequisites and price at confirmation. A stale Buy cannot switch an item off.
+function applyUpgrade(g, room, id, action) {
+    if (!equipmentPreparation(g))
+        return false;
+    const item = upgradeItems(g, room).find(v => v.id === id);
+    if (!item || item.requirement)
+        return false;
+    const p = g.profile, buy = action === 'buy';
+    if (buy) {
+        if (item.owned || item.reward || !Number.isFinite(p.wallet) || p.wallet < item.cost)
+            return false;
+    }
+    else if (!item.owned || !item.toggle || action !== (item.active ? 'disable' : 'enable'))
+        return false;
+    switch (id) {
+        case 'warmer': return buy ? buyWarmer(g) : toggleWarmer(g);
+        case 'rotor': return buy ? buyRotor(g) : setRotor(g, !p.rotorOn);
+        case 'flipper': return buy ? buyFlipper(g) : setFlipper(g, !p.flipperOn);
+        case 'pan2':
+        case 'pan3': return buy && buyPan(g);
+        case 'meteredBrush':
+        case 'heavyPlate':
+        case 'supplyCart': return changeKitchenTool(g, id);
+        case 'shop': return buy && openShop(p);
+        default:
+            if (buy)
+                return purchase(p, id);
+            if (item.reward && !p.owned.includes(id))
+                p.owned.push(id);
+            p.equipped = item.active ? p.equipped.filter(k => k !== id) : [...p.equipped, id];
+            return true;
+    }
 }
 
 // All sounds are generated locally: filtered noise, envelopes and resonant tones.
@@ -1866,6 +2101,7 @@ class CounterStock {
 
 
 
+
 const herbStyles = {
     scallion: { width: 5, height: 2.5 },
     cilantro: { width: 6, height: 3.2 },
@@ -2082,12 +2318,12 @@ class Scene {
         shade.addColorStop(1, '#6c432000');
         c.fillStyle = shade;
         c.fillRect(0, 0, 1280, 400);
+        this.drawDecor(g, portrait);
         this.panel(20, 17, 310, 65, '#452d24ed', 15);
         this.text('煎饼摊传奇', 42, 49, 25, '#ffe4b2', 'left', 268);
         this.text((getLanguage() === 'zh' ? `第 ${g.profile.days} 天 · ` : `DAY ${g.profile.days} · `) + (g.profile.mode === 'tianjin' ? t('纯血天津人模式') : t(g.profile.shop ? '街角小店' : '街角煎饼摊')), 43, 69, 11, '#c7b197', 'left', 260);
-        this.drawDecor(g);
         if (g.streak > 1 && !portrait)
-            this.text((getLanguage() === 'zh' ? `连对 ${g.streak} 单 · 连单分 ${g.bonusPoints}` : `${g.streak} in a row · ${g.bonusPoints} combo pts`), 42, 113, 13, '#fff1ae', 'left', 280);
+            this.text((getLanguage() === 'zh' ? `连对 ${g.streak} 单 · 连单分 ${g.bonusPoints}` : `${g.streak} in a row · ${g.bonusPoints} combo pts`), 42, 113, 13, '#fff1ae', 'left', 232);
         const action = nextAction(g);
         const stats = [['今日收入', '¥ ' + g.money, 567], [g.tutorial ? '新手练习' : '剩余时间', g.tutorial ? action.step + ' / ' + tutorialStepCount : `${Math.floor(Math.ceil(g.time) / 60)}:${String(Math.ceil(g.time) % 60).padStart(2, '0')}`, 716], ['顾客满意', g.ratings.length ? g.satisfaction + '%' : '—', 865]];
         for (const [label, value, x] of stats) {
@@ -2099,38 +2335,41 @@ class Scene {
         for (const old of this.previousCustomers)
             if (!customers.some(v => v.id === old.id))
                 this.departures.push({ look: old.look, x: old.x, age: 0 });
+        // The portrait crop starts at y=102. Keep a full row for the canvas fringe above the nameplates.
+        const awningOnPhone = portrait && g.profile.equipped.includes('awning');
+        const nameY = awningOnPhone ? 125 : 104, nameH = awningOnPhone ? 21 : 27, personY = nameY + nameH + 4;
+        const guestWidth = g.profile.shop ? 134 : 174, hitHalf = g.profile.shop ? 66 : 84;
         customers.forEach((v, i) => {
-            const x = customerX(i, g.profile.shop);
-            let age = this.arrivals.get(v.id) ?? 0;
-            age += dt;
+            const x = customerX(i, g.profile.shop), age = (this.arrivals.get(v.id) ?? 0) + dt;
             this.arrivals.set(v.id, age);
-            const enter = Math.min(1, age / .4);
+            const enter = Math.min(1, age / .4), selected = v.id === g.target?.id;
             c.save();
             c.globalAlpha = enter;
-            const selected = v.id === g.target?.id;
             if (selected && g.started) {
-                this.ellipse(x, 305, 88, 19, '#ffe0a060');
-                this.panel(x - 61, 104, 122, 27, '#c25e38', 9);
-                this.text('正在制作', x, 123, 12, '#fff5d6');
+                this.ellipse(x, 305, g.profile.shop ? 65 : 88, 19, '#ffe0a060');
+                this.panel(x - 61, nameY, 122, nameH, '#c25e38', 9);
+                this.text('正在制作', x, nameY + nameH / 2 + 5, 12, '#fff5d6');
             }
             else {
-                this.panel(x - 55, 104, 110, 27, '#fff1d7e8', 9);
-                this.text(['学生', '上班族', '老街坊'][v.look], x, 123, 12, '#74513c');
+                this.panel(x - 55, nameY, 110, nameH, '#fff1d7e8', 9);
+                this.text(['学生', '上班族', '老街坊'][v.look], x, nameY + nameH / 2 + 5, 12, '#74513c');
             }
-            this.person(v.look, x, 135 + (1 - enter) * 24 + Math.sin(this.clock * 1.6 + i) * 1.5, g.profile.shop ? 134 : 174, 191);
+            this.person(v.look, x, personY + (1 - enter) * 24 + Math.sin(this.clock * 1.6 + i) * 1.5, guestWidth, 326 - personY);
             if (g.started) {
                 this.box(x - 53, 320, 106, 5, '#503c2b80', 3);
                 this.box(x - 53, 320, 106 * Math.max(0, v.patience / v.max), 5, v.patience < 30 ? '#c6563f' : '#8ea968', 3);
                 if (v.patience < 25)
-                    this.text('!', x + 66, 171, 24, '#fff1cc');
+                    this.text('!', x + (g.profile.shop ? 54 : 66), personY + 36, 24, '#fff1cc');
                 if ('recipe' in v) {
                     const entries = Object.entries(v.recipe).filter(([id]) => id !== 'batter').slice(0, 3);
                     this.panel(x - 59, 269, 118, 35, '#fff1d8eb', 8);
                     entries.forEach(([id, n], k) => { this.foodArt(id, x - 53 + k * 37, 271, 25, 22); this.text(String(n), x - 25 + k * 37, 297, 9, '#65462e'); });
                 }
-                this.hit('customer:' + v.id, x - (g.profile.shop ? 66 : 84), 102, g.profile.shop ? 132 : 168, 224);
-                if (selected && g.cooking.stage === 'bagged')
-                    this.focusRing({ x: x - 84, y: 134, w: 168, h: 184 });
+                this.hit('customer:' + v.id, x - hitHalf, 102, 2 * hitHalf, 224);
+                if (selected && g.cooking.stage === 'bagged') {
+                    const half = g.profile.shop ? 62 : 84;
+                    this.focusRing({ x: x - half, y: personY, w: 2 * half, h: 316 - personY });
+                }
             }
             c.restore();
         });
@@ -2139,21 +2378,15 @@ class Scene {
         for (const d of this.departures) {
             c.save();
             c.globalAlpha = 1 - d.age / .4;
-            this.person(d.look, d.x + d.age * 90, 135, 174, 191);
+            this.person(d.look, d.x + d.age * 90, personY, guestWidth, 326 - personY);
             c.restore();
         }
-        const refill = g.inventory.refill, elapsed = 5 * (1 - refill / g.inventory.refillSeconds), phase = restockPhase(5 - elapsed), bossX = 1157 + (phase === 'fetch' ? Math.sin(elapsed / 1.3 * Math.PI) * 38 : phase === 'carry' ? -Math.sin((elapsed - 1.3) / 1.2 * Math.PI) * 45 : 0), bossBob = refill ? Math.sin(elapsed * 9) * 2 : 0;
-        this.person(3, bossX, 132 + bossBob, 143, 136);
-        this.hit('boss', 1068, 131, 184, 166);
-        this.panel(1075, 265, 177, 30, '#4b4934ed', 9);
-        const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
-        const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : this.refillFlash > 0 ? t('补满') : t('库存充足');
-        this.text(refillText, 1163, 285, 13, '#ffefcd', 'center', 159);
-        if (refill)
-            this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
+        this.drawRestock(g, dt);
         // The near edge of the same street painting hides the feet of the people behind the counter.
         c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, counterY, 1280, 720 - counterY);
         drawIron(c, this.market);
+        if (g.cooking.heavyPlate)
+            this.drawHeavyRim();
         this.counter.bind(g.inventory);
         const heldEggs = g.pans.reduce((n, pan) => n + (pan.heldEgg ? 1 : 0), 0);
         for (const [id] of g.availableFoods) {
@@ -2380,7 +2613,6 @@ class Scene {
                 this.sprite(f.index, x - 20, y - 20, 40, 40);
             c.restore();
         }
-        this.drawRestock(g, dt, bossX);
         const hovered = [...this.hits].reverse().find(h => this.pointer.x >= h.x && this.pointer.x < h.x + h.w && this.pointer.y >= h.y && this.pointer.y < h.y + h.h);
         const tip = hovered?.id || (this.touchAge ? this.touchFocus : '');
         const hint = tip.startsWith('food:') || tip.startsWith('order:') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') :
@@ -3443,82 +3675,105 @@ class Scene {
             this.text('按住蛋壳，向左或右拉开', 640, 590, 12, '#fff1c9', 'center', 318);
         }
     }
-    drawRestock(g, dt, bossX) {
-        const remaining = g.inventory.refill, c = this.ctx;
-        if (this.refillPrevious > 0 && !remaining)
+    drawHeavyRim() {
+        const c = this.ctx;
+        if (!this.heavyRim) {
+            const edge = c.createLinearGradient(416, 0, 866, 0);
+            for (const [i, color] of ['#78371a', '#ffd383', '#9b4c20', '#ffe69c', '#854228'].entries())
+                edge.addColorStop(i / 4, color);
+            this.heavyRim = edge;
+        }
+        // Trace the actual iron lip, leaving the cooking surface and handles exposed.
+        c.save();
+        c.beginPath();
+        c.ellipse(641, 502, 225, 101, 0, 0, Math.PI);
+        c.ellipse(641, 509, 225, 101, 0, Math.PI, 0, true);
+        c.closePath();
+        c.fillStyle = this.heavyRim;
+        c.fill();
+        c.lineWidth = 1.5;
+        c.strokeStyle = '#653919';
+        c.stroke();
+        c.beginPath();
+        c.ellipse(641, 502, 225, 101, 0, 0, Math.PI * 2);
+        c.lineWidth = 4;
+        c.strokeStyle = this.heavyRim;
+        c.stroke();
+        c.lineWidth = 1.2;
+        c.strokeStyle = '#fff0ad';
+        c.stroke();
+        c.restore();
+    }
+    drawRestock(g, dt) {
+        const c = this.ctx, { refill, refillSeconds } = g.inventory;
+        if (this.refillPrevious > 0 && !refill)
             this.refillFlash = 1;
-        this.refillPrevious = remaining;
+        this.refillPrevious = refill;
         this.refillFlash = Math.max(0, this.refillFlash - dt);
-        if (remaining) {
-            const elapsed = 5 * (1 - remaining / g.inventory.refillSeconds), phase = restockPhase(5 - elapsed);
-            if (phase !== 'fetch') {
-                c.save();
-                c.translate(bossX, 279);
-                if (phase === 'pour')
-                    c.rotate(-Math.sin((elapsed - 2.5) / 2.5 * Math.PI) * .24);
-                this.panel(-51, -14, 102, 52, '#b87a42', 7);
-                this.box(-43, -6, 86, 8, '#e5bc79', 2);
-                this.box(-43, 20, 86, 5, '#80542f', 2);
-                for (let j = 0; j < 3; j++) {
-                    c.strokeStyle = '#80542f';
-                    c.lineWidth = 3;
-                    c.beginPath();
-                    c.moveTo(-25 + j * 25, -10);
-                    c.lineTo(-25 + j * 25, 36);
-                    c.stroke();
-                }
-                if (g.inventory.refillSeconds < 5) {
-                    this.ellipse(-35, 40, 7, 7, '#423527');
-                    this.ellipse(35, 40, 7, 7, '#423527');
-                }
-                this.text(g.inventory.refillSeconds < 5 ? (getLanguage() === 'zh' ? '备料推车' : 'Supply cart') : '新鲜食材', 0, 18, 11, '#fff0c0', 'center', 90);
-                c.restore();
+        const elapsed = 5 * (1 - refill / refillSeconds), phase = restockPhase(5 - elapsed);
+        const bossX = 1157 + (phase === 'fetch' ? Math.sin(elapsed / 1.3 * Math.PI) * 38 : phase === 'carry' ? -Math.sin((elapsed - 1.3) / 1.2 * Math.PI) * 45 : 0);
+        const bob = refill ? Math.sin(elapsed * 9) * 2 : 0;
+        this.person(3, bossX, 132 + bob, 143, 136);
+        // The cart replaces the crate. Both stay inside the owner's area above the countdown.
+        if (refillSeconds === 3) {
+            const travel = easeFold(Math.min(elapsed / 1.3, 5 - elapsed));
+            const cartX = 1178 + (bossX - 37 - 1178) * travel;
+            this.ellipse(cartX + 37, 260, 32, 4, '#45240c61');
+            drawFixture(c, 'supplyCart', cartX, 200 + bob, 74, 63);
+        }
+        else if (refill && phase !== 'fetch') {
+            c.save();
+            c.translate(bossX, 230 + bob);
+            if (phase === 'pour')
+                c.rotate(-Math.sin((elapsed - 2.5) / 2.5 * Math.PI) * .24);
+            this.panel(-43, -21, 86, 42, '#b87a42', 7);
+            this.box(-36, -15, 72, 6, '#e5bc79', 2);
+            this.box(-36, 10, 72, 5, '#80542f', 2);
+            for (const x of [-22, 0, 22])
+                this.box(x - 1, -18, 2, 36, '#80542f', 1);
+            this.text('新鲜食材', 0, 5, 11, '#fff0c0', 'center', 77);
+            c.restore();
+        }
+        this.hit('boss', 1068, 131, 184, 166);
+        this.panel(1075, 265, 177, 30, '#4b4934ed', 9);
+        const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
+        const zh = getLanguage() === 'zh';
+        const label = refill ? (zh ? { fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' } : { fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' })[phase] + ' ' + refill.toFixed(1) + 's' :
+            missing ? (zh ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : this.refillFlash > 0 ? t('补满') : t('库存充足');
+        this.text(label, 1163, 285, 13, '#ffefcd', 'center', 159);
+        if (refill)
+            this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
+    }
+    drawDecor(g, portrait = false) {
+        const p = g.profile, c = this.ctx, owned = (id) => p.equipped.includes(id);
+        if (p.shop) {
+            this.box(282, 86, 776, 16, '#815233', 3);
+            for (const x of [287, 1021]) {
+                this.box(x, 93, 16, 235, '#754023', 3);
+                this.box(x + 4, 94, 3, 232, '#aa6c34', 1);
             }
         }
-        // Stock tiles take over when the delivery completes. The work surface stays clear during transit.
+        if (owned('awning'))
+            drawFixture(c, 'awning', 279, portrait ? 102 : 79, 786, portrait ? 22 : 24);
+        if (owned('sign')) {
+            if (portrait)
+                drawFixture(c, 'sign', 1111, 102, 92, 32);
+            else
+                drawFixture(c, 'sign', 352, 8, 190, 68);
+        }
+        if (owned('plant'))
+            drawFixture(c, 'plant', 994, 263, 69, 62);
+        // Even at five guests, the strip between the last guest and the owner is clear in both crops.
+        const themes = ['spring', 'dragon', 'autumn'];
+        const pieces = themes.filter(id => owned(id)), rewards = themes.filter(id => owned(id + '-reward'));
+        const pair = pieces.length > 0 && rewards.length > 0;
+        const top = portrait && owned('awning') ? 125 : 104;
+        const step = Math.min(56, Math.floor((263 - top) / Math.max(1, pieces.length, rewards.length)));
+        pieces.forEach((id, i) => drawFixture(c, id, pair ? 993 : 1008, top + i * step, pair ? 34 : 41, step - 2));
+        rewards.forEach((id, i) => drawFixture(c, `${id}-reward`, pair ? 1030 : 1007, top + i * step, pair ? 36 : 44, step - 2));
+        if (!portrait)
+            this.text((getLanguage() === 'zh' ? `钱包 ¥${p.wallet} · 魅力 ${charm(p)} · 等待 +` : `Wallet ¥${p.wallet} · Charm ${charm(p)} · Wait +`) + Math.round((patienceMultiplier(p) - 1) * 100) + '%', 25, 96, 11, '#ffebc4', 'left', 250);
     }
-    drawDecor(g) { const p = g.profile, c = this.ctx; const owned = (id) => p.equipped.includes(id); if (p.shop) {
-        this.box(333, 86, 609, 13, '#815233', 3);
-        for (const x of [333, 930])
-            this.box(x, 90, 12, 240, '#815233', 2);
-        this.panel(488, 85, 290, 25, '#795134', 5);
-        this.text('街角小店', 633, 104, 13, '#ffebc4');
-    } if (owned('awning')) {
-        for (let i = 0; i < 11; i++)
-            this.box(334 + i * 56, 83, 56, 20, i % 2 ? '#e9cf92' : '#a95c41', 6);
-    } if (owned('sign')) {
-        this.panel(28, 270, 205, 32, '#745235', 6);
-        this.text('手作热煎饼', 130, 293, 17, '#ffe8b5');
-    } if (owned('plant'))
-        for (const x of [50, 290]) {
-            this.box(x - 13, 303, 26, 21, '#aa6843', 4);
-            for (let j = 0; j < 5; j++)
-                this.ellipse(x + Math.sin(j * 2) * 13, 299 - Math.abs(Math.cos(j)) * 18, 8, 15, '#698e4c');
-        } if (owned('spring'))
-        for (const x of [353, 918]) {
-            this.box(x - 1, 107, 2, 25, '#e2b56c');
-            this.ellipse(x, 151, 19, 25, '#b94836');
-            this.box(x - 6, 173, 12, 5, '#e7b45e');
-            this.box(x - 1, 178, 2, 18, '#e7b45e');
-        } if (owned('dragon'))
-        for (const x of [355, 916])
-            this.path([[x, 119], [x - 22, 160], [x + 22, 160]], '#52774b', '#d5ba6b', 3); if (owned('autumn')) {
-        this.ellipse(913, 150, 27, 27, '#fff0af');
-        this.ellipse(907, 149, 8, 12, '#d1a75a');
-        this.ellipse(902, 135, 3, 9, '#d1a75a');
-        this.ellipse(910, 135, 3, 9, '#d1a75a');
-    } if (owned('spring-reward')) {
-        c.save();
-        c.translate(280, 277);
-        c.rotate(.785);
-        this.box(-19, -19, 38, 38, '#bb4d36', 2);
-        c.restore();
-        this.text('福', 280, 284, 21, '#f8d67e');
-    } if (owned('dragon-reward'))
-        for (let j = 0; j < 5; j++)
-            this.box(354 + j * 6, 180, 4, 55, ['#d16045', '#c7b951', '#53875e', '#618b9c', '#99647a'][j], 2); if (owned('autumn-reward'))
-        for (let j = 0; j < 5; j++)
-            this.text('✦', 380 + j * 115, 90, 18, '#ffe5a4'); this.text((getLanguage() === 'zh' ? `钱包 ¥${p.wallet} · 魅力 ${charm(p)} · 等待 +` : `Wallet ¥${p.wallet} · Charm ${charm(p)} · Wait +`) + Math.round((patienceMultiplier(p) - 1) * 100) + '%', 25, 96, 11, '#ffebc4', 'left', 300); }
 }
 
 
@@ -3694,6 +3949,343 @@ function drawPortrait(canvas, view, g) {
 
 
 
+const seasonal = [112, 145, 160, 213], prize = [754, 154, 174, 204];
+const placements = {
+    warmer: [51, 23, 228, 203], rotor: [401, 9, 238, 217], flipper: [759, 17, 227, 209],
+    pan2: [24, 267, 283, 163], pan3: [733, 267, 283, 163], heavyPlate: [314, 327, 412, 269],
+    supplyCart: [44, 447, 225, 202], meteredBrush: [771, 448, 224, 201],
+    awning: [66, 16, 908, 125], sign: [311, 153, 418, 156], plant: [130, 366, 186, 167],
+    shop: [336, 350, 383, 225], spring: seasonal, dragon: seasonal, autumn: seasonal,
+    'spring-reward': prize, 'dragon-reward': prize, 'autumn-reward': prize,
+};
+const ws = (zh, en) => getLanguage() === 'zh' ? zh : en;
+const brass = 'url(#ws-gold)', steel = 'url(#ws-steel)', cherry = 'url(#ws-red)', jade = 'url(#ws-jade)', grain = 'url(#ws-wood)', wsIron = 'url(#ws-iron)';
+function finish(id, colors, side = false) {
+    return '<linearGradient id="ws-' + id + '" x2="' + (side ? 1 : 0) + '" y2="' + (side ? 0 : 1) + '">' + colors.map((color, i) => '<stop offset="' + i / (colors.length - 1) + '" stop-color="' + color + '"/>').join('') + '</linearGradient>';
+}
+function workshopPaints() {
+    return '<svg aria-hidden="true" class="ws-paints" width="0" height="0"><defs>' +
+        finish('gold', ['#fff2ae', '#f5ba55', '#bb6e2c', '#ffe995', '#a85920']) +
+        finish('steel', ['#637678', '#b5cccb', '#fffbec', '#92aaae', '#526063', '#cddfda'], true) +
+        finish('red', ['#ffab55', '#e05731', '#b53223', '#74291d']) +
+        finish('wood', ['#b96f3d', '#9e542b', '#663017', '#8b431f']) +
+        finish('iron', ['#5e7873', '#263c41', '#11262c', '#445451']) +
+        finish('jade', ['#93d3a0', '#3c9990', '#246767', '#11494a']) +
+        finish('leaf', ['#d0ec72', '#629434', '#1d6236']) +
+        finish('silk', ['#ffad4f', '#f44528', '#9b201f'], true) +
+        '<radialGradient id="ws-moon" cx=".36" cy=".33" r=".72"><stop stop-color="#fffbd0"/><stop offset=".64" stop-color="#ffdc71"/><stop offset="1" stop-color="#d06c21"/></radialGradient></defs></svg>';
+}
+const many = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join('');
+const stud = (x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${brass}" stroke-width="2"/>`;
+function griddleArt(heavy) {
+    return `<path d="M36 81V123Q43 153 149 154Q254 153 264 123V81" fill="${heavy ? cherry : jade}"/>
+ <path d="M38 112Q147 160 262 112" stroke="#f6a54a" fill="none" stroke-width="6"/>
+ <ellipse cx="150" cy="98" rx="116" ry="40" fill="#532a19"/>
+ ${many(9, i => `<path d="M${64 + i * 21} ${111 - Math.abs(i - 4) ** 2 * .7}q-8 22 0 20q13-1 0-20" fill="#ffbb41" stroke="#e06b24" stroke-width="2"/>`)}
+ <g fill="${steel}"><path d="M31 64H7V87H32M269 64H293V87H269"/>
+ <path d="M23 65V84C26 152 274 152 277 84V65"/></g>
+ <ellipse cx="150" cy="66" rx="128" ry="56" fill="${heavy ? brass : steel}"/>
+ <ellipse cx="150" cy="65" rx="117" ry="48" fill="${wsIron}" stroke="#332a23"/>
+ <path d="M43 65C48 18 214 6 254 59C214 34 96 55 43 65" stroke="none" fill="#f2f8db" opacity=".11"/>
+ <path d="M44 78Q68 111 166 108M60 36Q115 13 175 18" fill="none" stroke="#f5e8bb" stroke-opacity=".52" stroke-width="2"/>
+ <g transform="translate(150 144)"><rect x="-46" y="-13" width="92" height="25" rx="9" fill="${heavy ? cherry : jade}"/>
+ ${stud(-35, 0)}${stud(35, 0)}<circle r="16" fill="${brass}"/><circle r="11" fill="#3c4542" stroke-width="2"/>
+ <path d="M-4 -6L4 6" stroke="#fff3bb" stroke-width="4"/></g>`;
+}
+function machineArt(id) {
+    if (['pan2', 'pan3', 'heavyPlate'].includes(id))
+        return ['300 167', griddleArt(id === 'heavyPlate')];
+    if (id === 'warmer')
+        return ['240 180', `
+  <rect x="31" y="131" width="178" height="28" rx="10" fill="${wsIron}"/>
+  <rect x="18" y="105" width="204" height="44" rx="13" fill="${cherry}"/>
+  <rect x="57" y="126" width="125" height="15" rx="7" fill="#572c1e" stroke-width="2"/>
+  ${many(7, i => `<rect x="${64 + i * 16}" y="129" width="14" height="8" rx="3" fill="#ffdc73" stroke="none"/>`)}
+  ${stud(38, 131, 7)}${stud(202, 131, 7)}
+  <ellipse cx="120" cy="106" rx="107" ry="22" fill="${brass}"/>
+  <path d="M28 103C32 2 208 2 212 103Q120 134 28 103Z" fill="${steel}"/>
+  <path d="M53 82Q64 52 95 46" fill="none" stroke="#fffae0" stroke-width="9" opacity=".85"/>
+  <path d="M29 95Q120 122 211 95" fill="none" stroke="#5c4130" stroke-width="3"/>
+  <ellipse cx="120" cy="33" rx="20" ry="6" fill="${brass}"/>
+  <rect x="108" y="13" width="24" height="18" rx="8" fill="${cherry}"/>
+  <rect x="100" y="8" width="40" height="13" rx="6" fill="${brass}"/>`];
+    if (id === 'rotor')
+        return ['240 185', `
+  <ellipse cx="117" cy="152" rx="99" ry="22" fill="${jade}"/>
+  <ellipse cx="117" cy="145" rx="99" ry="20" fill="${steel}"/>
+  <path d="M41 139L46 37H84L76 143Q64 153 41 139Z" fill="${cherry}"/>
+  <rect x="51" y="61" width="16" height="64" rx="7" fill="#793922"/>
+  ${many(4, i => `<path d="M55 ${74 + i * 12}h8" stroke="#eea45f" stroke-width="3"/>`)}
+  <rect x="130" y="44" width="20" height="71" rx="7" fill="${steel}"/>
+  <rect x="116" y="47" width="48" height="28" rx="10" fill="${brass}"/>
+  <path d="M43 59Q15 34 54 16Q120 3 167 17Q186 20 184 47L163 59Z" fill="${cherry}"/>
+  <path d="M61 23L138 20" stroke="#ffcf82" stroke-width="5"/>
+  <circle cx="62" cy="43" r="21" fill="${brass}"/>
+  <circle cx="62" cy="43" r="12" fill="${jade}"/>
+  <path d="M112 39h49" stroke="#632d24" stroke-width="10"/>
+  <path d="M115 38h42" stroke="#fff4ab" stroke-width="4"/>
+  <g transform="rotate(-10 140 121)">
+   <rect x="65" y="112" width="154" height="24" rx="5" fill="${grain}"/>
+   <path d="M74 118h136" stroke="#ffc27b" stroke-width="4"/>
+   <rect x="123" y="102" width="32" height="24" rx="4" fill="${brass}"/>${stud(139, 115)}
+  </g>`];
+    if (id === 'flipper')
+        return ['240 185', `
+  <path d="M135 119h68l21 31v14H90v-15Z" fill="${jade}"/>
+  <path d="M101 149h114" stroke="#94cdc2"/><path d="M169 151V79" stroke="#442e26" stroke-width="40"/>
+  <path d="M169 149V79" stroke="#ecaa47" stroke-width="30"/>
+  <path d="M168 65Q166 22 218 19V42L192 58V89Z" fill="${cherry}"/>
+  <g transform="rotate(29 140 78)"><rect x="64" y="58" width="102" height="24" rx="7" fill="${steel}"/></g>
+  <circle cx="164" cy="79" r="36" fill="${cherry}"/><circle cx="164" cy="79" r="25" fill="${brass}"/>
+  <circle cx="164" cy="79" r="12" fill="${wsIron}"/>${stud(164, 79, 5)}
+  <g transform="rotate(27 76 79)">
+   <rect x="65" y="8" width="25" height="84" rx="10" fill="${grain}"/>${stud(77, 22)}
+   <rect x="62" y="70" width="31" height="22" rx="4" fill="${brass}"/>
+   <path d="M65 90L28 113L22 164H134L127 114L89 90Z" fill="${steel}"/>
+   ${many(4, i => `<path d="M${48 + i * 20} 118v26" stroke="#495757" stroke-width="7"/>`)}
+   <path d="M29 156H127" stroke="#fffad5" stroke-width="4"/>
+  </g>`];
+    if (id === 'supplyCart')
+        return ['230 196', `
+  <path d="M46 154L33 37Q30 23 8 25" stroke="#4f3427" stroke-width="20" fill="none"/>
+  <path d="M46 154L33 37Q30 23 8 25" stroke="#bfc4aa" stroke-width="10" fill="none"/>
+  <rect x="35" y="110" width="178" height="45" rx="9" fill="${jade}"/>
+  <rect x="42" y="82" width="13" height="49" fill="${steel}"/>
+  <rect x="184" y="82" width="13" height="49" fill="${steel}"/>
+  <rect x="25" y="137" width="193" height="19" rx="6" fill="${brass}"/>
+  ${[62, 180].map(x => `<circle cx="${x}" cy="159" r="25" fill="${wsIron}"/>${stud(x, 159, 12)}`).join('')}
+  <g fill="url(#ws-leaf)">${many(7, i => `<ellipse cx="${54 + i * 13}" cy="46" rx="13" ry="${26 + i % 3 * 6}" transform="rotate(${i * 16 - 42} ${54 + i * 13} 46)"/>`)}</g>
+  ${many(3, i => `<ellipse cx="${135 + i * 26}" cy="${48 - i % 2 * 8}" rx="16" ry="23" fill="${brass}"/>`)}
+  <path d="M28 56H218L203 112H40Z" fill="${cherry}"/>
+  <rect x="22" y="48" width="198" height="19" rx="6" fill="${grain}"/>
+  <rect x="93" y="71" width="56" height="33" rx="8" fill="${brass}"/>
+  <path d="M112 87h18m-9-9v18" stroke="#913e23" stroke-width="7"/>${stud(53, 84)}${stud(189, 84)}`];
+    return ['225 184', `
+  <path d="M23 103L45 154Q97 185 160 151L179 102Z" fill="${jade}"/>
+  <path d="M41 138Q103 163 163 135" fill="none" stroke="#f5be58" stroke-width="6"/>
+  <ellipse cx="101" cy="101" rx="80" ry="29" fill="${brass}"/>
+  <ellipse cx="101" cy="102" rx="69" ry="21" fill="#75301e"/>
+  <path d="M48 98Q75 85 107 90" fill="none" stroke="#d58241" stroke-width="5"/>
+  <g transform="rotate(38 140 76)">
+   <rect x="129" y="-6" width="29" height="90" rx="13" fill="${cherry}"/>${stud(143, 8)}
+   <path d="M139 23v33" stroke="#ffc673"/>
+   <path d="M119 65H167L182 130Q151 124 106 134Z" fill="#f1b964"/>
+   ${many(6, i => `<path d="M${122 + i * 9} 94l${(i - 2) * 2} 30" stroke="#a95426" stroke-width="3"/>`)}
+   <rect x="112" y="64" width="64" height="29" rx="6" fill="${steel}"/>
+   <path d="M108 119Q128 129 146 116T182 119V134Q141 127 105 136Z" fill="#873729"/>
+  </g>`];
+}
+function frontageArt(id) {
+    switch (id) {
+        case 'awning': return ['900 130', `
+   ${many(13, i => {
+                const x = i * 68 + 8, top = i * 59 + 66;
+                return `<path d="M${top} 9h59L${x + 68} 85v10q-3 26-34 26t-34-26V85Z" fill="${i % 2 ? '#ffe5aa' : cherry}"/>
+     <path d="M${x + 7} 84h54" stroke="#72321d" opacity=".6"/><path d="M${x + 7} 91h54" stroke="#ffdf90" opacity=".85"/>`;
+            })}
+   <rect x="55" y="4" width="790" height="16" rx="8" fill="${grain}"/>`];
+        case 'sign': return ['420 150', `
+   <path d="M85 2V50M335 2V50" stroke-width="11" stroke="#4f2917"/>
+   <rect x="8" y="23" width="404" height="109" rx="20" fill="${grain}" stroke-width="7"/>
+   <rect x="19" y="33" width="382" height="86" rx="16" fill="${jade}" stroke="#ffcf72" stroke-width="5"/>
+   ${stud(37, 74, 6)}${stud(383, 74, 6)}
+   <text x="210" y="93" fill="#fff0bb" stroke="#52321b" stroke-width="2" paint-order="stroke" text-anchor="middle" font-weight="900" font-size="${ws('46', '35')}" font-family="STKaiti,serif">${ws('手作热煎饼', 'Jianbing')}</text>`];
+        case 'plant': return ['200 180', `
+   <g fill="url(#ws-leaf)">${many(11, i => `<path d="M100 116Q${58 + i * 4} ${62 - (i % 3) * 12} 100 ${12 + i % 4 * 11}Q${140 - i * 3} 57 100 116" transform="rotate(${i * 15 - 75} 100 116)"/>`)}</g>
+   ${[48, 101, 147].map((x, i) => `<g transform="translate(${x} ${i === 1 ? 38 : 77})">${many(5, j => `<circle cx="0" cy="-12" r="10" fill="${i === 1 ? '#ff9152' : '#fff0ce'}" transform="rotate(${j * 72})" stroke-width="2"/>`)}${stud(0, 0, 8)}</g>`).join('')}
+   <path d="M41 110L54 159Q100 179 146 159L159 110Z" fill="${cherry}"/>
+   <path d="M51 144Q101 163 149 144" fill="none" stroke="#ffcd73" stroke-width="6"/>
+   <rect x="33" y="102" width="134" height="23" rx="10" fill="${brass}"/>`];
+        case 'shop': return ['360 214', `
+   <rect x="31" y="53" width="298" height="138" rx="4" fill="${grain}"/>
+   <rect x="46" y="87" width="268" height="94" fill="#f6b556"/>
+   <path d="M54 142H308M112 83V188M249 83V188" stroke="#75432e" stroke-width="9"/>
+   <path d="M132 98H224V187H132Z" fill="${jade}"/>
+   <path d="M177 104V184" stroke="#803f1f" stroke-width="5"/>${stud(161, 146)}${stud(193, 146)}
+   ${many(9, i => `<path transform="translate(${18 + i * 36} 0)" d="M7 36H37L36 73Q18 94 0 73V58Z" fill="${i % 2 === 0 ? cherry : '#ffe9ba'}"/>`)}
+   <path d="M13 60Q45 59 62 18Q180 2 298 18Q315 59 347 60Z" fill="${jade}"/>
+   <rect x="127" y="13" width="106" height="42" rx="7" fill="${grain}" stroke="#f5b845"/>
+   <path d="M146 35h68" stroke="#ffd879" stroke-width="6"/>
+   <rect x="18" y="184" width="324" height="21" rx="6" fill="${brass}"/>`];
+        case 'spring': return ['160 210', `
+   <path d="M80 3V188" stroke="#854b20" stroke-width="8"/>
+   <path d="M74 153L63 194Q82 201 98 194L87 153Z" fill="${brass}"/>
+   <rect x="51" y="24" width="58" height="140" rx="8" fill="${brass}"/>
+   <ellipse cx="80" cy="94" rx="69" ry="60" fill="url(#ws-silk)"/>
+   <ellipse cx="80" cy="94" rx="45" ry="60" fill="none" stroke="#96271a"/>
+   <ellipse cx="80" cy="94" rx="16" ry="60" fill="none" stroke="#8b291b"/>
+   <path d="M28 76Q36 60 58 51" stroke="#ffe485" fill="none" stroke-width="7"/>
+   <rect x="46" y="24" width="68" height="14" rx="6" fill="${brass}"/>
+   <rect x="46" y="150" width="68" height="14" rx="6" fill="${brass}"/>`];
+        case 'dragon': return ['160 210', `
+   <path d="M80 0V180" stroke="#804938" stroke-width="7"/>
+   <path d="M81 29Q121 66 152 145Q83 175 10 146Q38 63 81 29Z" fill="url(#ws-leaf)"/>
+   <path d="M34 91Q71 132 149 144Q63 118 108 61L56 155" fill="${jade}" stroke="#f4b633" stroke-width="7"/>
+   <path d="M72 156L65 190H98L86 156Z" fill="${cherry}"/>${stud(81, 161, 9)}`];
+        case 'autumn': return ['160 210', `
+   <path d="M80 0V193" stroke="#b8672c" stroke-width="7"/>
+   <circle cx="80" cy="98" r="68" fill="url(#ws-moon)"/>
+   <g fill="#fff5d1"><ellipse cx="64" cy="76" rx="11" ry="30" transform="rotate(-21 64 76)"/>
+   <ellipse cx="93" cy="75" rx="11" ry="32" transform="rotate(18 93 75)"/>
+   <ellipse cx="80" cy="108" rx="35" ry="29"/></g>
+   <path d="M67 105v3M93 105v3M77 115q3 5 7 0" stroke="#623b25" stroke-width="5" fill="none"/>${stud(80, 171, 8)}`];
+        case 'spring-reward': return ['180 205', `
+   <path d="M90 0V190" stroke="#853420" stroke-width="6"/>
+   <path d="M90 14L174 98L90 182L6 98Z" fill="${cherry}"/>
+   <path d="M90 27L161 98L90 169L19 98Z" fill="none" stroke="#ffca55"/>
+   <text x="90" y="122" text-anchor="middle" font-size="66" font-weight="900" fill="#ffde70" stroke-width="1">福</text>`];
+        case 'dragon-reward': return ['170 194', `
+   <path d="M85 0V33" stroke-width="7"/>
+   ${many(5, i => `<path d="M85 27Q${20 + 30 * i} 30 ${31 + i * 27} 89l${i * 4 - 9} ${52 + i % 2 * 29}" fill="none" stroke="${['#da4d2a', '#df9f30', '#4c9770', '#366ba8', '#af5583'][i]}" stroke-width="17"/>`)}
+   ${stud(85, 32, 17)}`];
+        case 'autumn-reward': return ['170 194', `
+   ${many(3, i => `<path d="M${36 + i * 49} 0v${i === 1 ? 127 : 63}" stroke="#805722" stroke-width="5"/>
+    <path transform="translate(${36 + i * 49},${i === 1 ? 129 : 67}) scale(${i === 1 ? 1.3 : 1})" fill="url(#ws-moon)" d="M0-36L11-12L36-9L17 9L23 33L0 22L-23 33L-17 9L-36-9L-11-12Z"/>`)}`];
+        default: return machineArt(id);
+    }
+}
+function upgradeArt(id) {
+    const [size, body] = frontageArt(id);
+    return `<svg class="ws-art" aria-hidden="true" focusable="false" viewBox="0 0 ${size}" fill="none" stroke="#492d22" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
+}
+// Use the same street and counter as service. Hardware and decorations stay separate from the wood.
+function paintRoom(canvas, street, room) {
+    const c = canvas.getContext('2d'), decor = room === 'shop', seam = Math.round(street.naturalHeight * .595);
+    const fill = (x, y, w, h, color) => {
+        c.fillStyle = color;
+        c.fillRect(x, y, w, h);
+    };
+    const wood = (x, y, w, h) => {
+        const g = c.createLinearGradient(x, y, x + (w < h ? w : 0), y + (w < h ? 0 : h));
+        for (const [n, s] of ['#6a341e', '#d9904f', '#9b5229', '#884124', '#49271e'].entries())
+            g.addColorStop(n / 4, s);
+        c.fillStyle = g;
+        c.beginPath();
+        c.roundRect(x, y, w, h, 5);
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = '#4b291d';
+        c.stroke();
+    };
+    const bolt = (x, y) => {
+        c.fillStyle = '#593322';
+        c.beginPath();
+        c.arc(x, y, 7, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#eab562';
+        c.beginPath();
+        c.arc(x - 1, y - 2, 5, 0, Math.PI * 2);
+        c.fill();
+    };
+    const floor = decor ? 456 : 168;
+    c.save();
+    c.filter = 'blur(2px)';
+    c.drawImage(street, 0, decor ? 0 : 56, street.naturalWidth, seam - (decor ? 0 : 90), -5, -5, 1050, floor + 10);
+    c.restore();
+    fill(0, 0, 1040, floor, decor ? '#5e342a49' : '#51291b5c');
+    c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, floor, 1040, 680 - floor);
+    if (!decor) {
+        c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, 248, 1040, 480);
+        wood(-5, 214, 1050, 33);
+        const shadow = c.createLinearGradient(0, 247, 0, 306);
+        shadow.addColorStop(0, '#431a0ed9');
+        shadow.addColorStop(1, '#702b0d00');
+        fill(0, 247, 1040, 60, shadow);
+        for (const x of [21, 343, 700, 1018])
+            bolt(x, 228);
+        wood(-10, 655, 1060, 34);
+    }
+    else {
+        for (const x of [44, 940]) {
+            wood(x, 0, 56, 470);
+            for (const y of [112, 411]) {
+                wood(x - 4, y, 64, 26);
+                bolt(x + 28, y + 13);
+            }
+        }
+        wood(-5, 3, 1050, 50);
+        wood(79, 122, 880, 33);
+        for (const x of [108, 925])
+            bolt(x, 138);
+        wood(17, 534, 1006, 64);
+        fill(0, 587, 1040, 93, '#402619');
+    }
+    if (!decor) {
+        wood(-6, -10, 1052, 31);
+        for (const x of [-8, 1015])
+            wood(x, 0, 33, 196);
+    }
+    const vignette = c.createRadialGradient(520, 345, 113, 520, 341, 648);
+    vignette.addColorStop(0, '#ffd17216');
+    vignette.addColorStop(.58, '#c57d3812');
+    vignette.addColorStop(1, '#32120aa6');
+    fill(0, 0, 1040, 680, vignette);
+}
+function workshopSlot(item, selected, installed) {
+    const [x, y, w, h] = placements[item.id];
+    const state = !item.owned ? 'locked' : item.active ? 'active' : 'off';
+    const symbol = item.requirement ? (item.reward ? '★' : '<svg width="1em" height="1em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path d="M6 10V6a4 4 0 0 1 8 0v4"/></svg>') : !item.owned ? '+' : item.active ? '✓' : 'Ⅱ';
+    const status = item.requirement || (!item.owned ? '¥' + item.cost : item.active ? ws('已装好', 'Installed') : ws('未启用', 'Off'));
+    return `<button type="button" class="ws-slot ${installed ? 'ws-install' : ''}" id="ws-slot-${item.id}" data-slot="${item.id}" data-state="${state}"
+  aria-pressed="${selected}" aria-label="${item.name} · ${status}" title="${item.name} · ${status}"
+  style="left:${x / 10.4}%;top:${y / 6.8}%;width:${w / 10.4}%;height:${h / 6.8}%">
+  ${upgradeArt(item.id)}<span class="ws-tag" aria-hidden="true"><b>${symbol}</b><span class="ws-tag-name">${item.label}</span><span class="ws-preview-label">${ws('预览', 'Preview')}</span></span>
+  ${installed ? '<i></i><i></i><i></i><i></i>' : ''}
+ </button>`;
+}
+function festivalMenu(g) {
+    return '<div class="ws-themes" role="group" aria-label="' + ws('节日活动', 'Festivals') + '">' +
+        ['spring', 'dragon', 'autumn'].map((f, i) => `<button data-festival="${f}" aria-pressed="${g.profile.festival === f}">${[ws('春节', 'Spring'), ws('端午', 'Dragon Boat'), ws('中秋', 'Mid-Autumn')][i]} <small>${Math.min(6, g.profile.events[f])}/6</small></button>`).join('') + '</div>';
+}
+function workshopDetails(g, room, item, justInstalled) {
+    const { id, cost, active, owned, requirement, toggle } = item;
+    const p = g.profile, decor = room === 'shop', fixed = owned && !toggle;
+    const disabled = fixed || !!requirement || (!owned && p.wallet < cost);
+    const action = owned ? active ? 'disable' : 'enable' : 'buy';
+    const state = owned ? (active ? ws('已安装', 'Installed') : ws('已收起', 'Off')) : requirement ? ws('待解锁', 'Locked') : ws('升级预览', 'Preview');
+    let button = owned ? fixed ? state : active ? decor ? ws('收起装饰', 'Put away') : ws('关闭设备', 'Turn off') : decor ? ws('摆上装饰', 'Display') : ws('开启设备', 'Turn on') :
+        (decor ? ws('装上', 'Install') : ws('升级', 'Upgrade')) + '  ¥' + cost;
+    if (requirement)
+        button = requirement;
+    const missing = !owned && !requirement && p.wallet < cost;
+    const hint = missing ? ws('还差 ¥', 'Need ¥') + (cost - p.wallet) + ws('', ' more') :
+        justInstalled ? ws('已装好！', 'Installed!') : decor ?
+            ws('魅力 ', 'Charm ') + charm(p) + '  ·  ' + ws('耐心 +', 'Patience +') + Math.round((patienceMultiplier(p) - 1) * 100) + '%' :
+            ws('已有 ' + p.panCount + ' 口锅', p.panCount + ' / 3 pans');
+    const dose = id === 'meteredBrush' && owned && active ? `<label class="ws-dose">${ws('出酱量', 'Dose')}
+   <select id="brush-dose">${[ws('薄酱', 'Light'), ws('标准', 'Regular'), ws('浓酱', 'Rich')].map((s, i) => `<option value="${i + 1}" ${p.brushSetting === i + 1 ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : '';
+    const attr = id === 'pan2' || id === 'pan3' ? 'id="buy-pan"' : id === 'rotor' ? 'id="' + (owned ? 'rotor-switch' : 'buy-rotor') + '"' :
+        id === 'warmer' ? 'data-action="warmer"' : id === 'flipper' ? 'id="flipper"' : decor ? 'data-item="' + id + '"' : 'data-kitchen="' + id + '"';
+    return `<div class="ws-sample">${upgradeArt(id)}</div>
+  <div class="ws-info" aria-live="polite" aria-atomic="true"><div class="ws-state">${state}${requirement && !item.reward ? ' · ¥' + cost : ''}</div>
+  <h3>${item.name}</h3><p>${item.description}</p></div>
+  <div class="ws-actions">${dose}
+   ${id === 'rotor' ? '<button class="ws-secondary" data-trial>' + ws('免费试用', 'Free trial') + '</button>' : ''}
+   ${decor && !owned ? '<button class="ws-secondary" data-preview aria-controls="ws-slot-' + id + '" aria-pressed="false">' + ws('预览效果', 'Preview') + '</button>' : ''}
+   <span class="ws-hint" data-short="${missing}" role="status">${hint}</span>
+   <button class="ws-confirm" data-confirm="${action}" data-target="${id}" ${attr} ${disabled ? 'disabled' : ''}>${button}</button>
+  </div>`;
+}
+// The shop and the working stall use the same art. Only installed objects need a canvas image.
+const fixtureImages = new Map();
+function drawFixture(c, id, x, y, w, h) {
+    const key = getLanguage() + id;
+    let image = fixtureImages.get(key);
+    if (!image) {
+        const defs = workshopPaints().match(/<defs>.*<\/defs>/)[0];
+        const svg = upgradeArt(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" preserveAspectRatio="none" ').replace('>', () => '>' + defs);
+        image = new Image();
+        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        fixtureImages.set(key, image);
+    }
+    if (image.complete && image.naturalWidth)
+        c.drawImage(image, x, y, w, h);
+}
+
+
+
+
+
 
 
 
@@ -3805,10 +4397,6 @@ function toolbar() {
     soundButton.setAttribute('aria-pressed', String(!sound.muted));
     pauseButton.textContent = game.paused ? '▶' : 'Ⅱ';
     pauseButton.setAttribute('aria-label', t(game.paused ? '继续营业' : '暂停'));
-    if (equipmentDialog.open)
-        renderEquipment();
-    if (shopDialog.open)
-        renderShop();
     renderPanControls();
 }
 let panControlState = '';
@@ -3838,8 +4426,6 @@ function renderPanControls() {
 const equipmentDialog = document.querySelector('#equipment-dialog');
 let benchGame = null, benchScene = null, benchPaused = false, benchPointer = null, benchLast = { x: 0, y: 0 };
 const shopDialog = document.querySelector('#shop-dialog');
-let previewItem = '';
-let resumeAfterShop = false;
 function saveNotice() {
     const messages = {
         ok: '',
@@ -3863,7 +4449,6 @@ function begin(tutorial = false) {
     game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1);
     game.started = true;
     game.newCustomer();
-    game.spawn = 9;
     saved = false;
     scene.effects = [];
     scene.flipAge = 1;
@@ -3883,46 +4468,6 @@ function begin(tutorial = false) {
     portal?.start();
 }
 const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
-function warmerCard() {
-    return ` <section class="equipment-details"><div><h3>${bi('保温台', 'Warming tray')}</h3><p>${bi('装袋后保温时间从 3 秒延长到 15 秒，冷了会影响评分和收入。', 'Keeps bagged orders hot for 15s instead of 3s. Cooler orders earn less and rate lower.')}</p></div><button data-action="warmer" ${!warmerAvailable(game) || (!profile.warmerOwned && profile.wallet < warmerCost) ? 'disabled' : ''}>${profile.warmerOwned ? (profile.warmerOn ? bi('保温已开 · 关闭', 'Warming on · Switch off') : bi('保温已关 · 开启', 'Warming off · Switch on')) : bi('购买保温台 · ¥', 'Buy warming tray · ¥') + warmerCost}</button></section>`;
-}
-function changeWarmer() {
-    if (profile.warmerOwned)
-        toggleWarmer(game);
-    else if (buyWarmer(game)) {
-        sound.start();
-        sound.play('coin');
-    }
-}
-function renderShop() {
-    const active = game.started && !game.ended;
-    const title = bi('装饰与经营', 'Decorate & grow');
-    const body = document.querySelector('#shop-body');
-    document.querySelector('#shop-title').textContent = title;
-    document.querySelector('#shop-close').textContent = bi('返回经营中心', 'Back to management');
-    body.innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet} · ${bi('魅力', 'Charm')} ${charm(profile)} · ${bi('新顾客等待', 'New customer patience')} +${Math.round((patienceMultiplier(profile) - 1) * 100)}%</p>
- ${warmerCard()}
- <p>${profile.shop ? bi('已完成开店目标', 'Shop goal complete') : bi('距离开店还差 ¥', 'Remaining to open: ¥') + Math.max(0, 180 - profile.wallet)}</p><p>${previewItem ? bi('正在预览：', 'Previewing: ') + (getLanguage() === 'zh' ? decorations.find(d => d.id === previewItem)?.zh : decorations.find(d => d.id === previewItem)?.en) : bi('当前摊位', 'Current stall')}</p><canvas id="decor-preview" width="640" height="360" aria-label="${bi('摊位装饰预览', 'Stall decoration preview')}"></canvas><p>${bi('预览不花钱，购买后才扣款。', 'Preview is free. Only buying spends coins.')}</p><p>${bi('魅力每点延长等待 2%，上限 50%；装饰可叠加，卸下后不再加成。', 'Each charm point adds 2% patience, up to 50%. Equipped decorations stack.')}</p>
- <section class="shop-settings"><div><h3>${bi('经营升级', 'Grow your business')}</h3><p>${profile.shop ? bi('已开店：最多五位顾客，每五秒来客。', 'Shop open: five customers, arrivals every five seconds.') : bi('¥180 开店：三位顾客 → 五位，来客更快。', 'Open for ¥180: three → five customers, faster arrivals.')}</p><button data-action="upgrade" ${profile.shop || profile.wallet < 180 ? 'disabled' : ''}>${profile.shop ? bi('已开店', 'Shop opened') : bi('开店 · ¥180', 'Open shop · ¥180')}</button></div>
- </section>
-
- <h3>${bi('节日活动', 'Festival events')}</h3><p>${bi('可随时选择主题体验，不受现实日期限制。当前主题正确出餐六份，即获限定奖励；进度跨局保留。', 'Choose any theme, regardless of the calendar. Serve six correct orders in a theme for its exclusive reward; progress carries over.')}</p><div class="festival-tabs">${['spring', 'dragon', 'autumn'].map((f, i) => `<button data-festival="${f}" aria-pressed="${profile.festival === f}" ${active ? 'disabled' : ''}>${getLanguage() === 'zh' ? ['春节', '端午', '中秋'][i] : ['Spring Festival', 'Dragon Boat', 'Mid-Autumn'][i]} · ${Math.min(6, profile.events[f])}/6</button>`).join('')}</div>
- <div class="decor-grid">${decorations.filter(d => !d.festival || d.festival === profile.festival).map(d => { const owned = profile.owned.includes(d.id), on = profile.equipped.includes(d.id), reward = d.id.endsWith('-reward'); return `<article><h3>${getLanguage() === 'zh' ? d.zh : d.en}</h3><p>+${d.charm} ${bi('魅力', 'charm')} · ${reward ? bi('活动奖励', 'Event reward') : '¥' + d.cost}</p><button data-preview="${d.id}">${bi('预览', 'Preview')}</button> <button data-item="${d.id}" ${!owned && (reward || profile.wallet < d.cost) ? 'disabled' : ''}>${owned ? (on ? bi('已装上 · 卸下', 'Equipped · Remove') : bi('装上', 'Equip')) : reward ? bi('六份正确订单解锁', 'Unlock: six correct orders') : bi('购买并装上', 'Buy & equip')}</button></article>`; }).join('')}</div>
- <p>${element('save-status').textContent || bi('钱包、装饰和活动进度自动保存在当前浏览器。教程不产生收入或活动进度。', 'Wallet, decorations and events save in this browser. Tutorials do not earn money or event progress.')}</p>`;
-    const previewCanvas = document.querySelector('#decor-preview');
-    const previewProfile = { ...profile, equipped: [...profile.equipped] };
-    if (previewItem && !previewProfile.equipped.includes(previewItem))
-        previewProfile.equipped.push(previewItem);
-    const previewGame = new Game(() => .5, previewProfile);
-    const previewScene = new Scene(previewCanvas);
-    copyArtwork(previewScene);
-    previewScene.ctx.scale(.5, .5);
-    previewGame.started = true;
-    previewScene.draw(previewGame, 0);
-}
-function showShop() { if (screen === 'service')
-    return; resumeAfterShop = game.started && !game.ended && !game.paused; game.paused = game.started && !game.ended; stopGesture(); renderShop(); shopDialog.showModal(); toolbar(); }
-document.querySelector('#shop-open').addEventListener('click', showShop);
 const modeDialog = document.querySelector('#mode-dialog');
 const settings = document.querySelector('#settings-dialog');
 function modeOptions() {
@@ -3994,59 +4539,185 @@ element('pans').addEventListener('click', e => {
         renderPanControls();
     }
 });
-function closeShop() { previewItem = ''; shopDialog.close(); if (resumeAfterShop)
-    game.paused = false; toolbar(); }
-document.querySelector('#shop-close').addEventListener('click', closeShop);
-shopDialog.addEventListener('cancel', e => { e.preventDefault(); closeShop(); });
-document.querySelector('#shop-body').addEventListener('click', e => {
-    const button = e.target.closest('button');
-    if (!button || button.disabled)
+let room = 'equipment';
+let selected = 'warmer';
+const roomDialog = () => room === 'equipment' ? equipmentDialog : shopDialog;
+function resetTrial() {
+    benchGame = null;
+    benchScene = null;
+    benchPaused = false;
+    benchPointer = null;
+}
+function leaveRoom() {
+    resetTrial();
+    const dialog = roomDialog();
+    if (dialog.open)
+        dialog.close();
+    element(room + '-body').replaceChildren();
+    dialog.querySelector('nav')?.remove();
+}
+function openRoom(next) {
+    if (screen === 'service' || !equipmentPreparation(game) || portal?.blocked)
         return;
-    if (button.dataset.preview) {
-        previewItem = button.dataset.preview;
-        renderShop();
-        document.querySelector('#decor-preview').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    stopGesture();
+    if (roomDialog().open)
+        leaveRoom();
+    room = next;
+    const list = upgradeItems(game, room);
+    selected = (list.find(v => !v.owned && !v.requirement && v.cost <= profile.wallet) ||
+        list.filter(v => !v.owned && !v.requirement).sort((a, b) => a.cost - b.cost)[0] || list[0]).id;
+    renderRoom();
+    roomDialog().showModal();
+}
+function renderRoom(installed) {
+    const isKitchen = room === 'equipment', dialog = roomDialog(), back = element(room + '-close');
+    dialog.classList.add('stall-room');
+    element(room + '-title').textContent = isKitchen ? bi('厨具升级', 'Equipment') : bi('装饰与经营', 'Decor & business');
+    back.setAttribute('aria-label', bi('返回经营中心', 'Back to management'));
+    back.innerHTML = '<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>';
+    let nav = dialog.querySelector('nav');
+    if (!nav) {
+        nav = document.createElement('nav');
+        back.after(nav);
+    }
+    nav.innerHTML = `<button data-room="equipment" aria-pressed="${isKitchen}">${bi('厨具升级', 'Equipment')}</button>
+  <button data-room="shop" aria-pressed="${!isKitchen}">${bi('装饰与经营', 'Decor')}</button>
+  <span class="ws-wallet" aria-label="${bi('钱包', 'Wallet')} ¥${profile.wallet}"><b>¥</b>${profile.wallet}</span>`;
+    const items = upgradeItems(game, room);
+    if (!items.some(item => item.id === selected))
+        selected = items[0].id;
+    element(room + '-body').innerHTML = workshopPaints() + `<div class="ws-layout">
+  <div class="ws-stage" role="group" aria-label="${bi('点实物查看升级', 'Select an item to see upgrades')}">
+   <canvas width="1040" height="680" aria-hidden="true"></canvas>
+   ${items.map(v => workshopSlot(v, v.id === selected, v.id === installed)).join('')}
+   ${isKitchen ? '' : festivalMenu(game)}
+  </div>
+  <aside class="ws-note"></aside>
+ </div>`;
+    paintRoom(dialog.querySelector('.ws-stage canvas'), scene.background, room);
+    selectUpgrade(selected, !!installed);
+}
+function selectUpgrade(id, installed = false) {
+    const item = upgradeItems(game, room).find(v => v.id === id);
+    if (!item)
+        return;
+    selected = id;
+    const dialog = roomDialog();
+    dialog.querySelectorAll('[data-slot]').forEach(slot => {
+        slot.setAttribute('aria-pressed', String(slot.dataset.slot === id));
+        slot.classList.remove('ws-preview');
+    });
+    dialog.querySelector('.ws-note').innerHTML = workshopDetails(game, room, item, installed);
+    showSaveWarning();
+}
+function showSaveWarning() {
+    if (saves.status === 'ok' || saves.status === 'restored')
+        return;
+    const hint = roomDialog().querySelector('.ws-hint');
+    if (hint) {
+        hint.dataset.short = 'true';
+        hint.textContent = element('save-status').textContent;
+    }
+}
+function returnToTools() {
+    resetTrial();
+    renderRoom();
+    equipmentDialog.querySelector('[data-trial]')?.focus({ preventScroll: true });
+}
+function roomClick(e) {
+    const btn = e.target.closest('button');
+    if (!btn || btn.disabled || !roomDialog().open || !roomDialog().contains(btn) || portal?.blocked || screen === 'service')
+        return;
+    const d = btn.dataset;
+    if (btn.id === room + '-close') {
+        leaveRoom();
+        toolbar();
+        element(room + '-open').focus();
         return;
     }
-    const id = button.dataset.item;
-    if (id) {
-        if (profile.owned.includes(id)) {
-            profile.equipped = profile.equipped.includes(id) ? profile.equipped.filter(v => v !== id) : [...profile.equipped, id];
+    if (d.room) {
+        if (room !== d.room)
+            openRoom(d.room);
+        else if (benchGame)
+            returnToTools();
+        return;
+    }
+    if (d.slot) {
+        selectUpgrade(d.slot);
+        return;
+    }
+    if (d.festival && ['spring', 'dragon', 'autumn'].includes(d.festival)) {
+        if (profile.festival === d.festival)
+            return;
+        profile.festival = d.festival;
+        selected = profile.festival;
+        saveProgress();
+        toolbar();
+        renderRoom();
+        roomDialog().querySelector('[data-festival="' + d.festival + '"]')?.focus();
+        return;
+    }
+    if (d.preview !== undefined) {
+        const slot = roomDialog().querySelector('[data-slot="' + selected + '"]');
+        const on = slot.classList.toggle('ws-preview');
+        btn.setAttribute('aria-pressed', String(on));
+        btn.textContent = on ? bi('结束预览', 'End preview') : bi('预览效果', 'Preview');
+        return;
+    }
+    if (d.trial !== undefined) {
+        renderTrial();
+        return;
+    }
+    if (d.return !== undefined) {
+        returnToTools();
+        return;
+    }
+    if (d.confirm && d.target === selected) {
+        const buy = d.confirm === 'buy';
+        if (!applyUpgrade(game, room, selected, d.confirm))
+            return;
+        saveProgress();
+        toolbar();
+        sound.start();
+        sound.play(buy ? 'coin' : 'fold');
+        renderRoom(buy ? selected : undefined);
+        // A double tap on Buy must not also press Turn off in the same spot.
+        const off = buy && roomDialog().querySelector('[data-confirm="disable"]:enabled');
+        if (off) {
+            off.disabled = true;
+            setTimeout(() => { if (off.isConnected)
+                off.disabled = false; }, 360);
         }
-        else
-            purchase(profile, id);
+        roomDialog().querySelector('[data-slot="' + selected + '"]')?.focus({ preventScroll: true });
     }
-    if (button.dataset.action === 'upgrade')
-        openShop(profile);
-    if (button.dataset.action === 'warmer')
-        changeWarmer();
-    if (button.dataset.mode === 'classic' || button.dataset.mode === 'tianjin') {
-        game.switchMode(button.dataset.mode);
-        scene.notify(game.message);
+}
+for (const [id, dialog] of [['equipment', equipmentDialog], ['shop', shopDialog]]) {
+    element(id + '-open').addEventListener('click', () => openRoom(id));
+    dialog.addEventListener('click', roomClick);
+    dialog.addEventListener('cancel', e => {
+        e.preventDefault();
+        if (benchGame)
+            returnToTools();
+        else {
+            leaveRoom();
+            toolbar();
+            element(room + '-open').focus();
+        }
+    });
+}
+equipmentDialog.addEventListener('change', e => {
+    const select = e.target;
+    if (select.id === 'brush-dose' && selected === 'meteredBrush' && setBrushDose(game, Number(select.value))) {
+        saveProgress();
+        showSaveWarning();
     }
-    if ((!game.started || game.ended) && button.dataset.festival)
-        profile.festival = button.dataset.festival;
-    saveProgress();
-    toolbar();
 });
 function copyArtwork(target) { target.trayFood = scene.trayFood; target.market = scene.market; target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
 function benchReset() { if (!benchGame)
     return; benchGame.cooking = new Cooking(); benchGame.inventory.stock.batter = 8; benchGame.addFood('batter'); benchPaused = false; benchPointer = null; if (benchScene)
     benchScene.dragging = false; }
-function kitchenUpgradeCards() {
-    const details = {
-        meteredBrush: [bi('定量酱刷', 'Metered sauce brush'), bi('选薄、标准或浓酱。刷到设定量后，刷头会带走后方的湿酱，往前推开。', 'Choose a light, regular or rich coat. At the set dose the brush moves wet sauce forward.')],
-        heavyPlate: [bi('厚底匀热锅', 'Heavy griddle plate'), bi('同样约四秒熟，焦边从第 48 秒延后到第 68 秒。', 'Cooks in the same four seconds and delays scorching from 48 to 68 seconds.')],
-        supplyCart: [bi('备料推车', 'Supply cart'), bi('老板推车补货，等候从五秒缩短到三秒。', 'The owner brings a cart and restocks in three seconds instead of five.')],
-    };
-    return kitchenTools.map(id => {
-        const owned = profile.kitchenOwned.includes(id), on = profile.kitchenEnabled.includes(id), price = kitchenPrices[id], [name, desc] = details[id];
-        const label = owned ? (on ? bi('已开启 · 关闭', 'On · Disable') : bi('已关闭 · 开启', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + price;
-        const dose = id === 'meteredBrush' && on ? `<label class="brush-dose">${bi('每张出酱量', 'Dose per pancake')} <select id="brush-dose">${[bi('薄酱', 'Light'), bi('标准', 'Regular'), bi('浓酱', 'Rich')].map((s, i) => `<option value="${i + 1}" ${profile.brushSetting === i + 1 ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : '';
-        return `<section class="equipment-details"><div><h3>${name}</h3><p>${desc}</p>${dose}</div><button data-kitchen="${id}" ${owned ? 'aria-pressed="' + on + '"' : ''} ${!owned && profile.wallet < price ? 'disabled' : ''}>${label}</button></section>`;
-    }).join('');
-}
-function renderEquipment() {
+function renderTrial() {
+    const focused = document.activeElement?.id;
     if (!benchGame) {
         benchGame = new Game(() => .5, { ...profile, owned: [...profile.owned], equipped: [...profile.equipped], events: { ...profile.events }, rotorOwned: true, rotorOn: true });
         benchGame.started = true;
@@ -4054,17 +4725,11 @@ function renderEquipment() {
     }
     benchPointer = null;
     benchGame.cooking.endStroke();
-    const owned = profile.rotorOwned, canBuy = equipmentPreparation(game) && !owned && profile.wallet >= rotorEquipment.cost, auto = benchGame.profile.rotorOn;
-    document.querySelector('#equipment-title').textContent = bi('厨具升级屋', 'Equipment workshop');
-    document.querySelector('#equipment-close').textContent = bi('返回经营中心', 'Back to management');
-    document.querySelector('#equipment-body').innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet}</p>
- ${warmerCard()}
- <section class="equipment-details"><div><h3>${bi('自动旋转刮板', 'Rotating spreader')}</h3><p>${bi('当前等级', 'Current level')} ${owned ? '1' : '0'} → ${bi('试用外观 Lv.1', 'Trial appearance Lv.1')} · ${bi('钱包', 'Wallet')} ¥${profile.wallet}</p><p>${bi('约四秒自动绕圈摊糊；腾出手接单、补货和拦夹子。打蛋、配料和折叠由你完成。', 'Circles the batter in about four seconds, freeing your hand for customers, restock and claws. Eggs, fillings and folding stay yours.')}</p></div><div><button id="buy-rotor" ${canBuy ? '' : 'disabled'}>${owned ? bi('已安装 Lv.1', 'Installed Lv.1') : bi('确认升级 · ¥', 'Confirm upgrade · ¥') + rotorEquipment.cost}</button> <button id="rotor-switch" aria-pressed="${owned && profile.rotorOn}" ${owned && equipmentPreparation(game) ? '' : 'disabled'}>${profile.rotorOn ? bi('下次营业：自动开启', 'Next service: automatic ON') : bi('下次营业：手动制作', 'Next service: manual')}</button><p>${owned ? bi('开关与设备自动保存；教程始终手动。', 'Ownership and switch save automatically. Tutorial stays manual.') : bi('还差 ¥', 'Need ¥') + Math.max(0, rotorEquipment.cost - profile.wallet)}</p></div></section>
- <section class="equipment-details"><div><h3>${bi('加装煎锅', 'Extra griddle')}</h3><p>${bi('已有 ' + profile.panCount + ' 口锅。切换时，每张饼继续在自己的锅上制作。', 'Installed: ' + profile.panCount + '. Each pancake stays on its own griddle.')}</p></div><button id="buy-pan" ${profile.panCount >= 3 || profile.wallet < panPrices[profile.panCount - 1] ? 'disabled' : ''}>${profile.panCount >= 3 ? bi('已装满', 'Fully installed') : bi('加一口锅', 'Add griddle') + ' · ¥' + panPrices[profile.panCount - 1]}</button></section>
- <section class="equipment-details"><div><h3>${bi('定时翻面器', 'Timed flipper')}</h3><p>${bi('订单所需鸡蛋摊匀后，等三秒自动翻面。可提前手动翻面。', 'After the ordered eggs are spread, wait three seconds for a flip, or flip by hand.')}</p></div><button id="flipper" ${!profile.flipperOwned && profile.wallet < flipperPrice ? 'disabled' : ''}>${profile.flipperOwned ? (profile.flipperOn ? bi('自动已开 · 关闭', 'On · Disable') : bi('手动 · 开启自动', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + flipperPrice}</button></section>
- ${kitchenUpgradeCards()}
- <h3>${bi('免费比较手动 / 自动', 'Compare manual / automatic for free')}</h3><p>${bi('下方仅是摊糊试用台，不会购买设备、花钱、消耗真实库存或产生收入。可暂停观察，倒面糊重试。', 'This batter-only trial does not buy equipment, spend money, use real stock or earn income. Pause to inspect; pour again to retry.')}</p><canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台', 'Free rotating-spreader trial')}"></canvas>
- <div class="bench-controls" role="group" aria-label="${bi('选择试用方式', 'Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用', 'Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用', 'Try manual')}</button><button id="bench-pour">${bi('倒面糊重试', 'Pour and retry')}</button><button id="bench-pause">${benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial')}</button></div><p id="bench-status" role="status"></p>`;
+    const auto = benchGame.profile.rotorOn;
+    element('equipment-body').innerHTML = `<div class="ws-trial">
+ <button data-return>‹ ${bi('返回厨具', 'Back to tools')}</button>
+ <canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台', 'Free rotating-spreader trial')}"></canvas>
+ <div class="bench-controls" role="group" aria-label="${bi('选择试用方式', 'Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用', 'Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用', 'Try manual')}</button><button id="bench-pour">${bi('倒面糊重试', 'Pour and retry')}</button><button id="bench-pause">${benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial')}</button></div><p id="bench-status" role="status"></p></div>`;
     const el = document.querySelector('#equipment-preview');
     benchScene = new Scene(el);
     copyArtwork(benchScene);
@@ -4083,52 +4748,19 @@ function renderEquipment() {
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
         el.addEventListener(name, release);
     const select = (auto) => { if (!benchGame)
-        return; benchGame.profile.rotorOn = auto; benchReset(); renderEquipment(); };
+        return; benchGame.profile.rotorOn = auto; benchReset(); renderTrial(); };
     document.querySelector('#bench-auto').addEventListener('click', () => select(true));
     document.querySelector('#bench-manual').addEventListener('click', () => select(false));
-    document.querySelector('#bench-pour').addEventListener('click', () => { benchReset(); renderEquipment(); });
-    document.querySelector('#bench-pause').addEventListener('click', () => { benchPaused = !benchPaused; renderEquipment(); });
-    document.querySelector('#buy-rotor').addEventListener('click', () => { if (buyRotor(game)) {
-        saveProgress();
-        sound.start();
-        sound.play('coin');
-        benchReset();
-        renderEquipment();
-        if (benchScene)
-            benchScene.upgradeAge = 1.2;
-    } });
-    document.querySelector('#rotor-switch').addEventListener('click', () => { if (setRotor(game, !profile.rotorOn)) {
-        saveProgress();
-        renderEquipment();
-    } });
-    equipmentDialog.querySelector('[data-action=warmer]').onclick = () => { changeWarmer(); saveProgress(); toolbar(); };
-    element('buy-pan').addEventListener('click', () => { if (buyPan(game)) {
-        saveProgress();
-        toolbar();
-    } });
-    element('flipper').addEventListener('click', () => { if (profile.flipperOwned ? setFlipper(game, !profile.flipperOn) : buyFlipper(game)) {
-        saveProgress();
-        toolbar();
-    } });
-    document.querySelectorAll('[data-kitchen]').forEach(button => button.onclick = () => { if (changeKitchenTool(game, button.dataset.kitchen)) {
-        saveProgress();
-        renderEquipment();
-    } });
-    const dose = document.querySelector('#brush-dose');
-    if (dose)
-        dose.onchange = () => { if (setBrushDose(game, Number(dose.value)))
-            saveProgress(); };
+    document.querySelector('#bench-pour').addEventListener('click', () => { benchReset(); renderTrial(); });
+    document.querySelector('#bench-pause').addEventListener('click', () => { benchPaused = !benchPaused; renderTrial(); });
     updateBenchStatus();
     benchScene.drawWorkshop(benchGame, 0);
+    const focus = focused?.startsWith('bench-') ? element(focused) : equipmentDialog.querySelector('[data-return]');
+    focus?.focus({ preventScroll: true });
 }
 function updateBenchStatus() { if (!benchGame)
     return; const message = benchScene && benchScene.upgradeAge > 0 ? bi('正在安装旋转刮板…', 'Installing the rotating spreader…') : benchPaused ? bi('试用已暂停，面糊与设备保持当前位置', 'Trial paused: batter and machine stay in place') : benchGame.cooking.stage === 'egg' ? bi('摊好了！可以换一种方式比较，或倒面糊重试。', 'Batter spread! Compare the other method, or pour again.') : benchGame.profile.rotorOn ? bi('正在自动摊糊，等待刮板绕完一圈', 'Spreading automatically; let the blade complete its circle') : bi('按住试用铁板绕圈摊开面糊', 'Hold and circle the trial griddle to spread the batter'); const status = document.querySelector('#bench-status'); if (status && status.textContent !== message)
     status.textContent = message; }
-function closeEquipment() { equipmentDialog.close(); benchGame = null; benchScene = null; benchPointer = null; benchPaused = false; toolbar(); }
-document.querySelector('#equipment-open').addEventListener('click', () => { if (!equipmentPreparation(game))
-    return; stopGesture(); sound.start(); renderEquipment(); equipmentDialog.showModal(); });
-document.querySelector('#equipment-close').addEventListener('click', closeEquipment);
-equipmentDialog.addEventListener('cancel', e => { e.preventDefault(); closeEquipment(); });
 document.querySelector('#learn').addEventListener('click', () => { if (screen !== 'service')
     begin(true); });
 toolbar();
@@ -4401,9 +5033,9 @@ document.addEventListener('visibilitychange', () => {
     }
     silence();
     sound.muted = true;
-    if (equipmentDialog.open) {
+    if (equipmentDialog.open && benchGame) {
         benchPaused = true;
-        renderEquipment();
+        renderTrial();
     }
     if (!portal?.blocked)
         pauseService(true);

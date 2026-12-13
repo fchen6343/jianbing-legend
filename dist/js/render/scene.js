@@ -1,3 +1,4 @@
+import { drawFixture } from './workshop.js';
 import { CounterStock, drawProp, drawIron } from './counter.js';
 import { charm, patienceMultiplier } from '../systems/progress.js';
 import { rotorWorking } from '../systems/equipment.js';
@@ -220,12 +221,12 @@ export class Scene {
         shade.addColorStop(1, '#6c432000');
         c.fillStyle = shade;
         c.fillRect(0, 0, 1280, 400);
+        this.drawDecor(g, portrait);
         this.panel(20, 17, 310, 65, '#452d24ed', 15);
         this.text('煎饼摊传奇', 42, 49, 25, '#ffe4b2', 'left', 268);
         this.text((getLanguage() === 'zh' ? `第 ${g.profile.days} 天 · ` : `DAY ${g.profile.days} · `) + (g.profile.mode === 'tianjin' ? t('纯血天津人模式') : t(g.profile.shop ? '街角小店' : '街角煎饼摊')), 43, 69, 11, '#c7b197', 'left', 260);
-        this.drawDecor(g);
         if (g.streak > 1 && !portrait)
-            this.text((getLanguage() === 'zh' ? `连对 ${g.streak} 单 · 连单分 ${g.bonusPoints}` : `${g.streak} in a row · ${g.bonusPoints} combo pts`), 42, 113, 13, '#fff1ae', 'left', 280);
+            this.text((getLanguage() === 'zh' ? `连对 ${g.streak} 单 · 连单分 ${g.bonusPoints}` : `${g.streak} in a row · ${g.bonusPoints} combo pts`), 42, 113, 13, '#fff1ae', 'left', 232);
         const action = nextAction(g);
         const stats = [['今日收入', '¥ ' + g.money, 567], [g.tutorial ? '新手练习' : '剩余时间', g.tutorial ? action.step + ' / ' + tutorialStepCount : `${Math.floor(Math.ceil(g.time) / 60)}:${String(Math.ceil(g.time) % 60).padStart(2, '0')}`, 716], ['顾客满意', g.ratings.length ? g.satisfaction + '%' : '—', 865]];
         for (const [label, value, x] of stats) {
@@ -237,38 +238,41 @@ export class Scene {
         for (const old of this.previousCustomers)
             if (!customers.some(v => v.id === old.id))
                 this.departures.push({ look: old.look, x: old.x, age: 0 });
+        // The portrait crop starts at y=102. Keep a full row for the canvas fringe above the nameplates.
+        const awningOnPhone = portrait && g.profile.equipped.includes('awning');
+        const nameY = awningOnPhone ? 125 : 104, nameH = awningOnPhone ? 21 : 27, personY = nameY + nameH + 4;
+        const guestWidth = g.profile.shop ? 134 : 174, hitHalf = g.profile.shop ? 66 : 84;
         customers.forEach((v, i) => {
-            const x = customerX(i, g.profile.shop);
-            let age = this.arrivals.get(v.id) ?? 0;
-            age += dt;
+            const x = customerX(i, g.profile.shop), age = (this.arrivals.get(v.id) ?? 0) + dt;
             this.arrivals.set(v.id, age);
-            const enter = Math.min(1, age / .4);
+            const enter = Math.min(1, age / .4), selected = v.id === g.target?.id;
             c.save();
             c.globalAlpha = enter;
-            const selected = v.id === g.target?.id;
             if (selected && g.started) {
-                this.ellipse(x, 305, 88, 19, '#ffe0a060');
-                this.panel(x - 61, 104, 122, 27, '#c25e38', 9);
-                this.text('正在制作', x, 123, 12, '#fff5d6');
+                this.ellipse(x, 305, g.profile.shop ? 65 : 88, 19, '#ffe0a060');
+                this.panel(x - 61, nameY, 122, nameH, '#c25e38', 9);
+                this.text('正在制作', x, nameY + nameH / 2 + 5, 12, '#fff5d6');
             }
             else {
-                this.panel(x - 55, 104, 110, 27, '#fff1d7e8', 9);
-                this.text(['学生', '上班族', '老街坊'][v.look], x, 123, 12, '#74513c');
+                this.panel(x - 55, nameY, 110, nameH, '#fff1d7e8', 9);
+                this.text(['学生', '上班族', '老街坊'][v.look], x, nameY + nameH / 2 + 5, 12, '#74513c');
             }
-            this.person(v.look, x, 135 + (1 - enter) * 24 + Math.sin(this.clock * 1.6 + i) * 1.5, g.profile.shop ? 134 : 174, 191);
+            this.person(v.look, x, personY + (1 - enter) * 24 + Math.sin(this.clock * 1.6 + i) * 1.5, guestWidth, 326 - personY);
             if (g.started) {
                 this.box(x - 53, 320, 106, 5, '#503c2b80', 3);
                 this.box(x - 53, 320, 106 * Math.max(0, v.patience / v.max), 5, v.patience < 30 ? '#c6563f' : '#8ea968', 3);
                 if (v.patience < 25)
-                    this.text('!', x + 66, 171, 24, '#fff1cc');
+                    this.text('!', x + (g.profile.shop ? 54 : 66), personY + 36, 24, '#fff1cc');
                 if ('recipe' in v) {
                     const entries = Object.entries(v.recipe).filter(([id]) => id !== 'batter').slice(0, 3);
                     this.panel(x - 59, 269, 118, 35, '#fff1d8eb', 8);
                     entries.forEach(([id, n], k) => { this.foodArt(id, x - 53 + k * 37, 271, 25, 22); this.text(String(n), x - 25 + k * 37, 297, 9, '#65462e'); });
                 }
-                this.hit('customer:' + v.id, x - (g.profile.shop ? 66 : 84), 102, g.profile.shop ? 132 : 168, 224);
-                if (selected && g.cooking.stage === 'bagged')
-                    this.focusRing({ x: x - 84, y: 134, w: 168, h: 184 });
+                this.hit('customer:' + v.id, x - hitHalf, 102, 2 * hitHalf, 224);
+                if (selected && g.cooking.stage === 'bagged') {
+                    const half = g.profile.shop ? 62 : 84;
+                    this.focusRing({ x: x - half, y: personY, w: 2 * half, h: 316 - personY });
+                }
             }
             c.restore();
         });
@@ -277,21 +281,15 @@ export class Scene {
         for (const d of this.departures) {
             c.save();
             c.globalAlpha = 1 - d.age / .4;
-            this.person(d.look, d.x + d.age * 90, 135, 174, 191);
+            this.person(d.look, d.x + d.age * 90, personY, guestWidth, 326 - personY);
             c.restore();
         }
-        const refill = g.inventory.refill, elapsed = 5 * (1 - refill / g.inventory.refillSeconds), phase = restockPhase(5 - elapsed), bossX = 1157 + (phase === 'fetch' ? Math.sin(elapsed / 1.3 * Math.PI) * 38 : phase === 'carry' ? -Math.sin((elapsed - 1.3) / 1.2 * Math.PI) * 45 : 0), bossBob = refill ? Math.sin(elapsed * 9) * 2 : 0;
-        this.person(3, bossX, 132 + bossBob, 143, 136);
-        this.hit('boss', 1068, 131, 184, 166);
-        this.panel(1075, 265, 177, 30, '#4b4934ed', 9);
-        const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
-        const refillText = refill ? (getLanguage() === 'zh' ? ({ fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' }[phase]) : ({ fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' }[phase])) + ' ' + refill.toFixed(1) + 's' : missing ? (getLanguage() === 'zh' ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : this.refillFlash > 0 ? t('补满') : t('库存充足');
-        this.text(refillText, 1163, 285, 13, '#ffefcd', 'center', 159);
-        if (refill)
-            this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
+        this.drawRestock(g, dt);
         // The near edge of the same street painting hides the feet of the people behind the counter.
         c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, counterY, 1280, 720 - counterY);
         drawIron(c, this.market);
+        if (g.cooking.heavyPlate)
+            this.drawHeavyRim();
         this.counter.bind(g.inventory);
         const heldEggs = g.pans.reduce((n, pan) => n + (pan.heldEgg ? 1 : 0), 0);
         for (const [id] of g.availableFoods) {
@@ -518,7 +516,6 @@ export class Scene {
                 this.sprite(f.index, x - 20, y - 20, 40, 40);
             c.restore();
         }
-        this.drawRestock(g, dt, bossX);
         const hovered = [...this.hits].reverse().find(h => this.pointer.x >= h.x && this.pointer.x < h.x + h.w && this.pointer.y >= h.y && this.pointer.y < h.y + h.h);
         const tip = hovered?.id || (this.touchAge ? this.touchFocus : '');
         const hint = tip.startsWith('food:') || tip.startsWith('order:') ? foodLabel(tip.split(':')[1], g.profile.mode === 'tianjin') :
@@ -1581,80 +1578,103 @@ export class Scene {
             this.text('按住蛋壳，向左或右拉开', 640, 590, 12, '#fff1c9', 'center', 318);
         }
     }
-    drawRestock(g, dt, bossX) {
-        const remaining = g.inventory.refill, c = this.ctx;
-        if (this.refillPrevious > 0 && !remaining)
+    drawHeavyRim() {
+        const c = this.ctx;
+        if (!this.heavyRim) {
+            const edge = c.createLinearGradient(416, 0, 866, 0);
+            for (const [i, color] of ['#78371a', '#ffd383', '#9b4c20', '#ffe69c', '#854228'].entries())
+                edge.addColorStop(i / 4, color);
+            this.heavyRim = edge;
+        }
+        // Trace the actual iron lip, leaving the cooking surface and handles exposed.
+        c.save();
+        c.beginPath();
+        c.ellipse(641, 502, 225, 101, 0, 0, Math.PI);
+        c.ellipse(641, 509, 225, 101, 0, Math.PI, 0, true);
+        c.closePath();
+        c.fillStyle = this.heavyRim;
+        c.fill();
+        c.lineWidth = 1.5;
+        c.strokeStyle = '#653919';
+        c.stroke();
+        c.beginPath();
+        c.ellipse(641, 502, 225, 101, 0, 0, Math.PI * 2);
+        c.lineWidth = 4;
+        c.strokeStyle = this.heavyRim;
+        c.stroke();
+        c.lineWidth = 1.2;
+        c.strokeStyle = '#fff0ad';
+        c.stroke();
+        c.restore();
+    }
+    drawRestock(g, dt) {
+        const c = this.ctx, { refill, refillSeconds } = g.inventory;
+        if (this.refillPrevious > 0 && !refill)
             this.refillFlash = 1;
-        this.refillPrevious = remaining;
+        this.refillPrevious = refill;
         this.refillFlash = Math.max(0, this.refillFlash - dt);
-        if (remaining) {
-            const elapsed = 5 * (1 - remaining / g.inventory.refillSeconds), phase = restockPhase(5 - elapsed);
-            if (phase !== 'fetch') {
-                c.save();
-                c.translate(bossX, 279);
-                if (phase === 'pour')
-                    c.rotate(-Math.sin((elapsed - 2.5) / 2.5 * Math.PI) * .24);
-                this.panel(-51, -14, 102, 52, '#b87a42', 7);
-                this.box(-43, -6, 86, 8, '#e5bc79', 2);
-                this.box(-43, 20, 86, 5, '#80542f', 2);
-                for (let j = 0; j < 3; j++) {
-                    c.strokeStyle = '#80542f';
-                    c.lineWidth = 3;
-                    c.beginPath();
-                    c.moveTo(-25 + j * 25, -10);
-                    c.lineTo(-25 + j * 25, 36);
-                    c.stroke();
-                }
-                if (g.inventory.refillSeconds < 5) {
-                    this.ellipse(-35, 40, 7, 7, '#423527');
-                    this.ellipse(35, 40, 7, 7, '#423527');
-                }
-                this.text(g.inventory.refillSeconds < 5 ? (getLanguage() === 'zh' ? '备料推车' : 'Supply cart') : '新鲜食材', 0, 18, 11, '#fff0c0', 'center', 90);
-                c.restore();
+        const elapsed = 5 * (1 - refill / refillSeconds), phase = restockPhase(5 - elapsed);
+        const bossX = 1157 + (phase === 'fetch' ? Math.sin(elapsed / 1.3 * Math.PI) * 38 : phase === 'carry' ? -Math.sin((elapsed - 1.3) / 1.2 * Math.PI) * 45 : 0);
+        const bob = refill ? Math.sin(elapsed * 9) * 2 : 0;
+        this.person(3, bossX, 132 + bob, 143, 136);
+        // The cart replaces the crate. Both stay inside the owner's area above the countdown.
+        if (refillSeconds === 3) {
+            const travel = easeFold(Math.min(elapsed / 1.3, 5 - elapsed));
+            const cartX = 1178 + (bossX - 37 - 1178) * travel;
+            this.ellipse(cartX + 37, 260, 32, 4, '#45240c61');
+            drawFixture(c, 'supplyCart', cartX, 200 + bob, 74, 63);
+        }
+        else if (refill && phase !== 'fetch') {
+            c.save();
+            c.translate(bossX, 230 + bob);
+            if (phase === 'pour')
+                c.rotate(-Math.sin((elapsed - 2.5) / 2.5 * Math.PI) * .24);
+            this.panel(-43, -21, 86, 42, '#b87a42', 7);
+            this.box(-36, -15, 72, 6, '#e5bc79', 2);
+            this.box(-36, 10, 72, 5, '#80542f', 2);
+            for (const x of [-22, 0, 22])
+                this.box(x - 1, -18, 2, 36, '#80542f', 1);
+            this.text('新鲜食材', 0, 5, 11, '#fff0c0', 'center', 77);
+            c.restore();
+        }
+        this.hit('boss', 1068, 131, 184, 166);
+        this.panel(1075, 265, 177, 30, '#4b4934ed', 9);
+        const missing = g.availableFoods.filter(([id]) => g.inventory.stock[id] < stockCapacity(id)).length;
+        const zh = getLanguage() === 'zh';
+        const label = refill ? (zh ? { fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' } : { fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' })[phase] + ' ' + refill.toFixed(1) + 's' :
+            missing ? (zh ? `补货 · ${missing} 种不足` : `Restock · ${missing} low`) : this.refillFlash > 0 ? t('补满') : t('库存充足');
+        this.text(label, 1163, 285, 13, '#ffefcd', 'center', 159);
+        if (refill)
+            this.box(1080, 291, 167 * (elapsed / 5), 3, '#e2c77b', 2);
+    }
+    drawDecor(g, portrait = false) {
+        const p = g.profile, c = this.ctx, owned = (id) => p.equipped.includes(id);
+        if (p.shop) {
+            this.box(282, 86, 776, 16, '#815233', 3);
+            for (const x of [287, 1021]) {
+                this.box(x, 93, 16, 235, '#754023', 3);
+                this.box(x + 4, 94, 3, 232, '#aa6c34', 1);
             }
         }
-        // Stock tiles take over when the delivery completes. The work surface stays clear during transit.
+        if (owned('awning'))
+            drawFixture(c, 'awning', 279, portrait ? 102 : 79, 786, portrait ? 22 : 24);
+        if (owned('sign')) {
+            if (portrait)
+                drawFixture(c, 'sign', 1111, 102, 92, 32);
+            else
+                drawFixture(c, 'sign', 352, 8, 190, 68);
+        }
+        if (owned('plant'))
+            drawFixture(c, 'plant', 994, 263, 69, 62);
+        // Even at five guests, the strip between the last guest and the owner is clear in both crops.
+        const themes = ['spring', 'dragon', 'autumn'];
+        const pieces = themes.filter(id => owned(id)), rewards = themes.filter(id => owned(id + '-reward'));
+        const pair = pieces.length > 0 && rewards.length > 0;
+        const top = portrait && owned('awning') ? 125 : 104;
+        const step = Math.min(56, Math.floor((263 - top) / Math.max(1, pieces.length, rewards.length)));
+        pieces.forEach((id, i) => drawFixture(c, id, pair ? 993 : 1008, top + i * step, pair ? 34 : 41, step - 2));
+        rewards.forEach((id, i) => drawFixture(c, `${id}-reward`, pair ? 1030 : 1007, top + i * step, pair ? 36 : 44, step - 2));
+        if (!portrait)
+            this.text((getLanguage() === 'zh' ? `钱包 ¥${p.wallet} · 魅力 ${charm(p)} · 等待 +` : `Wallet ¥${p.wallet} · Charm ${charm(p)} · Wait +`) + Math.round((patienceMultiplier(p) - 1) * 100) + '%', 25, 96, 11, '#ffebc4', 'left', 250);
     }
-    drawDecor(g) { const p = g.profile, c = this.ctx; const owned = (id) => p.equipped.includes(id); if (p.shop) {
-        this.box(333, 86, 609, 13, '#815233', 3);
-        for (const x of [333, 930])
-            this.box(x, 90, 12, 240, '#815233', 2);
-        this.panel(488, 85, 290, 25, '#795134', 5);
-        this.text('街角小店', 633, 104, 13, '#ffebc4');
-    } if (owned('awning')) {
-        for (let i = 0; i < 11; i++)
-            this.box(334 + i * 56, 83, 56, 20, i % 2 ? '#e9cf92' : '#a95c41', 6);
-    } if (owned('sign')) {
-        this.panel(28, 270, 205, 32, '#745235', 6);
-        this.text('手作热煎饼', 130, 293, 17, '#ffe8b5');
-    } if (owned('plant'))
-        for (const x of [50, 290]) {
-            this.box(x - 13, 303, 26, 21, '#aa6843', 4);
-            for (let j = 0; j < 5; j++)
-                this.ellipse(x + Math.sin(j * 2) * 13, 299 - Math.abs(Math.cos(j)) * 18, 8, 15, '#698e4c');
-        } if (owned('spring'))
-        for (const x of [353, 918]) {
-            this.box(x - 1, 107, 2, 25, '#e2b56c');
-            this.ellipse(x, 151, 19, 25, '#b94836');
-            this.box(x - 6, 173, 12, 5, '#e7b45e');
-            this.box(x - 1, 178, 2, 18, '#e7b45e');
-        } if (owned('dragon'))
-        for (const x of [355, 916])
-            this.path([[x, 119], [x - 22, 160], [x + 22, 160]], '#52774b', '#d5ba6b', 3); if (owned('autumn')) {
-        this.ellipse(913, 150, 27, 27, '#fff0af');
-        this.ellipse(907, 149, 8, 12, '#d1a75a');
-        this.ellipse(902, 135, 3, 9, '#d1a75a');
-        this.ellipse(910, 135, 3, 9, '#d1a75a');
-    } if (owned('spring-reward')) {
-        c.save();
-        c.translate(280, 277);
-        c.rotate(.785);
-        this.box(-19, -19, 38, 38, '#bb4d36', 2);
-        c.restore();
-        this.text('福', 280, 284, 21, '#f8d67e');
-    } if (owned('dragon-reward'))
-        for (let j = 0; j < 5; j++)
-            this.box(354 + j * 6, 180, 4, 55, ['#d16045', '#c7b951', '#53875e', '#618b9c', '#99647a'][j], 2); if (owned('autumn-reward'))
-        for (let j = 0; j < 5; j++)
-            this.text('✦', 380 + j * 115, 90, 18, '#ffe5a4'); this.text((getLanguage() === 'zh' ? `钱包 ¥${p.wallet} · 魅力 ${charm(p)} · 等待 +` : `Wallet ¥${p.wallet} · Charm ${charm(p)} · Wait +`) + Math.round((patienceMultiplier(p) - 1) * 100) + '%', 25, 96, 11, '#ffebc4', 'left', 300); }
 }
