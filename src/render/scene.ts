@@ -3,7 +3,7 @@ import {CounterStock,drawProp,drawIron} from './counter.js';
 import {charm,patienceMultiplier} from '../systems/progress.js';
 import {rotorWorking} from '../systems/equipment.js';
 import {t,getLanguage,foodLabel} from '../i18n.js';
-import {Game,foods,Food,Cooking,EggLayer,eggAreas,customerComment,stockCapacity,saltyDose} from '../systems/game.js';
+import {Game,foods,Food,Cooking,EggLayer,eggAreas,customerComment,stockCapacity,saltyDose,swatAt} from '../systems/game.js';
 import {Rect,trialView,stationRect,ticketSpace,toolRect,toolIds,nextAction,ingredientStatus,toolEnabled,griddle,customerX,restockPhase,clawGeometry,foldTarget,tutorialStepCount,insideGriddle} from '../ui.js';
 export interface Hit {id:string;x:number;y:number;w:number;h:number;}
 interface Effect {kind:'food'|'coin'|'text';age:number;life:number;x:number;y:number;tx:number;ty:number;index:number;label?:string;color?:string;}
@@ -253,13 +253,35 @@ export class Scene {
  // The selected recipe is a single icon checklist, with the no-cilantro exception explicit.
  if(!portrait&&g.target&&g.started&&!g.ended)this.drawTicket(g);
  // A short hand holds telescoping metal sections. Only the tool extends.
- const claw=clawGeometry(g);if(g.theft&&claw&&portrait)this.hit('slap',claw.hx-38,claw.hy-29,76,70);
- if(g.theft&&claw&&!portrait){const th=g.theft,{sx,sy,hx,hy,extension}=claw,angle=Math.atan2(hy-sy,hx-sx),distance=Math.hypot(hx-sx,hy-sy);c.save();c.translate(sx,sy);c.rotate(angle);c.lineCap='round';
+ const claw=clawGeometry(g);if(g.theft&&claw&&portrait&&!g.swatterActive&&!g.theft.slapped)this.hit('slap',claw.hx-38,claw.hy-29,76,70);
+ if(g.theft&&claw&&(!portrait||g.swatterActive)){const th=g.theft,{sx,sy,hx,hy,extension}=claw,angle=Math.atan2(hy-sy,hx-sx),distance=Math.hypot(hx-sx,hy-sy);c.save();c.translate(sx,sy);c.rotate(angle);c.lineCap='round';
  for(let i=0;i<3;i++){const end=distance*(i+1)/3;c.strokeStyle='#3f4b48';c.lineWidth=12-i*3;c.beginPath();c.moveTo(i*distance/3,0);c.lineTo(end,0);c.stroke();c.strokeStyle=['#c8d4ce','#e3eae3','#f7f4df'][i];c.lineWidth=7-i*2;c.beginPath();c.moveTo(i*distance/3,-1);c.lineTo(end,-1);c.stroke();}
  this.box(-13,-10,37,20,'#985537',6);this.box(-9,-7,27,5,'#d58a55',3);c.translate(distance,0);const jaw=extension>.8?6:13;c.strokeStyle=th.slapped?'#e3ac63':'#4a5d55';c.lineWidth=6;for(const sign of [-1,1]){c.beginPath();c.moveTo(-8,sign*4);c.lineTo(13,sign*jaw);c.lineTo(24,sign*jaw*.55);c.stroke();}c.strokeStyle='#dce4d7';c.lineWidth=2;for(const sign of [-1,1]){c.beginPath();c.moveTo(-7,sign*4);c.lineTo(13,sign*jaw);c.lineTo(24,sign*jaw*.55);c.stroke();}if(!th.slapped&&th.remaining<1.4)this.foodArt(th.food,6,-14,27,27);c.restore();
  c.save();c.translate(sx-7,sy-2);c.rotate(angle+Math.PI*.2);this.handArt(2,-5,-8,45,47);c.restore();
  if(th.slapped){c.strokeStyle='#fff1be';c.lineWidth=3;for(let j=0;j<5;j++){const a=j*1.25;c.beginPath();c.moveTo(hx+Math.cos(a)*25,hy+Math.sin(a)*25);c.lineTo(hx+Math.cos(a)*35,hy+Math.sin(a)*35);c.stroke();}}
- const labelX=Math.max(72,Math.min(1208,hx));this.panel(labelX-70,hy-56,140,23,th.slapped?'#e2ebc4':'#ffe3ab',7);this.text(th.slapped?'夹子收好啦':'快点夹子！ '+th.remaining.toFixed(1),labelX,hy-40,11,'#663b27','center',132);this.hit('slap',hx-38,hy-29,76,70);this.hit('slap',sx-24,sy-19,49,51);}
+ if(g.swatterActive){
+  // Swing at the hand holding the tongs, clear of the customer's face and the cooking surface.
+  const recoil=th.slapped?1-th.remaining/.65:0;
+  const windup=th.slapped?0:Math.max(0,(th.remaining-swatAt)/(3-swatAt));
+  const lift=windup*windup+Math.sin(recoil*Math.PI*.7);
+  c.save();c.globalAlpha*=Math.min(1,(1-windup)*5,(1-recoil)*3);
+  c.translate(sx+10+lift*64,sy-6-lift*48);
+  c.rotate(-1.1+windup*.7-recoil*.5);c.scale(.68,.68);
+  drawFixture(c,'swatter',-75,-68,240,185);c.restore();
+  if(th.slapped){
+   c.save();c.globalAlpha*=1-recoil;
+   for(let j=0;j<7;j++){
+    const a=j*Math.PI*2/7,r=32+24*recoil;
+    c.strokeStyle=j%2?'#ffb242':'#fff8cf';c.lineWidth=5;c.lineCap='round';
+    c.beginPath();c.moveTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r);
+    c.lineTo(sx+Math.cos(a)*(r+10),sy+Math.sin(a)*(r+10));c.stroke();
+   }
+   c.restore();
+  }
+ }else{
+ const labelX=Math.max(72,Math.min(1208,hx));this.panel(labelX-70,hy-56,140,23,th.slapped?'#e2ebc4':'#ffe3ab',7);this.text(th.slapped?'夹子收好啦':'快点夹子！ '+th.remaining.toFixed(1),labelX,hy-40,11,'#663b27','center',132);if(!th.slapped){this.hit('slap',hx-38,hy-29,76,70);this.hit('slap',sx-24,sy-19,49,51);}
+ }
+ }
  if(p.stage==='batter'){c.save();c.lineWidth=3;for(let i=0;i<16;i++){c.strokeStyle=p.batterSectors[i]?'#c7e5a0':'#ffe9b580';c.beginPath();c.ellipse(640,505,146,65,0,i/16*Math.PI*2+.035,(i+1)/16*Math.PI*2-.035);c.stroke();}const a=rotorWorking(g)?p.rotorAngle:((p.batterSectors.indexOf(false)+.5)/16)*Math.PI*2;c.fillStyle='#fff5c1';c.beginPath();c.arc(640+Math.cos(a)*146,505+Math.sin(a)*65,6,0,Math.PI*2);c.fill();c.strokeStyle='#795339';c.lineWidth=2;c.stroke();c.restore();}
  this.drawRotor(g);
  this.drawFoldGuide(g,action.focus.includes('fold:edge')||(!g.tutorial&&p.canFold()));
@@ -901,7 +923,6 @@ export class Scene {
   const carry=phase==='carry'?Math.sin((elapsed-1.3)/1.2*Math.PI):0;
   const bossX=1163+(phase==='fetch'?Math.sin(elapsed/1.3*Math.PI)*32:-23*carry);
   const bob=refill?Math.sin(elapsed*9)*2:0;
-  // The landscape auto-flip countdown occupies the strip just above the right-hand trays.
   const timerY=portrait?265:246;
   this.person(3,bossX,timerY-133+bob,143,136);
   // The cart replaces the crate. Both stay inside the owner's area above the countdown.

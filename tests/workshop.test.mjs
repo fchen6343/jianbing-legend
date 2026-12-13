@@ -25,7 +25,7 @@ test('clickable objects are inside the counter with distinct targets in all them
   g.profile.festival=theme;
   for(const room of ['equipment','shop']){
    const before=JSON.stringify(g.profile),items=upgradeItems(g,room);
-   assert.equal(items.length,room==='equipment'?8:6);
+   assert.equal(items.length,room==='equipment'?9:6);
    for(const item of items){
     const [x,y,w,h]=placements[item.id];
     assert.ok(x>=0&&y>=0&&x+w<=1040&&y+h<=680,item.id);
@@ -53,7 +53,7 @@ test('pan purchases enforce prerequisites even if the stale button is pressed tw
 });
 test('purchased tools activate, can be disabled and keep their state through save and restore',()=>{
  const g=model(1000);
- for(const [id,price] of Object.entries({warmer:12,rotor:90,flipper:145,heavyPlate:68,meteredBrush:32,supplyCart:48})){
+ for(const [id,price] of Object.entries({warmer:12,rotor:90,flipper:145,swatter:58,heavyPlate:68,meteredBrush:32,supplyCart:48})){
   const wallet=g.profile.wallet;
   for(const action of ['buy','disable','enable']){
    assert.equal(applyUpgrade(g,'equipment',id,action),true);
@@ -64,7 +64,7 @@ test('purchased tools activate, can be disabled and keep their state through sav
   }
  }
  const shift=new Game(Math.random,restoreProfile(JSON.stringify(g.profile)));
- assert.ok(shift.warmingActive&&shift.profile.rotorOn&&shift.profile.flipperOn);
+ assert.ok(shift.warmingActive&&shift.swatterActive&&shift.profile.rotorOn&&shift.profile.flipperOn);
  assert.ok(shift.cooking.heavyPlate&&shift.cooking.meteredBrush);
  assert.equal(shift.inventory.refillSeconds,3);
 });

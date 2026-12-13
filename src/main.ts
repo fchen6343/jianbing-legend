@@ -110,9 +110,6 @@ let panControlState='';
 function renderPanControls(){
  const live=screen==='service'&&!game.tutorial&&!game.paused;
  element('pans').hidden=!live||game.pans.length<2;
- const timer=element('flip-timer'),seconds=Math.ceil(3-game.cooking.autoFlipTime);
- timer.hidden=!live||game.cooking.autoFlipTime<=0;
- if(!timer.hidden)timer.textContent=bi('自动翻面 · '+seconds+' 秒','Auto flip · '+seconds+'s');
  if(!live||game.pans.length<2){panControlState='';return;}
  const cn=getLanguage()==='zh';
  const labels={empty:['空锅','Empty'],batter:['摊糊','Batter'],egg:['鸡蛋','Egg'],flipped:['加料','Fill'],folding:['折饼','Fold'],folded:['待装袋','Pack'],bagged:['待交餐','Serve']};
@@ -382,7 +379,7 @@ function onPress(e:PointerEvent){
    if(game.cooking.stage==='egg'&&game.cooking.eggSpread>=1&&requiresAnother){
     scene.notify('至少还要一颗蛋，按订单补齐再翻面');sound.play('error');return;
    }
-   success=game.cooking.flip();game.message=success&&!game.tutorial?'翻面完成，开始刷酱加配料':nextAction(game).detail;effect=success?id:'';}
+   success=game.cooking.flip(game.target?.recipe.egg);game.message=success&&!game.tutorial?'翻面完成，开始刷酱加配料':nextAction(game).detail;effect=success?id:'';}
   else if(id==='fold'){const undo=['folding','folded'].includes(game.cooking.stage);success=undo?game.cooking.undoFold():game.cooking.fold();game.message=success?(undo?'已展开，可以重新折饼':'按住饼的下沿，向上拖拢'):nextAction(game).detail;}
   else if(id==='bag'){success=game.cooking.bag();effect=success?'bag':'';game.message=success?'装袋完成，点击顾客交餐':game.cooking.stage==='folded'?'饼边还在合拢，马上就能装袋':'先把饼折好再装袋';}
   else if(id==='discard'){
@@ -393,7 +390,7 @@ function onPress(e:PointerEvent){
    }
    pendingDiscard=null;stopGesture();game.cooking=game.newPan();game.message='清空铁板，已用食材不会退回';
   }
-  else if(id==='slap'){success=game.slap();game.message=success?'叮！夹子收回去，想吃得先点单！':game.message;sound.play('flip');}
+  else if(id==='slap'){success=game.slap();if(success)sound.play('slap');}
   else if(id==='scrape')game.message=nextAction(game).detail;
   else if(id.startsWith('order:')){scene.touchFocus=id;scene.touchAge=2;return;}
   if(!id.startsWith('order:')){scene.notify(game.message,effect,game);if(success&&effect&&effect!=='serve')scene.toastAge=.78;if(!effect&&(id.startsWith('food:')||['scrape','flip','fold','bag','discard'].includes(id))){scene.touchFocus=id;scene.touchAge=1.5;}if(!success)sound.play('error');else if(id.startsWith('food:')&&id!=='food:egg')sound.play(id==='food:crisp'?'crisp':id==='food:batter'||id==='food:sweet'||id==='food:chili'?'pour':'sprinkle');else if(id==='flip'||id==='bag')sound.play(id);}
@@ -473,7 +470,12 @@ function frame(now:number){
    if(game.ended&&!saved)settle();
    else if(!game.paused){
     const wasRefilling=game.inventory.refill>0;
+    const wasSpreadingEgg=game.cooking.stage==='egg',wasBlocked=game.theft?.slapped;
     game.tick(dt);
+    if(wasSpreadingEgg&&game.cooking.stage==='flipped'){
+     stopGesture();sound.play('flip');scene.notify('自动翻面完成','flip',game);scene.toastAge=.72;scene.touchAge=0;
+    }
+    if(!wasBlocked&&game.swatterActive&&game.theft?.slapped)sound.play('slap');
     if(wasRefilling&&!game.inventory.refill)sound.play('sprinkle');
     if(game.ended&&!saved)settle();
     else{

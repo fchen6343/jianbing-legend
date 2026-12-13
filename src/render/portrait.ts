@@ -30,7 +30,7 @@ function trayCells(g:Game){
 const centerOf=(r:Rect)=>({x:r.x+r.w/2,y:r.y+r.h/2});
 export function portraitPoint(g:Game,x:number,y:number){
  if(g.tutorial&&contains(skipBox,x,y))return {x:172,y:259};
- if(g.theft&&contains(clawBox,x,y)){
+ if(g.theft&&!g.swatterActive&&!g.theft.slapped&&contains(clawBox,x,y)){
   const claw=clawGeometry(g);
   if(claw)return {x:claw.hx,y:claw.hy};
  }
@@ -69,7 +69,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   label(value,107+202*i,65,32,186);
  });
  patch(streetCrop,guests);
- if(g.theft){
+ if(g.theft&&!g.swatterActive){
   box(clawBox.x,clawBox.y,clawBox.w,clawBox.h,g.theft.slapped?'#44673e':'#ae4225');
   label(g.theft.slapped?'夹子收好啦':'快点夹子！ '+g.theft.remaining.toFixed(1),360,212,27,299);
  }else if(g.reaction){
