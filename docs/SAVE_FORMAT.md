@@ -1,7 +1,11 @@
 # 当前存档格式 / Current save format
 
-v0.17.1 仍是一个本机档案，**没有三槽、导出/导入或当前铁板恢复**。这些是后续 B 阶段内容，不能视为已完成。
-v0.17.1 still has one local profile, **not three slots, import/export or in-progress griddle recovery**. Those remain stage B work.
+v0.18.0 仍是一个本机档案，**没有三槽、导出/导入或当前铁板恢复**。这些是后续 B 阶段内容，不能视为已完成。
+v0.18.0 still has one local profile, **not three slots, import/export or in-progress griddle recovery**. Those remain stage B work.
+
+本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
+
+Existing saves remain valid. A preview or trial never creates a purchase. If an older profile reached six correct orders for a festival but lacks the reward item, select Display in that festival to restore it for free.
 
 浏览器键 / Browser key: `jianbing-legend:progress`. JSON `version:1`.
 

@@ -25,7 +25,11 @@ npm run dev
 - [开发日志 / Development log](DEVLOG.md)
 - [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
 
-## v0.17.1 · 操作、经营与发行测试 / Cooking and release tests
+## v0.18.0 · 点选摊位升级 / Upgrade the stall
+
+从「摊位经营」或收摊结算进入「设备商店」和「装饰与经营」。点灰色物件先看价格和效果，确认后扣款，物件在原位亮起。二号锅解锁后才能添三号锅。带暂停标记的物件已经买过，可以免费重新启用。试用自动摊糊和预览装饰都不花钱。
+
+Open Equipment or Decor from Manage stall or the daily summary. Select any gray object to inspect its effect and price. Confirm to install it in color. Buy the second griddle before the third. You can reactivate items marked with a pause symbol for free. Test the spreader or preview decor before buying.
 
 首日先做一张单蛋薄脆，再练葱花和香菜。第三单不要香菜，第四单双蛋。开局留出四分钟学做单，之后每天两分半。暂停菜单可以提前收摊。出餐结算后可选择设备、装饰和下一天的玩法。
 

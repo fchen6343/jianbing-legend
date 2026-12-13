@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 import {Game,foods,foldTarget} from '../dist/js/systems/game.js';
 import {ProfileStore,freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
 import {initialLanguage} from '../dist/js/i18n.js';
-import {stationRect,toolRect,toolEnabled} from '../dist/js/ui.js';
+import {stationRect,toolRect,toolEnabled,trialPoint,trialView,griddle} from '../dist/js/ui.js';
 import {portraitPoint} from '../dist/js/render/portrait.js';
 import {spreadBatter,spreadEgg,crackEgg,completeFold} from './helpers.mjs';
 
@@ -15,6 +15,22 @@ test('first launch follows the system with English fallback and honors an explic
  assert.equal(initialLanguage('zh','en-US'),'zh');
  assert.equal(initialLanguage('en','zh-CN'),'en');
  assert.equal(initialLanguage('unknown','zh-CN'),'zh');
+});
+
+test('multi-pan touch and free trial follow the visible zoomed griddle',()=>{
+ const g=new Game(Math.random,{...freshProfile(),panCount:3});
+ assert.deepEqual(portraitPoint(g,360,432),{x:-100,y:-100});
+ const trial=new Game();
+ trial.addFood('batter');
+ for(let i=0;i<=40;i++){
+  const x=griddle.x+140*Math.cos(i*Math.PI/20),y=griddle.y+60*Math.sin(i*Math.PI/20);
+  const finger=portraitPoint(g,(x-364)*720/552,450+(y-376)*294/251);
+  assert.ok(Math.hypot(x-finger.x,y-finger.y)<1e-6);
+  const preview=trialPoint((x-trialView.x)/trialView.w,(y-trialView.y)/trialView.h);
+  assert.ok(Math.hypot(x-preview.x,y-preview.y)<1e-6);
+  trial.cooking.drag(preview.x,preview.y,15);
+ }
+ assert.equal(trial.cooking.stage,'egg');
 });
 
 test('portrait routes each ingredient, tool, guest and griddle location to the matching action',()=>{

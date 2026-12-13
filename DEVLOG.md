@@ -1,5 +1,15 @@
 # 开发日志 / Development log
 
+## 2026-12-13 · v0.18.0
+
+经营中心保留设备商店和装饰与经营两个入口。设备台有八个可点选的实物，店面有开店、三种常规装饰、当前节日装饰和奖励。节日切换会换掉最后两处展示。试摆不扣费，购买与关闭分别检查物品、余额和前置条件。旧档保留原有的锅位和开关。
+
+在本地隔离存档中，钱包 ¥500，点击厚底锅的升级按钮后剩 ¥432，锅身由灰转彩。切到中秋店面，预览月兔灯仍为 ¥432。最初 568 像素宽时第三个锅位挡住首位顾客，英文绿植标签也被盖住，新增的小横屏检查还发现手写招牌的按钮超出底边。调整分栏和名称，移开切锅按钮，放大试用铁板。复看 568 × 320 和 320 × 568 的完整装修场景，锅位已避开顾客和操作区。营业场景用同一套装饰图，备料车和木箱互斥。
+
+[Chrome verification](https://github.com/fchen6343/jianbing-legend/actions/runs/49115320362) passed 105 automated tests. It checked the kitchen and storefront at 390 × 844, 640 × 480, 844 × 390 and 1280 × 720, then tapped each English target at 320 × 568 and 568 × 320. A touch drag completed the free trial without a deduction. Checks also covered double taps, stale saves and five-seat layout boundaries. Three complete orders exercised mouse practice, simulated portrait touch with a salty result, and automatic spreading followed by manual finishing. The separate GamePix test archive ran inside a mock SDK frame. Live advertising and platform review remain pending.
+
+以上使用浏览器与模拟触屏。实体手机的手感、真人连续十单体验和长期经济平衡仍需验收。
+
 ## 2026-12-12 · v0.17.1
 
 A live connection check transferred the art but needed three attempts for the script. The online loader now retains the successful file, retries a transient failure up to twice and keeps the progress bar monotone. An idle stream times out after 15 seconds without data.

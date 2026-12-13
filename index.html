@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.17.1">
+<meta name="application-version" content="0.18.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -10,12 +10,11 @@
 #loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#34271f;color:#ffe8bb;font-size:clamp(14px,2vw,25px);margin:0}#loading[hidden]{display:none}.loading-inner{width:min(78vw,320px);text-align:center;padding:16px}.loading-inner p{margin:0 0 12px}.loading-inner progress{display:block;width:100%;height:9px;accent-color:#ecae70}.loading-inner span{font-size:14px;font-variant-numeric:tabular-nums}#loading:not([hidden])~*{visibility:hidden}[hidden],#management [hidden],#lobby[hidden],#toolbar[hidden]{display:none!important}
 </style>
 <style data-play>
-#management{position:absolute;right:1.6%;top:13%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:23%}#management button,dialog button{font:600 13px system-ui;background:#805239;color:#fff5dd;border:1px solid #c59d6d;border-radius:8px;padding:9px 12px;cursor:pointer}#management button{font-size:clamp(9px,1vw,13px);padding:6px 9px}button:disabled{opacity:.45;cursor:default}dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;border:1px solid #d6b788;border-radius:20px;padding:25px;background:#fff5df;color:#563c2b;box-shadow:0 15px 100px #0008}dialog::backdrop{background:#21190edb}dialog h2{margin:0}dialog p{line-height:1.5;font-size:13px}dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-25px;padding:12px 0;background:#fff5df;z-index:1}.shop-balance{font-weight:bold;font-size:19px!important}.shop-settings{display:grid;grid-template-columns:1fr 1fr;gap:20px}.decor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.decor-grid article{background:#efdfbd;border-radius:12px;padding:15px}.decor-grid h3{font-size:16px}.festival-tabs{display:flex;gap:8px;flex-wrap:wrap}button[aria-pressed=true]{background:#b95d38!important}#save-status{position:fixed;bottom:0;background:#6d312b;color:white;font-size:12px;margin:0}@media(max-width:600px){.decor-grid{grid-template-columns:1fr 1fr}.shop-settings{grid-template-columns:1fr}dialog{padding:15px}dialog header{top:-15px}}
-#decor-preview{width:100%;max-width:640px;aspect-ratio:16/9;height:auto;border-radius:12px;display:block;touch-action:auto}button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.equipment-details,.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.equipment-details{justify-content:space-between;background:#f0e1bd;padding:15px;border-radius:12px}.equipment-details h3{margin:0}.equipment-details p{margin:7px 0}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}.equipment-details+.equipment-details{margin-top:10px}
+#management{position:absolute;right:1.6%;top:13%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:23%}#management button,dialog button{font:600 13px system-ui;background:#805239;color:#fff5dd;border:1px solid #c59d6d;border-radius:8px;padding:9px 12px;cursor:pointer}#management button{font-size:clamp(9px,1vw,13px);padding:6px 9px}button:disabled{opacity:.45;cursor:default}dialog{width:min(920px,94vw);max-height:90vh;overflow:auto;border:1px solid #d6b788;border-radius:20px;padding:25px;background:#fff5df;color:#563c2b;box-shadow:0 15px 100px #0008}dialog::backdrop{background:#21190edb}dialog h2{margin:0}dialog p{line-height:1.5;font-size:13px}dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-25px;padding:12px 0;background:#fff5df;z-index:1}button[aria-pressed=true]{background:#b95d38!important}#save-status{position:fixed;bottom:0;background:#6d312b;color:white;font-size:12px;margin:0}@media(max-width:600px){dialog{padding:15px}dialog header{top:-15px}}
+button{touch-action:manipulation}dialog button{min-height:44px}#management button{min-height:32px}#equipment-preview{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;touch-action:none}.bench-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bench-controls{margin-top:12px}#bench-status{min-height:20px;font-weight:600;color:#4d7444}#management button[hidden]{display:none}#game-shell{container-type:inline-size}#lobby{position:absolute;left:7%;top:10%;width:47%;height:81%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#fff2db}#lobby h1{font:700 clamp(23px,5.4cqw,70px)/1.14 Georgia,"Songti SC",serif;letter-spacing:.02em;margin:.12em 0;color:#fff4d5}#lobby-day{font-weight:700;letter-spacing:.12em;color:#f4c57d;margin:0;font-size:1.65cqw}#lobby-summary{font-size:1.65cqw;margin:.7em 0 1.3em;color:#f0d9b4}#open-day{border:1px solid #f4b57b;background:#b7522f;color:white;border-radius:9px;font:bold 1.85cqw system-ui;padding:.65em 2.1em;cursor:pointer}#management{position:static;justify-content:flex-start;max-width:100%;gap:.65cqw;margin-top:1.5cqw}#management button{font-size:clamp(10px,1.45cqw,19px);min-height:0;background:#483527dc;color:#ffedcb;padding:.6em .85em}#settings-dialog,#mode-dialog{width:min(520px,92vw)}.settings-list{display:grid;gap:10px}.settings-list button{text-align:left}
 #pans,#flip-timer{position:absolute;left:1.6%;top:39%;display:flex;gap:.35cqw}#pans button,#flip-timer{font:600 clamp(9px,1.1cqw,15px) system-ui;color:#fff3d3;background:#44362bed;border:1px solid #ad906d;border-radius:7px;padding:.55em .65em}#flip-timer{top:42.7%;pointer-events:none}
 #home-open{position:absolute;z-index:1;top:3%;left:2%;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid #ad8a62;background:#453125ed;color:#ffe5b3;cursor:pointer}#home-open:hover,#home-open:focus-visible{background:#805338;color:#fff4d6;outline:2px solid #e7bc73}
 .brush-dose{font-weight:600}.brush-dose select{min-height:32px;border:1px solid #bc9970;border-radius:5px;background:#fff5df;color:#5a3b26}
-
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #game-shell{isolation:isolate}
 #game-shell canvas{touch-action:none;-webkit-touch-callout:none}
@@ -48,18 +47,20 @@ button:focus-visible,select:focus-visible{outline:3px solid #e8b45f;outline-offs
 #game-shell[data-screen="summary"] #lobby h1{font-size:4.4cqw}
 #game-shell[data-screen="summary"] #lobby-summary{font-weight:650;color:#ffda94;margin:.22em 0;font-size:clamp(15px,2.3cqw,26px)}
 #game-shell[data-screen="summary"] #festival-goal{font-size:clamp(12px,1.3cqw,17px);margin-bottom:.7em}
-#pans{top:36%;left:1.4%;gap:4px}
-#pans button,#flip-timer{padding:.58em .62em;min-height:32px;font-size:clamp(11px,1.15cqw,15px)}
+/* The first guest's card starts at x=314 on a 1280px five-seat stall. */
+#pans{left:1.1%;top:auto;bottom:55.7%;width:21.8%;gap:clamp(2px,.32cqw,5px);display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}
+#pans button{min-width:0;display:flex;align-items:center;justify-content:center;gap:.24em;white-space:nowrap}
+#pans button span:first-child{color:#ffe59f;font-weight:800}
+#pans button,#flip-timer{padding:.38em .12em;min-height:36px;font-size:clamp(10px,1.03cqw,15px)}
+@media(orientation:landscape){
+ #pans button{flex-direction:column;gap:.12em;line-height:1.12;min-height:clamp(38px,4cqw,53px);font-size:clamp(10px,1.19cqw,16px)}
+}
 #pans button[data-hot=true]{border:2px solid #ffe3a7;background:#9e361a!important}
 #flip-timer{top:auto;bottom:54%;left:auto;right:1.8%;min-height:0;font-size:clamp(10px,1.15cqw,15px);padding:4px 9px}
 dialog{overscroll-behavior:contain;touch-action:pan-y}
 dialog header{border-bottom:1px solid #dec49c;margin-bottom:12px;z-index:3}
 dialog button:hover:enabled{background:#9e5030}
 dialog h2{font-size:clamp(20px,3vw,27px)}
-.equipment-details>div:first-child{flex:1 1 240px}
-.equipment-details h3{color:#603720;font-size:17px}
-.equipment-details p{max-width:62ch}
-.equipment-details button{white-space:normal}
 #brush-dose{font-size:16px;min-height:40px;padding:3px 9px}
 #save-status:empty{display:none}
 #save-status{z-index:6;pointer-events:none;border-radius:6px;padding:4px 8px;max-width:95vw}
@@ -70,10 +71,8 @@ dialog h2{font-size:clamp(20px,3vw,27px)}
  #lobby-summary{margin:.3em 0 .8em}
  #management button{padding:.45em .6em}
  #day-receipt{padding:7px 0;margin:4px 0 7px;gap:2px 15px}
- #pans{top:35%;max-width:38%;gap:2px}
- #pans button{padding:4px;min-width:45px;line-height:1.1}
+ #pans button{padding:3px 0}
  #flip-timer{bottom:54.5%;right:1%}
- .equipment-details{padding:11px}
  dialog{padding:14px}dialog header{top:-14px;padding:6px 0}
 }
 @media(orientation:portrait){
@@ -95,11 +94,184 @@ dialog h2{font-size:clamp(20px,3vw,27px)}
  #game-shell[data-screen="summary"] #lobby{top:37%;height:62%}
  #game-shell[data-screen="summary"] #lobby-summary{font-size:5.3cqw}
  #game-shell[data-screen="summary"] #festival-goal{font-size:3.9cqw}
- #pans{top:30%;left:1.5%;gap:3px}
- #pans button{min-height:32px;padding:4px 6px;font-size:3cqw}
- #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw}
+ #pans{top:30%;bottom:auto;left:1.5%;width:65%;height:5.45%;gap:3px}
+ #pans button{min-height:0;height:100%;padding:0;line-height:1.12;font-size:3.25cqw}
+ :lang(en) #pans button{flex-direction:column;gap:0}
+ #flip-timer{bottom:auto;top:30.3%;right:1%;font-size:3cqw;max-width:31%;padding:3px 1.4cqw}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
+/* The whole counter is the upgrade menu. Each target includes artwork and its nameplate. */
+dialog.stall-room{
+ --ws-height:min(98dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6px));
+ inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 6px);max-height:var(--ws-height);
+ width:min(96vw,1390px,calc((var(--ws-height) - 86px)*2.07));
+ padding:0;background:#543322;color:#552f22;border:3px solid #65361f;border-radius:23px;
+ box-shadow:0 0 0 2px #f0b86b,0 20px 90px #160b0999;overflow:auto;scrollbar-width:thin;
+ container-type:inline-size;font-weight:600;
+}
+.stall-room::backdrop{background:#20150fcb;backdrop-filter:blur(6px)}
+.stall-room header{
+ position:relative;top:0;margin:0;border:0;padding:clamp(5px,1cqw,14px) 1.6cqw;gap:2cqw;
+ background:linear-gradient(#72432b,#492818);box-shadow:inset 0 -3px #ac7545;z-index:2
+}
+.stall-room h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.stall-room button{font-weight:800;font-size:clamp(12px,1.45cqw,19px);border:0}
+.stall-room :is(button,select):focus-visible{outline:3px solid #fff3ae;outline-offset:-3px;box-shadow:0 0 0 2px #412112!important}
+.stall-room header>button{border-radius:50%;display:grid;place-items:center;flex:none;width:clamp(42px,4.2cqw,54px);aspect-ratio:1;min-height:42px;padding:0;color:#ffebbc;background:#3b2015;box-shadow:0 1px 1px #bc8559,inset 0 2px 5px #150d0990}
+.stall-room nav{flex:1;display:flex;align-items:center;gap:1cqw}
+.stall-room nav button,.ws-themes button{border-radius:10px;color:#efd1a6;background:transparent;padding:0 1.5cqw;box-shadow:none;min-height:clamp(42px,4cqw,52px)}
+.stall-room nav button[aria-pressed=true],.ws-themes button[aria-pressed=true]{background:linear-gradient(#fff2bc,#f2bf74)!important;color:#592f19;box-shadow:0 3px #85421c,inset 0 2px #fff4ce}
+.ws-wallet{display:flex;gap:.75cqw;align-items:center;margin-left:auto;padding:.3em .85em .3em .4em;background:#331d15;color:#ffde99;font-size:clamp(14px,1.9cqw,26px);border-radius:40px;box-shadow:0 1px 1px #b68052;font-variant-numeric:tabular-nums}
+.ws-wallet b{display:grid;place-items:center;border-radius:50%;width:1.55em;aspect-ratio:1;background:linear-gradient(#fff4a7,#ef9a28);border:2px solid #ffdb6b;box-shadow:inset 0 0 0 2px #e59928;color:#a95b1d;font-size:.86em}
+.ws-layout{display:grid;grid-template-columns:minmax(0,1fr) max(27%,158px);align-items:center;isolation:isolate}
+.ws-paints{position:absolute;pointer-events:none}
+.ws-stage{position:relative;width:100%;aspect-ratio:1040/680;isolation:isolate;container-type:inline-size}
+.ws-stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stall-room button.ws-slot,.stall-room button.ws-slot[aria-pressed=true]{
+ display:block;position:absolute;background:none!important;min-height:0;min-width:0;padding:0;border:none;
+ box-shadow:none;outline:0;isolation:isolate;border-radius:40%;transition:none;transform:none;
+}
+.ws-slot::before{
+ content:"";position:absolute;inset:74% 7% -2%;z-index:-1;
+ background:radial-gradient(ellipse,#431b0b8a,transparent 72%);pointer-events:none
+}
+.ws-slot[data-slot=awning]::before,.ws-slot[data-slot=sign]::before{opacity:0}
+.ws-slot::after{
+ content:"";position:absolute;inset:-5% -8%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse,#ffefad 10%,#ffe48199 41%,transparent 72%);opacity:0
+}
+.ws-art{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 .55cqw .32cqw #49271085)}
+.ws-slot .ws-art{transform-origin:50% 88%;transition:transform .16s ease-out,filter .22s}
+.ws-slot[data-state=locked]:not(.ws-preview) .ws-art{filter:grayscale(1) contrast(.75) brightness(1.21) drop-shadow(0 0 2px #fffbec) drop-shadow(0 .5cqw .35cqw #4b210b88)}
+.ws-slot[data-state=off] .ws-art{filter:saturate(.55) brightness(.83) drop-shadow(0 .4cqw .2cqw #42251666)}
+.ws-slot:is([aria-pressed=true],:focus-visible)::after{opacity:1}
+.ws-slot:focus-visible{outline:3px dashed #fff7bd!important;outline-offset:0!important;z-index:2}
+.ws-slot[aria-pressed=true]{z-index:1}
+.ws-slot[data-slot=pan3][data-state=locked] .ws-tag b{font-size:1em}
+.ws-slot[aria-pressed=true] .ws-art{transform:translateY(-.55cqw) scale(1.03)}
+@media(hover:hover){
+ .ws-slot:hover .ws-art{transform:translateY(-.8cqw) scale(1.045)}
+ .ws-slot:hover::after{opacity:.62}
+ .stall-room nav button:hover,.ws-themes button:hover{background:#98613c}
+}
+.ws-slot:active .ws-art{transform:scale(.97)}
+.ws-tag{
+ position:absolute;display:flex;align-items:center;left:50%;bottom:0;transform:translate(-50%,48%);gap:.4em;
+ border:1px solid #ac734c;border-radius:50px;background:linear-gradient(#64402b,#3e2318);color:#fff2cc;
+ white-space:nowrap;line-height:1;padding:.16em .68em .16em .22em;font-size:clamp(10px,2.05cqw,21px);font-weight:800;
+ box-shadow:0 .17em .24em #3c1e125c;pointer-events:auto
+}
+.ws-tag b{display:grid;place-items:center;width:1.48em;height:1.48em;color:#813d15;background:#f7c357;border-radius:50%;box-shadow:inset 0 1px #ffe999;font-weight:900}
+.ws-slot[data-state=active] .ws-tag b{color:white;background:#438050}
+.ws-slot[data-state=off] .ws-tag b{color:#f8e9bc;background:#745945}
+.ws-slot[aria-pressed=true] .ws-tag{box-shadow:0 0 0 .14em #fff3af,0 .24em .39em #50240b80;background:#aa3b20;border-color:#d67b46;color:white}
+.ws-slot.ws-preview .ws-tag{background:#17615d;border-style:dashed;border-color:#ffefaa;padding-inline:.65em}
+.ws-preview-label,.ws-preview .ws-tag b,.ws-preview .ws-tag-name{display:none}
+.ws-preview .ws-preview-label{display:inline}
+.ws-slot[data-slot=awning] .ws-tag{bottom:17%}
+.ws-slot[data-slot=plant] .ws-tag{bottom:1%}
+.ws-slot[data-slot=shop] .ws-tag{bottom:2%}
+@container (max-width:430px){
+ .ws-slot[data-slot=sign] .ws-tag{bottom:12%}
+ .ws-slot[data-slot=shop] .ws-tag{bottom:7%}
+}
+/* The lower strip occupies 12.1% of a 1040 × 680 stage. Extend it below the art on small screens. */
+.ws-stage:has(.ws-themes){margin-bottom:max(0px,calc(46px - 7.9%))}
+.ws-themes{position:absolute;display:flex;justify-content:center;align-items:center;inset:87.9% 0 0;min-height:46px;gap:1.4cqw;background:#402619}
+.ws-themes button{font-size:clamp(11px,2.2cqw,20px);min-height:40px;height:74%;padding:0 1.4cqw;white-space:nowrap}
+.ws-themes small{font-size:.86em;font-variant-numeric:tabular-nums}
+.ws-note{
+ background:linear-gradient(105deg,#ecd39d66,transparent 9%),#fff1ce;align-self:stretch;
+ border-left:.56cqw solid #774025;padding:2.4cqw 1.85cqw 1.9cqw;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:1.25cqw;text-align:center;box-shadow:inset 0 0 0 .44cqw #f2dbab
+}
+.ws-sample{position:relative;width:100%;flex:1;min-height:30px;max-height:12.4cqw;background:radial-gradient(ellipse,#f9d789 0,transparent 69%)}
+.ws-sample svg{position:absolute;inset:0;margin:auto;height:100%;width:88%;filter:drop-shadow(0 .42cqw .25cqw #94572b55)}
+.ws-info{width:100%;min-width:0;overflow-wrap:anywhere}
+.ws-state{color:#a1532b;font-size:clamp(11px,1.26cqw,17px);line-height:1.3;letter-spacing:.06em;font-weight:750}
+.ws-note h3{font-size:clamp(16px,2.21cqw,32px);line-height:1.18;margin:.35em 0;color:#542e1d;text-wrap:balance}
+.ws-note p{margin:.45em 0 0;font-size:clamp(12px,1.36cqw,19px);text-wrap:pretty;line-height:1.46;font-weight:550;color:#734227}
+.ws-actions{width:100%;display:grid;gap:.8cqw;margin-top:auto}
+.ws-hint{font-size:clamp(11px,1.35cqw,19px);font-weight:750;color:#436540}
+.ws-hint[data-short=true]{color:#ae4228}
+.ws-actions button{border-radius:11px;padding:.5em .25em;min-height:clamp(40px,4.2cqw,56px);line-height:1.15}
+.ws-actions .ws-confirm{background:linear-gradient(#df6a35,#b13c20);box-shadow:inset 0 2px #ffc184,0 3px #802c1f;color:#fff3d8;font-size:clamp(14px,1.72cqw,24px)}
+.ws-actions .ws-confirm:disabled{opacity:1;background:#ddc7a1;color:#62442f;box-shadow:0 2px #ae8961}
+.ws-actions .ws-secondary,.ws-dose select{background:#f4dda9;color:#733a20;border:1px solid #c49c70;box-shadow:0 2px #bc8d5e}
+.ws-actions .ws-secondary:hover:enabled{background:#f7d48c}
+.ws-actions .ws-secondary[aria-pressed=true]{background:#17615d!important;color:#fff8d7;border-color:#154843}
+.ws-dose{font-size:clamp(11px,1.32cqw,18px);display:flex;align-items:center;justify-content:center;gap:.5em}
+.ws-dose #brush-dose{min-height:40px;max-width:100%;border-radius:8px;padding:3px;font-size:clamp(12px,1.4cqw,18px)}
+.ws-install .ws-art{animation:ws-pop .56s cubic-bezier(.2,.82,.31,1.14)}
+.ws-install i{position:absolute;pointer-events:none;left:10%;top:19%;height:4.6cqw;width:4.6cqw;background:#fffbe3;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);opacity:0;animation:ws-star .7s ease-out}
+.ws-install i:nth-of-type(2){left:77%;top:50%;animation-delay:.12s}
+.ws-install i:nth-of-type(3){left:58%;top:10%;animation-delay:.19s}
+.ws-install i:nth-of-type(4){left:18%;top:67%;animation-delay:.08s}
+@keyframes ws-pop{0%{transform:scale(.78) translateY(-10%);filter:grayscale(1)}50%{transform:scale(1.1,.93)}80%{transform:scale(.98,1.05)}}
+@keyframes ws-star{0%{opacity:0;transform:scale(.2) translateY(80%)}35%{opacity:1}100%{opacity:0;transform:scale(1.25) translateY(-90%) rotate(35deg)}}
+.ws-trial{padding:1.1cqw 2cqw;background:#fff1ce;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ws-trial #equipment-preview{max-width:min(100%,99dvh)}
+.ws-trial #bench-status{margin:0;text-align:center;line-height:1.3;text-wrap:balance}
+.ws-trial .bench-controls{justify-content:center;margin:0;gap:6px}
+@media(max-width:960px) and (orientation:landscape),(max-height:540px) and (orientation:landscape){
+ dialog.stall-room{width:min(99vw,max(472px,calc((var(--ws-height) - 62px)*2.07)));border-width:2px;border-radius:14px}
+ .stall-room header{padding:4px 1.6cqw}
+ .ws-note{padding:1cqw 1.25cqw;gap:.65cqw}
+ .ws-sample{max-height:9cqw}
+ .ws-note h3{margin:.15em 0;font-size:clamp(15px,2.1cqw,21px)}
+ .ws-note p{font-size:clamp(11px,1.5cqw,14px);line-height:1.27;margin-top:.3em}
+}
+@media(orientation:landscape) and (min-height:480px){
+ .ws-sample{max-height:16cqw}
+ .ws-note{gap:1.5cqw}
+ .ws-actions{margin-top:0}
+}
+@media(orientation:landscape) and (max-height:380px){
+ /* A larger share for the details keeps two-line descriptions and both actions on screen. */
+ dialog.stall-room{width:min(99vw,calc((var(--ws-height) - 68px)*2.23))}
+ .ws-layout{grid-template-columns:minmax(0,1fr) max(33%,162px)}
+ .ws-note{padding:5px 7px 8px;gap:3px}
+ .ws-note h3{font-size:14px;line-height:1.1}
+ .ws-note p{margin:2px 0;line-height:1.2}
+ .ws-sample{min-height:26px;max-height:8cqw}
+ .ws-actions{gap:3px}
+ .ws-actions button{min-height:36px;padding:.32em .1em}
+ .ws-tag{padding-inline:.2em .45em;gap:.22em}
+}
+@media(max-width:960px) and (orientation:landscape) and (min-width:480px),(max-height:540px) and (orientation:landscape) and (min-width:480px){
+ /* Keep the trial griddle and every control on screen together. */
+ dialog.stall-room:has(.ws-trial){width:min(99vw,calc((var(--ws-height) - 80px)*16/9 + 196px))}
+ .ws-trial{display:grid;grid-template-columns:minmax(0,1fr) clamp(166px,24cqw,195px);grid-template-rows:auto auto auto;gap:8px 1.4cqw;padding:1.3cqw}
+ .ws-trial #equipment-preview{grid-area:1/1/-1/2;justify-self:center;max-width:min(100%,calc((var(--ws-height) - 82px)*16/9))}
+ .ws-trial .bench-controls{display:grid;grid-template-columns:1fr 1fr}
+ .ws-trial .bench-controls button{padding:4px 3px;line-height:1.2}
+ .ws-trial #bench-status{font-size:12px;min-height:3.9em}
+}
+@media(orientation:portrait),(max-width:479px){
+ dialog.stall-room{width:min(98vw,820px);border-width:2px;border-radius:16px}
+ .stall-room nav button{padding:0 2cqw}
+ .stall-room header{gap:1.4cqw;padding:8px 2cqw}
+ .ws-wallet{padding-right:.55em}
+ .ws-layout{display:flex;flex-direction:column}
+ .ws-note{display:grid;grid-template-columns:27% minmax(0,1fr);border:0;text-align:left;padding:4cqw;gap:2.2cqw 4cqw}
+ .ws-sample{height:23cqw;max-height:23cqw}
+ .ws-state{font-size:clamp(11px,3.1cqw,18px)}
+ .ws-note h3{font-size:clamp(18px,5.4cqw,30px);margin:.15em 0}
+ .ws-note p{font-size:clamp(13px,3.5cqw,19px);margin:.15em 0}
+ .ws-actions{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:2cqw}
+ .ws-actions button{padding:.5em .7em;min-height:44px;font-size:clamp(12px,3.4cqw,20px)}
+ .ws-actions .ws-confirm{font-size:clamp(14px,3.8cqw,23px)}
+ .ws-hint{font-size:clamp(11px,3.05cqw,18px)}
+ .ws-actions:has(.ws-secondary,.ws-dose) .ws-hint{grid-column:1/-1;grid-row:1;text-align:center}
+ .ws-dose #brush-dose{min-height:44px;font-size:16px;min-width:0}
+ .ws-tag{font-size:clamp(9px,2.6cqw,16px);gap:.25em;padding:.12em .45em .12em .18em}
+ .ws-themes button{padding:0 1.2cqw;font-size:clamp(10px,3.15cqw,19px)}
+ .ws-trial{padding:2.5cqw}
+ .ws-trial .bench-controls{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ .ws-trial .bench-controls button{font-size:12px;padding:5px 7px}
+}
+@media(prefers-reduced-motion:reduce){.ws-slot *{animation:none!important;transition:none!important}}
 </style>
 <main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>
 <nav id="toolbar"><button id="pause" type="button">Ⅱ</button></nav>

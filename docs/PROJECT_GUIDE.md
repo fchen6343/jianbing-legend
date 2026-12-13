@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.17.1 · 横竖屏操作与经营 / Cooking in portrait and landscape**.
+当前版本 / Current version: **v0.18.0 · 摊位升级与经营 / Interactive stall upgrades**.
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -50,6 +50,8 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 | `src/systems/game.ts` | 库存、烹饪状态与手势、订单、耐心、夹子、收入 / Stock, cooking/gestures, orders, patience, claw and revenue |
 | `src/systems/progress.ts` | 一个本机档案的钱包、装饰、活动、模式 / Single local profile: wallet, decor, events and mode |
 | `src/systems/audio.ts` | 有生命周期上限的本机 Web Audio 声音 / Local Web Audio with bounded lifetimes |
+| `src/systems/upgrades.ts` | 价格、解锁条件、购买和启用检查 / Pricing, prerequisites, purchase and activation rules |
+| `src/render/workshop.ts` | 摊位布景、物件绘图、标签、试摆和营业共用素材 / Upgrade scenes and reusable object art |
 | `src/render/scene.ts` | 卡通 Canvas、实物命中、局部涂抹、折叠与遮挡 / Cartoon Canvas, physical hits, spatial coating, folds and occlusion |
 | `src/render/portrait.ts` | 竖屏灶台布局与触控映射 / Portrait layout and touch mapping |
 | `src/ui.ts` | 可测试的引导、状态和几何 / Testable guidance, readiness and geometry |
@@ -68,6 +70,14 @@ Pages downloads the program and art in parallel and waits for all artwork before
 Key `jianbing-legend:progress`, version 1, saves wallet, equipped decorations, festivals, mode, days and tutorial completion. Language/mute are separate. There is only one local profile; reload retains saved progression, not the current pancake. A2/A3/A4 do not change the key or reset old wallets.
 
 [全文差距 / Full audit](REQUIREMENTS_STATUS.md) · [体验门槛 / Quality gates](QUALITY_GATES.md) · [开发日志 / Development log](../DEVLOG.md).
+
+## 点选摊位 / Interactive upgrades
+
+经营页和每日结算页都可以进入。点击工作台上的厨具或店面的装饰，检查售价、能带来的变化和购买后的余额。灰色加号表示可查看，锁头表示还要先装二号锅。确认购买后，对应物件原地变彩色并打勾。已有的可选设备能关掉，装饰可以收起。重新启用不收费。账本只在本机保存，遇到其他窗口的存档冲突会在详情内提示。
+
+装饰可临时试摆，选择其他物件即可取消。春节、端午、中秋分别记录正确出餐次数，满六份获得对应节日奖励。更换节日不会收起已安装的装饰。魅力给新顾客增加的耐心最多为 50%。花 ¥180 开店后，普通营业的接待上限从三人变成五人，来客间隔从九秒降为五秒。首日教学阶段保留逐单练习。
+
+Tap the object or its nameplate to see the price and effect. The lock on Pan 3 means Pan 2 is required. Only confirmation spends money. A check means installed, while a pause mark means you can switch the item back on for free. A preview lasts until you select another item or close the shop. Six correct orders in each festival earn a decoration. Previously displayed items stay up when you change festivals. Charm gives new guests up to 50% more patience. Expansion raises capacity to five and shortens normal arrivals to five seconds. The opening lessons still bring in one customer at a time.
 
 ## 厨具 / Equipment
 

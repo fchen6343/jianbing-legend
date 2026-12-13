@@ -1,6 +1,8 @@
-import { ProfileStore, decorations, charm, patienceMultiplier, purchase, openShop, kitchenTools } from './systems/progress.js';
+import { ProfileStore, decorations } from './systems/progress.js';
 import { getLanguage, setLanguage, t, initialLanguage } from './i18n.js';
-import { rotorEquipment, buyRotor, setRotor, equipmentPreparation, tickRotor, rotorWorking, buyWarmer, toggleWarmer, warmerAvailable, warmerCost, buyPan, panPrices, buyFlipper, setFlipper, flipperPrice, changeKitchenTool, kitchenPrices, setBrushDose } from './systems/equipment.js';
+import { equipmentPreparation, tickRotor, rotorWorking, setBrushDose } from './systems/equipment.js';
+import { upgradeItems, applyUpgrade } from './systems/upgrades.js';
+import { workshopPaints, workshopSlot, workshopDetails, paintRoom, festivalMenu } from './render/workshop.js';
 import { Game, Cooking, customerComment } from './systems/game.js';
 import { Sound } from './systems/audio.js';
 import { Scene } from './render/scene.js';
@@ -12,7 +14,7 @@ const tall = globalThis.matchMedia?.('(orientation: portrait)');
 let portrait = false;
 let pendingDiscard = null;
 let discardDeadline = 0;
-import { insideGriddle, nextAction, tutorialAllows } from './ui.js';
+import { insideGriddle, trialPoint, nextAction, tutorialAllows } from './ui.js';
 const canvas = document.querySelector('#game');
 const languageButton = document.querySelector('#language');
 const pauseButton = document.querySelector('#pause');
@@ -109,12 +111,9 @@ function toolbar() {
     languageButton.textContent = bi('语言　中文 / English', 'Language　English / 中文');
     soundButton.textContent = bi('游戏音效　', 'Game sound　') + (sound.muted ? bi('关', 'Off') : bi('开', 'On'));
     soundButton.setAttribute('aria-pressed', String(!sound.muted));
+    element('pans').setAttribute('aria-label', bi('煎锅', 'Griddles'));
     pauseButton.textContent = game.paused ? '▶' : 'Ⅱ';
     pauseButton.setAttribute('aria-label', t(game.paused ? '继续营业' : '暂停'));
-    if (equipmentDialog.open)
-        renderEquipment();
-    if (shopDialog.open)
-        renderShop();
     renderPanControls();
 }
 let panControlState = '';
@@ -134,7 +133,9 @@ function renderPanControls() {
     const markup = game.pans.map((p, i) => {
         const warning = p.stage !== 'empty' && p.stage !== 'bagged' && p.heat >= p.scorchAt - 8;
         const state = warning ? (p.doneness === 'ready' ? bi('快焦了', 'Hot') : p.doneness === 'charred' ? bi('糊透', 'Burnt') : bi('焦边', 'Scorched')) : labels[p.stage][cn ? 0 : 1];
-        return `<button data-pan="${i}" data-hot="${warning}" aria-pressed="${game.activePan === i}">${cn ? '锅' : 'Pan '}${i + 1} · ${state}</button>`;
+        const name = (cn ? '锅' : 'Pan ') + (i + 1);
+        const short = state === 'Scorched' ? 'Scorch' : state;
+        return `<button aria-label="${name} · ${state}" data-pan="${i}" data-hot="${warning}" aria-pressed="${game.activePan === i}"><span>${name}</span><span>${short}</span></button>`;
     }).join('');
     if (markup !== panControlState) {
         element('pans').innerHTML = markup;
@@ -144,8 +145,6 @@ function renderPanControls() {
 const equipmentDialog = document.querySelector('#equipment-dialog');
 let benchGame = null, benchScene = null, benchPaused = false, benchPointer = null, benchLast = { x: 0, y: 0 };
 const shopDialog = document.querySelector('#shop-dialog');
-let previewItem = '';
-let resumeAfterShop = false;
 function saveNotice() {
     const messages = {
         ok: '',
@@ -169,7 +168,6 @@ function begin(tutorial = false) {
     game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1);
     game.started = true;
     game.newCustomer();
-    game.spawn = 9;
     saved = false;
     scene.effects = [];
     scene.flipAge = 1;
@@ -189,46 +187,6 @@ function begin(tutorial = false) {
     portal?.start();
 }
 const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
-function warmerCard() {
-    return ` <section class="equipment-details"><div><h3>${bi('保温台', 'Warming tray')}</h3><p>${bi('装袋后保温时间从 3 秒延长到 15 秒，冷了会影响评分和收入。', 'Keeps bagged orders hot for 15s instead of 3s. Cooler orders earn less and rate lower.')}</p></div><button data-action="warmer" ${!warmerAvailable(game) || (!profile.warmerOwned && profile.wallet < warmerCost) ? 'disabled' : ''}>${profile.warmerOwned ? (profile.warmerOn ? bi('保温已开 · 关闭', 'Warming on · Switch off') : bi('保温已关 · 开启', 'Warming off · Switch on')) : bi('购买保温台 · ¥', 'Buy warming tray · ¥') + warmerCost}</button></section>`;
-}
-function changeWarmer() {
-    if (profile.warmerOwned)
-        toggleWarmer(game);
-    else if (buyWarmer(game)) {
-        sound.start();
-        sound.play('coin');
-    }
-}
-function renderShop() {
-    const active = game.started && !game.ended;
-    const title = bi('装饰与经营', 'Decorate & grow');
-    const body = document.querySelector('#shop-body');
-    document.querySelector('#shop-title').textContent = title;
-    document.querySelector('#shop-close').textContent = bi('返回经营中心', 'Back to management');
-    body.innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet} · ${bi('魅力', 'Charm')} ${charm(profile)} · ${bi('新顾客等待', 'New customer patience')} +${Math.round((patienceMultiplier(profile) - 1) * 100)}%</p>
- ${warmerCard()}
- <p>${profile.shop ? bi('已完成开店目标', 'Shop goal complete') : bi('距离开店还差 ¥', 'Remaining to open: ¥') + Math.max(0, 180 - profile.wallet)}</p><p>${previewItem ? bi('正在预览：', 'Previewing: ') + (getLanguage() === 'zh' ? decorations.find(d => d.id === previewItem)?.zh : decorations.find(d => d.id === previewItem)?.en) : bi('当前摊位', 'Current stall')}</p><canvas id="decor-preview" width="640" height="360" aria-label="${bi('摊位装饰预览', 'Stall decoration preview')}"></canvas><p>${bi('预览不花钱，购买后才扣款。', 'Preview is free. Only buying spends coins.')}</p><p>${bi('魅力每点延长等待 2%，上限 50%；装饰可叠加，卸下后不再加成。', 'Each charm point adds 2% patience, up to 50%. Equipped decorations stack.')}</p>
- <section class="shop-settings"><div><h3>${bi('经营升级', 'Grow your business')}</h3><p>${profile.shop ? bi('已开店：最多五位顾客，每五秒来客。', 'Shop open: five customers, arrivals every five seconds.') : bi('¥180 开店：三位顾客 → 五位，来客更快。', 'Open for ¥180: three → five customers, faster arrivals.')}</p><button data-action="upgrade" ${profile.shop || profile.wallet < 180 ? 'disabled' : ''}>${profile.shop ? bi('已开店', 'Shop opened') : bi('开店 · ¥180', 'Open shop · ¥180')}</button></div>
- </section>
-
- <h3>${bi('节日活动', 'Festival events')}</h3><p>${bi('可随时选择主题体验，不受现实日期限制。当前主题正确出餐六份，即获限定奖励；进度跨局保留。', 'Choose any theme, regardless of the calendar. Serve six correct orders in a theme for its exclusive reward; progress carries over.')}</p><div class="festival-tabs">${['spring', 'dragon', 'autumn'].map((f, i) => `<button data-festival="${f}" aria-pressed="${profile.festival === f}" ${active ? 'disabled' : ''}>${getLanguage() === 'zh' ? ['春节', '端午', '中秋'][i] : ['Spring Festival', 'Dragon Boat', 'Mid-Autumn'][i]} · ${Math.min(6, profile.events[f])}/6</button>`).join('')}</div>
- <div class="decor-grid">${decorations.filter(d => !d.festival || d.festival === profile.festival).map(d => { const owned = profile.owned.includes(d.id), on = profile.equipped.includes(d.id), reward = d.id.endsWith('-reward'); return `<article><h3>${getLanguage() === 'zh' ? d.zh : d.en}</h3><p>+${d.charm} ${bi('魅力', 'charm')} · ${reward ? bi('活动奖励', 'Event reward') : '¥' + d.cost}</p><button data-preview="${d.id}">${bi('预览', 'Preview')}</button> <button data-item="${d.id}" ${!owned && (reward || profile.wallet < d.cost) ? 'disabled' : ''}>${owned ? (on ? bi('已装上 · 卸下', 'Equipped · Remove') : bi('装上', 'Equip')) : reward ? bi('六份正确订单解锁', 'Unlock: six correct orders') : bi('购买并装上', 'Buy & equip')}</button></article>`; }).join('')}</div>
- <p>${element('save-status').textContent || bi('钱包、装饰和活动进度自动保存在当前浏览器。教程不产生收入或活动进度。', 'Wallet, decorations and events save in this browser. Tutorials do not earn money or event progress.')}</p>`;
-    const previewCanvas = document.querySelector('#decor-preview');
-    const previewProfile = { ...profile, equipped: [...profile.equipped] };
-    if (previewItem && !previewProfile.equipped.includes(previewItem))
-        previewProfile.equipped.push(previewItem);
-    const previewGame = new Game(() => .5, previewProfile);
-    const previewScene = new Scene(previewCanvas);
-    copyArtwork(previewScene);
-    previewScene.ctx.scale(.5, .5);
-    previewGame.started = true;
-    previewScene.draw(previewGame, 0);
-}
-function showShop() { if (screen === 'service')
-    return; resumeAfterShop = game.started && !game.ended && !game.paused; game.paused = game.started && !game.ended; stopGesture(); renderShop(); shopDialog.showModal(); toolbar(); }
-document.querySelector('#shop-open').addEventListener('click', showShop);
 const modeDialog = document.querySelector('#mode-dialog');
 const settings = document.querySelector('#settings-dialog');
 function modeOptions() {
@@ -300,59 +258,183 @@ element('pans').addEventListener('click', e => {
         renderPanControls();
     }
 });
-function closeShop() { previewItem = ''; shopDialog.close(); if (resumeAfterShop)
-    game.paused = false; toolbar(); }
-document.querySelector('#shop-close').addEventListener('click', closeShop);
-shopDialog.addEventListener('cancel', e => { e.preventDefault(); closeShop(); });
-document.querySelector('#shop-body').addEventListener('click', e => {
-    const button = e.target.closest('button');
-    if (!button || button.disabled)
+let room = 'equipment';
+let selected = 'warmer';
+const roomDialog = () => room === 'equipment' ? equipmentDialog : shopDialog;
+function resetTrial() {
+    benchGame = null;
+    benchScene = null;
+    benchPaused = false;
+    benchPointer = null;
+}
+function leaveRoom() {
+    resetTrial();
+    const dialog = roomDialog();
+    if (dialog.open)
+        dialog.close();
+    element(room + '-body').replaceChildren();
+    dialog.querySelector('nav')?.remove();
+}
+function openRoom(next) {
+    if (screen === 'service' || !equipmentPreparation(game) || portal?.blocked)
         return;
-    if (button.dataset.preview) {
-        previewItem = button.dataset.preview;
-        renderShop();
-        document.querySelector('#decor-preview').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    stopGesture();
+    if (roomDialog().open)
+        leaveRoom();
+    room = next;
+    const list = upgradeItems(game, room);
+    selected = (list.find(v => !v.owned && !v.requirement && v.cost <= profile.wallet) ||
+        list.filter(v => !v.owned && !v.requirement).sort((a, b) => a.cost - b.cost)[0] || list[0]).id;
+    renderRoom();
+    roomDialog().showModal();
+}
+function renderRoom(installed) {
+    const isKitchen = room === 'equipment', dialog = roomDialog(), back = element(room + '-close');
+    dialog.classList.add('stall-room');
+    element(room + '-title').textContent = isKitchen ? bi('厨具升级', 'Equipment') : bi('装饰与经营', 'Decor & business');
+    back.setAttribute('aria-label', bi('返回经营中心', 'Back to management'));
+    back.innerHTML = '<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>';
+    let nav = dialog.querySelector('nav');
+    if (!nav) {
+        nav = document.createElement('nav');
+        back.after(nav);
+    }
+    nav.innerHTML = `<button data-room="equipment" aria-pressed="${isKitchen}">${bi('厨具升级', 'Equipment')}</button>
+  <button data-room="shop" aria-pressed="${!isKitchen}">${bi('装饰与经营', 'Decor')}</button>
+  <span class="ws-wallet" aria-label="${bi('钱包', 'Wallet')} ¥${profile.wallet}"><b>¥</b>${profile.wallet}</span>`;
+    const items = upgradeItems(game, room);
+    if (!items.some(item => item.id === selected))
+        selected = items[0].id;
+    element(room + '-body').innerHTML = workshopPaints() + `<div class="ws-layout">
+  <div class="ws-stage" role="group" aria-label="${bi('点实物查看升级', 'Select an item to see upgrades')}">
+   <canvas width="1040" height="680" aria-hidden="true"></canvas>
+   ${items.map(v => workshopSlot(v, v.id === selected, v.id === installed)).join('')}
+   ${isKitchen ? '' : festivalMenu(game)}
+  </div>
+  <aside class="ws-note"></aside>
+ </div>`;
+    paintRoom(dialog.querySelector('.ws-stage canvas'), scene.background, room);
+    selectUpgrade(selected, !!installed);
+}
+function selectUpgrade(id, installed = false) {
+    const item = upgradeItems(game, room).find(v => v.id === id);
+    if (!item)
+        return;
+    selected = id;
+    const dialog = roomDialog();
+    dialog.querySelectorAll('[data-slot]').forEach(slot => {
+        slot.setAttribute('aria-pressed', String(slot.dataset.slot === id));
+        slot.classList.remove('ws-preview');
+    });
+    dialog.querySelector('.ws-note').innerHTML = workshopDetails(game, room, item, installed);
+    showSaveWarning();
+}
+function showSaveWarning() {
+    if (saves.status === 'ok' || saves.status === 'restored')
+        return;
+    const hint = roomDialog().querySelector('.ws-hint');
+    if (hint) {
+        hint.dataset.short = 'true';
+        hint.textContent = element('save-status').textContent;
+    }
+}
+function returnToTools() {
+    resetTrial();
+    renderRoom();
+    equipmentDialog.querySelector('[data-trial]')?.focus({ preventScroll: true });
+}
+function roomClick(e) {
+    const btn = e.target.closest('button');
+    if (!btn || btn.disabled || !roomDialog().open || !roomDialog().contains(btn) || portal?.blocked || screen === 'service')
+        return;
+    const d = btn.dataset;
+    if (btn.id === room + '-close') {
+        leaveRoom();
+        toolbar();
+        element(room + '-open').focus();
         return;
     }
-    const id = button.dataset.item;
-    if (id) {
-        if (profile.owned.includes(id)) {
-            profile.equipped = profile.equipped.includes(id) ? profile.equipped.filter(v => v !== id) : [...profile.equipped, id];
+    if (d.room) {
+        if (room !== d.room)
+            openRoom(d.room);
+        else if (benchGame)
+            returnToTools();
+        return;
+    }
+    if (d.slot) {
+        selectUpgrade(d.slot);
+        return;
+    }
+    if (d.festival && ['spring', 'dragon', 'autumn'].includes(d.festival)) {
+        if (profile.festival === d.festival)
+            return;
+        profile.festival = d.festival;
+        selected = profile.festival;
+        saveProgress();
+        toolbar();
+        renderRoom();
+        roomDialog().querySelector('[data-festival="' + d.festival + '"]')?.focus();
+        return;
+    }
+    if (d.preview !== undefined) {
+        const slot = roomDialog().querySelector('[data-slot="' + selected + '"]');
+        const on = slot.classList.toggle('ws-preview');
+        btn.setAttribute('aria-pressed', String(on));
+        btn.textContent = on ? bi('结束预览', 'End preview') : bi('预览效果', 'Preview');
+        return;
+    }
+    if (d.trial !== undefined) {
+        renderTrial();
+        return;
+    }
+    if (d.return !== undefined) {
+        returnToTools();
+        return;
+    }
+    if (d.confirm && d.target === selected) {
+        const buy = d.confirm === 'buy';
+        if (!applyUpgrade(game, room, selected, d.confirm))
+            return;
+        saveProgress();
+        toolbar();
+        sound.start();
+        sound.play(buy ? 'coin' : 'fold');
+        renderRoom(buy ? selected : undefined);
+        // A double tap on Buy must not also press Turn off in the same spot.
+        const off = buy && roomDialog().querySelector('[data-confirm="disable"]:enabled');
+        if (off) {
+            off.disabled = true;
+            setTimeout(() => { if (off.isConnected)
+                off.disabled = false; }, 360);
         }
-        else
-            purchase(profile, id);
+        roomDialog().querySelector('[data-slot="' + selected + '"]')?.focus({ preventScroll: true });
     }
-    if (button.dataset.action === 'upgrade')
-        openShop(profile);
-    if (button.dataset.action === 'warmer')
-        changeWarmer();
-    if (button.dataset.mode === 'classic' || button.dataset.mode === 'tianjin') {
-        game.switchMode(button.dataset.mode);
-        scene.notify(game.message);
+}
+for (const [id, dialog] of [['equipment', equipmentDialog], ['shop', shopDialog]]) {
+    element(id + '-open').addEventListener('click', () => openRoom(id));
+    dialog.addEventListener('click', roomClick);
+    dialog.addEventListener('cancel', e => {
+        e.preventDefault();
+        if (benchGame)
+            returnToTools();
+        else {
+            leaveRoom();
+            toolbar();
+            element(room + '-open').focus();
+        }
+    });
+}
+equipmentDialog.addEventListener('change', e => {
+    const select = e.target;
+    if (select.id === 'brush-dose' && selected === 'meteredBrush' && setBrushDose(game, Number(select.value))) {
+        saveProgress();
+        showSaveWarning();
     }
-    if ((!game.started || game.ended) && button.dataset.festival)
-        profile.festival = button.dataset.festival;
-    saveProgress();
-    toolbar();
 });
-function copyArtwork(target) { target.trayFood = scene.trayFood; target.market = scene.market; target.background = scene.background; target.neighbors = scene.neighbors; target.kitchen = scene.kitchen; target.foodAtlas = scene.foodAtlas; target.hands = scene.hands; }
 function benchReset() { if (!benchGame)
     return; benchGame.cooking = new Cooking(); benchGame.inventory.stock.batter = 8; benchGame.addFood('batter'); benchPaused = false; benchPointer = null; if (benchScene)
     benchScene.dragging = false; }
-function kitchenUpgradeCards() {
-    const details = {
-        meteredBrush: [bi('定量酱刷', 'Metered sauce brush'), bi('选薄、标准或浓酱。刷到设定量后，刷头会带走后方的湿酱，往前推开。', 'Choose a light, regular or rich coat. At the set dose the brush moves wet sauce forward.')],
-        heavyPlate: [bi('厚底匀热锅', 'Heavy griddle plate'), bi('同样约四秒熟，焦边从第 48 秒延后到第 68 秒。', 'Cooks in the same four seconds and delays scorching from 48 to 68 seconds.')],
-        supplyCart: [bi('备料推车', 'Supply cart'), bi('老板推车补货，等候从五秒缩短到三秒。', 'The owner brings a cart and restocks in three seconds instead of five.')],
-    };
-    return kitchenTools.map(id => {
-        const owned = profile.kitchenOwned.includes(id), on = profile.kitchenEnabled.includes(id), price = kitchenPrices[id], [name, desc] = details[id];
-        const label = owned ? (on ? bi('已开启 · 关闭', 'On · Disable') : bi('已关闭 · 开启', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + price;
-        const dose = id === 'meteredBrush' && on ? `<label class="brush-dose">${bi('每张出酱量', 'Dose per pancake')} <select id="brush-dose">${[bi('薄酱', 'Light'), bi('标准', 'Regular'), bi('浓酱', 'Rich')].map((s, i) => `<option value="${i + 1}" ${profile.brushSetting === i + 1 ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : '';
-        return `<section class="equipment-details"><div><h3>${name}</h3><p>${desc}</p>${dose}</div><button data-kitchen="${id}" ${owned ? 'aria-pressed="' + on + '"' : ''} ${!owned && profile.wallet < price ? 'disabled' : ''}>${label}</button></section>`;
-    }).join('');
-}
-function renderEquipment() {
+function renderTrial() {
     if (!benchGame) {
         benchGame = new Game(() => .5, { ...profile, owned: [...profile.owned], equipped: [...profile.equipped], events: { ...profile.events }, rotorOwned: true, rotorOn: true });
         benchGame.started = true;
@@ -360,21 +442,23 @@ function renderEquipment() {
     }
     benchPointer = null;
     benchGame.cooking.endStroke();
-    const owned = profile.rotorOwned, canBuy = equipmentPreparation(game) && !owned && profile.wallet >= rotorEquipment.cost, auto = benchGame.profile.rotorOn;
-    document.querySelector('#equipment-title').textContent = bi('厨具升级屋', 'Equipment workshop');
-    document.querySelector('#equipment-close').textContent = bi('返回经营中心', 'Back to management');
-    document.querySelector('#equipment-body').innerHTML = `<p class="shop-balance">${bi('钱包', 'Wallet')} ¥${profile.wallet}</p>
- ${warmerCard()}
- <section class="equipment-details"><div><h3>${bi('自动旋转刮板', 'Rotating spreader')}</h3><p>${bi('当前等级', 'Current level')} ${owned ? '1' : '0'} → ${bi('试用外观 Lv.1', 'Trial appearance Lv.1')} · ${bi('钱包', 'Wallet')} ¥${profile.wallet}</p><p>${bi('约四秒自动绕圈摊糊；腾出手接单、补货和拦夹子。打蛋、配料和折叠由你完成。', 'Circles the batter in about four seconds, freeing your hand for customers, restock and claws. Eggs, fillings and folding stay yours.')}</p></div><div><button id="buy-rotor" ${canBuy ? '' : 'disabled'}>${owned ? bi('已安装 Lv.1', 'Installed Lv.1') : bi('确认升级 · ¥', 'Confirm upgrade · ¥') + rotorEquipment.cost}</button> <button id="rotor-switch" aria-pressed="${owned && profile.rotorOn}" ${owned && equipmentPreparation(game) ? '' : 'disabled'}>${profile.rotorOn ? bi('下次营业：自动开启', 'Next service: automatic ON') : bi('下次营业：手动制作', 'Next service: manual')}</button><p>${owned ? bi('开关与设备自动保存；教程始终手动。', 'Ownership and switch save automatically. Tutorial stays manual.') : bi('还差 ¥', 'Need ¥') + Math.max(0, rotorEquipment.cost - profile.wallet)}</p></div></section>
- <section class="equipment-details"><div><h3>${bi('加装煎锅', 'Extra griddle')}</h3><p>${bi('已有 ' + profile.panCount + ' 口锅。切换时，每张饼继续在自己的锅上制作。', 'Installed: ' + profile.panCount + '. Each pancake stays on its own griddle.')}</p></div><button id="buy-pan" ${profile.panCount >= 3 || profile.wallet < panPrices[profile.panCount - 1] ? 'disabled' : ''}>${profile.panCount >= 3 ? bi('已装满', 'Fully installed') : bi('加一口锅', 'Add griddle') + ' · ¥' + panPrices[profile.panCount - 1]}</button></section>
- <section class="equipment-details"><div><h3>${bi('定时翻面器', 'Timed flipper')}</h3><p>${bi('订单所需鸡蛋摊匀后，等三秒自动翻面。可提前手动翻面。', 'After the ordered eggs are spread, wait three seconds for a flip, or flip by hand.')}</p></div><button id="flipper" ${!profile.flipperOwned && profile.wallet < flipperPrice ? 'disabled' : ''}>${profile.flipperOwned ? (profile.flipperOn ? bi('自动已开 · 关闭', 'On · Disable') : bi('手动 · 开启自动', 'Off · Enable')) : bi('购买', 'Buy') + ' · ¥' + flipperPrice}</button></section>
- ${kitchenUpgradeCards()}
- <h3>${bi('免费比较手动 / 自动', 'Compare manual / automatic for free')}</h3><p>${bi('下方仅是摊糊试用台，不会购买设备、花钱、消耗真实库存或产生收入。可暂停观察，倒面糊重试。', 'This batter-only trial does not buy equipment, spend money, use real stock or earn income. Pause to inspect; pour again to retry.')}</p><canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台', 'Free rotating-spreader trial')}"></canvas>
- <div class="bench-controls" role="group" aria-label="${bi('选择试用方式', 'Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用', 'Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用', 'Try manual')}</button><button id="bench-pour">${bi('倒面糊重试', 'Pour and retry')}</button><button id="bench-pause">${benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial')}</button></div><p id="bench-status" role="status"></p>`;
+    const auto = benchGame.profile.rotorOn;
+    if (benchScene) {
+        benchScene.dragging = false;
+        element('bench-auto').setAttribute('aria-pressed', String(auto));
+        element('bench-manual').setAttribute('aria-pressed', String(!auto));
+        element('bench-pause').textContent = benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial');
+        updateBenchStatus();
+        benchScene.drawWorkshop(benchGame, 0);
+        return;
+    }
+    element('equipment-body').innerHTML = `<div class="ws-trial">
+ <button data-return>‹ ${bi('返回厨具', 'Back to tools')}</button>
+ <canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台', 'Free rotating-spreader trial')}"></canvas>
+ <div class="bench-controls" role="group" aria-label="${bi('选择试用方式', 'Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用', 'Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用', 'Try manual')}</button><button id="bench-pour">${bi('倒面糊重试', 'Pour and retry')}</button><button id="bench-pause">${benchPaused ? bi('继续试用', 'Resume trial') : bi('暂停试用', 'Pause trial')}</button></div><p id="bench-status" role="status"></p></div>`;
     const el = document.querySelector('#equipment-preview');
-    benchScene = new Scene(el);
-    copyArtwork(benchScene);
-    const point = (e) => { const r = el.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1280 / r.width, y: (e.clientY - r.top) * 720 / r.height }; };
+    benchScene = new Scene(el, scene);
+    const point = (e) => { const r = el.getBoundingClientRect(); return trialPoint((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
     el.addEventListener('pointerdown', e => { if (!benchGame || !benchScene || benchPaused || benchGame.profile.rotorOn || benchPointer !== null)
         return; const p = point(e); if (!insideGriddle(p.x, p.y))
         return; benchGame.cooking.endStroke(); benchPointer = e.pointerId; benchLast = p; benchScene.dragging = true; benchScene.pointer = p; el.setPointerCapture(e.pointerId); });
@@ -389,52 +473,18 @@ function renderEquipment() {
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
         el.addEventListener(name, release);
     const select = (auto) => { if (!benchGame)
-        return; benchGame.profile.rotorOn = auto; benchReset(); renderEquipment(); };
+        return; benchGame.profile.rotorOn = auto; benchReset(); renderTrial(); };
     document.querySelector('#bench-auto').addEventListener('click', () => select(true));
     document.querySelector('#bench-manual').addEventListener('click', () => select(false));
-    document.querySelector('#bench-pour').addEventListener('click', () => { benchReset(); renderEquipment(); });
-    document.querySelector('#bench-pause').addEventListener('click', () => { benchPaused = !benchPaused; renderEquipment(); });
-    document.querySelector('#buy-rotor').addEventListener('click', () => { if (buyRotor(game)) {
-        saveProgress();
-        sound.start();
-        sound.play('coin');
-        benchReset();
-        renderEquipment();
-        if (benchScene)
-            benchScene.upgradeAge = 1.2;
-    } });
-    document.querySelector('#rotor-switch').addEventListener('click', () => { if (setRotor(game, !profile.rotorOn)) {
-        saveProgress();
-        renderEquipment();
-    } });
-    equipmentDialog.querySelector('[data-action=warmer]').onclick = () => { changeWarmer(); saveProgress(); toolbar(); };
-    element('buy-pan').addEventListener('click', () => { if (buyPan(game)) {
-        saveProgress();
-        toolbar();
-    } });
-    element('flipper').addEventListener('click', () => { if (profile.flipperOwned ? setFlipper(game, !profile.flipperOn) : buyFlipper(game)) {
-        saveProgress();
-        toolbar();
-    } });
-    document.querySelectorAll('[data-kitchen]').forEach(button => button.onclick = () => { if (changeKitchenTool(game, button.dataset.kitchen)) {
-        saveProgress();
-        renderEquipment();
-    } });
-    const dose = document.querySelector('#brush-dose');
-    if (dose)
-        dose.onchange = () => { if (setBrushDose(game, Number(dose.value)))
-            saveProgress(); };
+    document.querySelector('#bench-pour').addEventListener('click', () => { benchReset(); renderTrial(); });
+    document.querySelector('#bench-pause').addEventListener('click', () => { benchPaused = !benchPaused; renderTrial(); });
     updateBenchStatus();
     benchScene.drawWorkshop(benchGame, 0);
+    equipmentDialog.querySelector('[data-return]')?.focus({ preventScroll: true });
 }
 function updateBenchStatus() { if (!benchGame)
-    return; const message = benchScene && benchScene.upgradeAge > 0 ? bi('正在安装旋转刮板…', 'Installing the rotating spreader…') : benchPaused ? bi('试用已暂停，面糊与设备保持当前位置', 'Trial paused: batter and machine stay in place') : benchGame.cooking.stage === 'egg' ? bi('摊好了！可以换一种方式比较，或倒面糊重试。', 'Batter spread! Compare the other method, or pour again.') : benchGame.profile.rotorOn ? bi('正在自动摊糊，等待刮板绕完一圈', 'Spreading automatically; let the blade complete its circle') : bi('按住试用铁板绕圈摊开面糊', 'Hold and circle the trial griddle to spread the batter'); const status = document.querySelector('#bench-status'); if (status && status.textContent !== message)
+    return; const message = benchPaused ? bi('试用已暂停，面糊与设备保持当前位置', 'Trial paused: batter and machine stay in place') : benchGame.cooking.stage === 'egg' ? bi('摊好了！可以换一种方式比较，或倒面糊重试。', 'Batter spread! Compare the other method, or pour again.') : benchGame.profile.rotorOn ? bi('正在自动摊糊，等待刮板绕完一圈', 'Spreading automatically; let the blade complete its circle') : bi('按住试用铁板绕圈摊开面糊', 'Hold and circle the trial griddle to spread the batter'); const status = document.querySelector('#bench-status'); if (status && status.textContent !== message)
     status.textContent = message; }
-function closeEquipment() { equipmentDialog.close(); benchGame = null; benchScene = null; benchPointer = null; benchPaused = false; toolbar(); }
-document.querySelector('#equipment-open').addEventListener('click', () => { if (!equipmentPreparation(game))
-    return; stopGesture(); sound.start(); renderEquipment(); equipmentDialog.showModal(); });
-document.querySelector('#equipment-close').addEventListener('click', closeEquipment);
-equipmentDialog.addEventListener('cancel', e => { e.preventDefault(); closeEquipment(); });
 document.querySelector('#learn').addEventListener('click', () => { if (screen !== 'service')
     begin(true); });
 toolbar();
@@ -707,9 +757,9 @@ document.addEventListener('visibilitychange', () => {
     }
     silence();
     sound.muted = true;
-    if (equipmentDialog.open) {
+    if (equipmentDialog.open && benchGame) {
         benchPaused = true;
-        renderEquipment();
+        renderTrial();
     }
     if (!portal?.blocked)
         pauseService(true);
@@ -755,10 +805,9 @@ function frame(now) {
     if (!document.hidden && !portal?.blocked) {
         const trying = equipmentDialog.open && benchGame && benchScene;
         if (trying && benchGame && benchScene && !benchPaused) {
-            if (benchScene.upgradeAge <= 0) {
-                tickRotor(benchGame, dt);
+            tickRotor(benchGame, dt);
+            if (benchGame.cooking.stage === 'batter')
                 benchGame.cooking.tick(dt);
-            }
             benchScene.drawWorkshop(benchGame, dt);
             updateBenchStatus();
         }

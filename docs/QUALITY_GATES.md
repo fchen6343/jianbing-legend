@@ -19,7 +19,7 @@ This changes implementation priority without cancelling scope. The linked Chines
 | Automation / 设备 | Independent griddles, optional rotor, timed flipper, metered brush, heavy plate and supply cart / 多锅、摊糊机、翻面器、定量刷、厚底锅和备料推车 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
 | Saves / 存档 | One local profile, recovery copy and conflict checks / 一份本机档案、备份与冲突检测 | Three isolated slots and file transfers / 三槽隔离及导入导出 |
 | Screens / 场景 | Title offers practice and settings. Management offers the shop, decor, modes and a home icon. / 首页进入练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
-| Long-term / 长线 | Wallet, simple decor/shop and three selectable festivals / 钱包、简易装修升级、三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
+| Long-term / 长线 | Wallet, clickable storefront, nine decorations and three festivals / 钱包、实景开店、九件装饰、三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
 | Characters / 角色 | Three neighbor looks and owner / 三个街坊形象与老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
 | Completion / 完整版 | Playable prototype / 可玩原型 | Full specification acceptance / 总需求全部验收 |
 
@@ -50,9 +50,9 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
 
-## v0.17.1 · 验收范围 / Acceptance
+## v0.18.0 · 验收范围 / Acceptance
 
-92 项回归测试通过。Chrome 完成了鼠标练习单、竖屏模拟触屏偏咸单和自动摊糊后手工交餐。已测设备开关、暂停续做、提前收摊、刷新、损坏存档恢复，以及 640 × 480 嵌入页的平台模拟回调。详情见[开发日志](../DEVLOG.md)。
+105 项回归测试通过。六种窗口尺寸覆盖中英文设备与装修交互。Chrome 的模拟触屏完成了试用台摊糊和竖屏偏咸订单。鼠标完成练习单，以及安装自动摊糊后由玩家完成的整单。另验证了扣款、开关、刷新、旧档补领、存档冲突、三锅与五个接待位、提前收摊和平台模拟回调。详情见[开发日志](../DEVLOG.md)。
 
 Rules and browser automation cover representative orders and recovery. The ten-order simulations in each mode do not establish player enjoyment. Physical touch, ten varied human-played orders, sustained multi-pan balance, three save slots and the fifty-day campaign remain pending. The [portal test build](GAMEPIX.md) has no platform approval or live ad validation.
 

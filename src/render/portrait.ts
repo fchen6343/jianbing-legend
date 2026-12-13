@@ -8,6 +8,8 @@ import type {Scene} from './scene.js';
 const guests={x:0,y:82,w:720,h:162};
 const streetCrop={x:280,y:102,w:1000,h:225};
 const iron={x:0,y:416,w:720,h:328};
+const multiPanIron={x:0,y:450,w:720,h:294};
+const phoneGriddle=(g:Game)=>g.pans.length>1?multiPanIron:iron;
 const panCrop={x:364,y:376,w:552,h:251};
 const portraitFoods:Food[]=['batter','egg','sweet','chili','scallion','cilantro','sesame','crisp','ham','pork','sausage','chicken','lettuce','youtiao'];
 const touchTools=['刮板','铲子 · 翻面','折叠','纸袋','丢弃'];
@@ -33,7 +35,8 @@ export function portraitPoint(g:Game,x:number,y:number){
   if(claw)return {x:claw.hx,y:claw.hy};
  }
  if(contains(guests,x,y))return mapPoint(guests,streetCrop,x,y);
- if(contains(iron,x,y))return mapPoint(iron,panCrop,x,y);
+ const area=phoneGriddle(g);
+ if(contains(area,x,y))return mapPoint(area,panCrop,x,y);
  if(y>=744&&y<850&&x>=0&&x<720)return centerOf(toolRect(Math.floor(x/144)));
  const cell=trayCells(g).find(r=>contains(r,x,y));
  if(cell)return centerOf(stationRect(foods.findIndex(([id])=>id===cell.id)));
@@ -103,7 +106,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  const prompt=t(action.key);
  label([prompt,status,sauce].filter(Boolean).join('  ·  '),18,396,22,width,warning?'#ffab75':'#f4c581','left');
  if(g.tutorial){box(554,338,153,62,'#7c4f36');label('跳过教程',630,378,21,137);}
- patch(panCrop,iron);
+ patch(panCrop,phoneGriddle(g));
  box(0,744,720,106,'#452b1d',0);
  const desktop=view.ctx;view.ctx=c;
  try{
