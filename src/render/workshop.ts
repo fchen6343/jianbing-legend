@@ -266,15 +266,17 @@ export function workshopDetails(g:Game,room:Room,item:Upgrade,justInstalled:bool
  const p=g.profile,decor=room==='shop',fixed=owned&&!toggle;
  const disabled=fixed||!!requirement||(!owned&&p.wallet<cost);
  const action=owned?active?'disable':'enable':'buy';
- const state=owned?(active?ws('已安装','Installed'):ws('已收起','Off')):requirement?ws('待解锁','Locked'):ws('升级预览','Preview');
+ const state=owned?(id==='shop'?ws('已开店','Open'):active?ws('已安装','Installed'):decor?ws('已收起','Off'):ws('已关闭','Off')):requirement?ws('待解锁','Locked'):ws('升级预览','Preview');
  let button=owned?fixed?state:active?decor?ws('收起装饰','Put away'):ws('关闭设备','Turn off'):decor?ws('摆上装饰','Display'):ws('开启设备','Turn on'):
-  (decor?ws('装上','Install'):ws('升级','Upgrade'))+'  ¥'+cost;
+  (id==='shop'?ws('开店','Open shop'):decor?ws('装上','Install'):ws('升级','Upgrade'))+'  ¥'+cost;
  if(requirement)button=requirement;
  const missing=!owned&&!requirement&&p.wallet<cost;
  const hint=missing?ws('还差 ¥','Need ¥')+(cost-p.wallet)+ws('',' more'):
-  justInstalled?ws('已装好！','Installed!'):decor?
+  justInstalled?(id==='shop'?ws('小店开张！','Shop opened!'):ws('已装好！','Installed!')):
+  !owned&&!requirement?ws('买完还剩 ¥','After purchase ¥')+(p.wallet-cost):decor?
    ws('魅力 ','Charm ')+charm(p)+'  ·  '+ws('耐心 +','Patience +')+Math.round((patienceMultiplier(p)-1)*100)+'%':
-   ws('已有 '+p.panCount+' 口锅',p.panCount+' / 3 pans');
+   id==='pan2'||id==='pan3'?ws('已有 '+p.panCount+' 口锅',p.panCount+' / 3 pans'):
+   active?ws('下次营业生效','Ready for next shift'):ws('随时可重新开启','Turn on anytime');
  const dose=id==='meteredBrush'&&owned&&active?`<label class="ws-dose">${ws('出酱量','Dose')}
    <select id="brush-dose">${[ws('薄酱','Light'),ws('标准','Regular'),ws('浓酱','Rich')].map((s,i)=>`<option value="${i+1}" ${p.brushSetting===i+1?'selected':''}>${s}</option>`).join('')}</select></label>`:'';
  const attr=id==='pan2'||id==='pan3'?'id="buy-pan"':id==='rotor'?'id="'+(owned?'rotor-switch':'buy-rotor')+'"':

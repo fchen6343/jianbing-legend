@@ -71,7 +71,9 @@ export function fillingPieces(id:SolidFood,portion:number){
 }
 
 export class Scene {
- trayFood=new Image();market=new Image();ctx:CanvasRenderingContext2D; background=new Image();neighbors=new Image();kitchen=new Image();foodAtlas=new Image();hands=new Image();
+ ctx:CanvasRenderingContext2D;
+ market:HTMLImageElement;trayFood:HTMLImageElement;background:HTMLImageElement;
+ neighbors:HTMLImageElement;foodAtlas:HTMLImageElement;hands:HTMLImageElement;kitchen:HTMLImageElement;
  hits:Hit[]=[];clock=0;pointer={x:-100,y:-100};dragging=false;toolAngle=0;muted=false;tutorialDone=false;
  refillPrevious=0;refillFlash=0;flipAge=1;toast='';toastAge=0;touchFocus='';touchAge=0;effects:Effect[]=[];
  private visibleFold=0;
@@ -85,7 +87,17 @@ export class Scene {
  private sauceTexture=new WeakMap<Cooking,{surface:HTMLCanvasElement;painted:number;flavor:string;wet?:HTMLCanvasElement;stamp?:HTMLCanvasElement;lastTravel?:number}>();
  private ingredientArrivals=new WeakMap<Cooking,Map<Food,number[]>>();
  arrivals=new Map<number,number>();departures:{look:number;x:number;age:number}[]=[];previousCustomers:{id:number;look:number;x:number}[]=[];
- constructor(public canvas:HTMLCanvasElement){this.ctx=canvas.getContext('2d')!;this.market.src='./assets/counter-parts.webp';this.trayFood.src='./assets/tray-food.webp';this.background.src='./assets/street-toon.webp';this.neighbors.src='./assets/neighbors-toon.webp';this.foodAtlas.src='./assets/food-toon.webp';this.hands.src='./assets/hands-toon.webp';this.kitchen.src='./assets/kitchen-v2.webp';}
+ constructor(public canvas:HTMLCanvasElement,source?:Scene){
+  this.ctx=canvas.getContext('2d')!;
+  const picture=(path:string)=>{const img=new Image();img.src=path;return img;};
+  this.market=source?.market??picture('./assets/counter-parts.webp');
+  this.trayFood=source?.trayFood??picture('./assets/tray-food.webp');
+  this.background=source?.background??picture('./assets/street-toon.webp');
+  this.neighbors=source?.neighbors??picture('./assets/neighbors-toon.webp');
+  this.foodAtlas=source?.foodAtlas??picture('./assets/food-toon.webp');
+  this.hands=source?.hands??picture('./assets/hands-toon.webp');
+  this.kitchen=source?.kitchen??picture('./assets/kitchen-v2.webp');
+ }
  box(x:number,y:number,w:number,h:number,color:string,r=12){const c=this.ctx;c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
  panel(x:number,y:number,w:number,h:number,color='#fff3d9',r=16){const c=this.ctx;c.save();c.shadowColor='#2e170d55';c.shadowBlur=16;c.shadowOffsetY=5;this.box(x,y,w,h,color,r);c.restore();c.strokeStyle='#fff9e955';c.lineWidth=1;c.beginPath();c.roundRect(x+.5,y+.5,w-1,h-1,r);c.stroke();}
  text(s:string,x:number,y:number,size=18,color='#452e25',align:CanvasTextAlign='center',maxWidth=1180,bold=false){const c=this.ctx;c.font=`${bold||size>=22?'600 ':''}${size}px system-ui,-apple-system,sans-serif`;c.fillStyle=color;c.textAlign=align;c.fillText(t(s),x,y,maxWidth);}

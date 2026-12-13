@@ -222,6 +222,23 @@ dialog.stall-room{
  .ws-note h3{margin:.15em 0;font-size:clamp(15px,2.1cqw,21px)}
  .ws-note p{font-size:clamp(11px,1.5cqw,14px);line-height:1.27;margin-top:.3em}
 }
+@media(orientation:landscape) and (min-height:480px){
+ .ws-sample{max-height:16cqw}
+ .ws-note{gap:1.5cqw}
+ .ws-actions{margin-top:0}
+}
+@media(orientation:landscape) and (max-height:380px){
+ /* A larger share for the details keeps two-line descriptions and both actions on screen. */
+ dialog.stall-room{width:min(99vw,calc((var(--ws-height) - 68px)*2.23))}
+ .ws-layout{grid-template-columns:minmax(0,1fr) max(33%,162px)}
+ .ws-note{padding:5px 7px 8px;gap:3px}
+ .ws-note h3{font-size:14px;line-height:1.1}
+ .ws-note p{margin:2px 0;line-height:1.2}
+ .ws-sample{min-height:26px;max-height:8cqw}
+ .ws-actions{gap:3px}
+ .ws-actions button{min-height:36px;padding:.32em .1em}
+ .ws-tag{padding-inline:.2em .45em;gap:.22em}
+}
 @media(max-width:960px) and (orientation:landscape) and (min-width:480px),(max-height:540px) and (orientation:landscape) and (min-width:480px){
  /* Keep the trial griddle and every control on screen together. */
  dialog.stall-room:has(.ws-trial){width:min(99vw,calc((var(--ws-height) - 80px)*16/9 + 196px))}

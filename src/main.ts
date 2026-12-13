@@ -305,18 +305,23 @@ equipmentDialog.addEventListener('change',e=>{
  const select=e.target as HTMLSelectElement;
  if(select.id==='brush-dose'&&selected==='meteredBrush'&&setBrushDose(game,Number(select.value))){saveProgress();showSaveWarning();}
 });
-function copyArtwork(target:Scene){target.trayFood=scene.trayFood;target.market=scene.market;target.background=scene.background;target.neighbors=scene.neighbors;target.kitchen=scene.kitchen;target.foodAtlas=scene.foodAtlas;target.hands=scene.hands;}
 function benchReset(){if(!benchGame)return;benchGame.cooking=new Cooking();benchGame.inventory.stock.batter=8;benchGame.addFood('batter');benchPaused=false;benchPointer=null;if(benchScene)benchScene.dragging=false;}
 function renderTrial(){
- const focused=document.activeElement?.id;
  if(!benchGame){benchGame=new Game(()=>.5,{...profile,owned:[...profile.owned],equipped:[...profile.equipped],events:{...profile.events},rotorOwned:true,rotorOn:true});benchGame.started=true;benchReset();}
  benchPointer=null;benchGame.cooking.endStroke();
  const auto=benchGame.profile.rotorOn;
+ if(benchScene){
+  benchScene.dragging=false;
+  element('bench-auto').setAttribute('aria-pressed',String(auto));
+  element('bench-manual').setAttribute('aria-pressed',String(!auto));
+  element('bench-pause').textContent=benchPaused?bi('继续试用','Resume trial'):bi('暂停试用','Pause trial');
+  updateBenchStatus();benchScene.drawWorkshop(benchGame,0);return;
+ }
  element('equipment-body').innerHTML=`<div class="ws-trial">
  <button data-return>‹ ${bi('返回厨具','Back to tools')}</button>
  <canvas id="equipment-preview" width="1280" height="720" aria-label="${bi('旋转刮板免费试用台','Free rotating-spreader trial')}"></canvas>
  <div class="bench-controls" role="group" aria-label="${bi('选择试用方式','Choose trial method')}"><button id="bench-auto" aria-pressed="${auto}">${bi('自动试用','Try automatic')}</button><button id="bench-manual" aria-pressed="${!auto}">${bi('手动试用','Try manual')}</button><button id="bench-pour">${bi('倒面糊重试','Pour and retry')}</button><button id="bench-pause">${benchPaused?bi('继续试用','Resume trial'):bi('暂停试用','Pause trial')}</button></div><p id="bench-status" role="status"></p></div>`;
- const el=document.querySelector<HTMLCanvasElement>('#equipment-preview')!;benchScene=new Scene(el);copyArtwork(benchScene);
+ const el=document.querySelector<HTMLCanvasElement>('#equipment-preview')!;benchScene=new Scene(el,scene);
  const point=(e:PointerEvent)=>{const r=el.getBoundingClientRect();return trialPoint((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);};
  el.addEventListener('pointerdown',e=>{if(!benchGame||!benchScene||benchPaused||benchGame.profile.rotorOn||benchPointer!==null)return;const p=point(e);if(!insideGriddle(p.x,p.y))return;benchGame.cooking.endStroke();benchPointer=e.pointerId;benchLast=p;benchScene.dragging=true;benchScene.pointer=p;el.setPointerCapture(e.pointerId);});
  el.addEventListener('pointermove',e=>{if(!benchGame||!benchScene||benchPaused||benchPointer!==e.pointerId)return;const p=point(e);benchScene.pointer=p;benchGame.cooking.drag(p.x,p.y,Math.hypot(p.x-benchLast.x,p.y-benchLast.y));benchLast=p;});
@@ -325,8 +330,7 @@ function renderTrial(){
  const select=(auto:boolean)=>{if(!benchGame)return;benchGame.profile.rotorOn=auto;benchReset();renderTrial();};
  document.querySelector('#bench-auto')!.addEventListener('click',()=>select(true));document.querySelector('#bench-manual')!.addEventListener('click',()=>select(false));document.querySelector('#bench-pour')!.addEventListener('click',()=>{benchReset();renderTrial();});document.querySelector('#bench-pause')!.addEventListener('click',()=>{benchPaused=!benchPaused;renderTrial();});
  updateBenchStatus();benchScene.drawWorkshop(benchGame,0);
- const focus=focused?.startsWith('bench-')?element(focused):equipmentDialog.querySelector<HTMLButtonElement>('[data-return]');
- focus?.focus({preventScroll:true});
+ equipmentDialog.querySelector<HTMLButtonElement>('[data-return]')?.focus({preventScroll:true});
 }
 function updateBenchStatus(){if(!benchGame)return;const message=benchPaused?bi('试用已暂停，面糊与设备保持当前位置','Trial paused: batter and machine stay in place'):benchGame.cooking.stage==='egg'?bi('摊好了！可以换一种方式比较，或倒面糊重试。','Batter spread! Compare the other method, or pour again.'):benchGame.profile.rotorOn?bi('正在自动摊糊，等待刮板绕完一圈','Spreading automatically; let the blade complete its circle'):bi('按住试用铁板绕圈摊开面糊','Hold and circle the trial griddle to spread the batter');const status=document.querySelector('#bench-status');if(status&&status.textContent!==message)status.textContent=message;}
 document.querySelector('#learn')!.addEventListener('click',()=>{if(screen!=='service')begin(true);});

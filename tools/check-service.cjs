@@ -278,7 +278,7 @@ async function compactWorkshop(browser){
      const confirm=get('dialog[open] [data-confirm]');
      assert.equal(await confirm.getAttribute('data-target'),name);
      const r=await confirm.boundingBox();
-     assert.ok(r.y>=0&&r.y+r.height<=height&&r.x+r.width<=width,name+' offscreen at '+width+'px');
+     assert.ok(r.y>=0&&r.y+r.height<=height&&r.x+r.width<=width,name+' offscreen at '+width+'px '+JSON.stringify(r));
     }
    }
   }
