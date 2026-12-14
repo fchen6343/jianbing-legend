@@ -189,6 +189,34 @@ async function checkFixtures(page){
   }
  });
 }
+async function checkReview(browser){
+ const page=await browser.newPage({viewport:{width:320,height:568}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7000);
+ const entries=page.locator('#cards article:visible');
+ try{
+  await page.goto(origin+'/docs/review.html');await entries.first().waitFor();
+  assert.equal(await entries.count(),68);
+  assert.equal(await page.locator('article.shipped').count(),6);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('#status').selectOption('待评审');
+  assert.equal(await entries.count(),62);
+  await page.locator('#query').fill('b03');
+  assert.equal(await entries.count(),1);
+  await page.getByRole('button',{name:'B03 想做'}).click();
+  await page.reload();await entries.first().waitFor();
+  await page.locator('#status').selectOption('想做');
+  assert.equal(await entries.count(),1);
+  assert.equal(await entries.first().getAttribute('id'),'B03');
+  const download=page.waitForEvent('download');
+  await page.locator('#save').click();
+  const file=await download;
+  const contents=require('node:fs').readFileSync(await file.path(),'utf8');
+  assert.ok(contents.includes('B03 ')&&!contents.includes('B04 '));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('jianbing-legend:progress')),null);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: all 68 review entries, mobile width, search, local choice and isolated export');
+ }finally{await page.close();}
+}
 async function checkStory(browser){
  const page=await browser.newPage({locale:'en-US',viewport:{width:320,height:568}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
@@ -399,6 +427,7 @@ async function compactWorkshop(browser){
 module.exports=async browser=>{
  await workshop(browser);
  await compactWorkshop(browser);
+ await checkReview(browser);
  await checkStory(browser);
  await verifySwatter(browser);
  await cook(browser,false);
