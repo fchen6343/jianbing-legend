@@ -91,14 +91,18 @@ async function cook(browser,phone,auto=false){
    await page.waitForTimeout(3600);
   }else await drag(ring(138,61,36));
   await tap([280,518]);
-  await drag(line([640,502],[701,502],6));await page.waitForTimeout(520);
-  await drag([...line([640,502],[785,502],12),...ring(145,63,40),
-              ...line([785,502],[713,502],6),...ring(73,32,24),...line([713,502],[640,502],6)]);
+  const crack=line([640,502],[701,502],6);
+  const coat=[...line([640,502],[785,502],12),...ring(145,63,40),
+              ...line([785,502],[713,502],6),...ring(73,32,24),...line([713,502],[640,502],6)];
+  if(auto){await drag(crack);await page.waitForTimeout(520);await drag(coat);}
+  else await drag([...crack,...line([701,502],[640,502],6),...coat]);
+
   if(!auto)await tap([529,655]);
   await tap([222,411]);
   if(phone){
    for(let i=0;i<7;i++)await drag(line([500,500],[780,500],12));
-  }else await drag(line([535,476],[615,476],7));
+  }else if(auto)await drag(line([550,570],[550,470],10));
+  else await drag(line([535,476],[615,476],7));
   await tap([280,606]);await page.waitForTimeout(Math.max(100,5100-(Date.now()-poured)));
   await drag(line([640,574],[640,461],10));await page.waitForTimeout(430);
   await tap([751,655]);await tap([445,208]);
@@ -127,7 +131,7 @@ async function cook(browser,phone,auto=false){
    await page.locator('#lobby-title').filter({hasText:'练习完成'}).waitFor();
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: '+(auto?'rotor, swatter and flipper purchases, paused spread, immediate flip without tapping, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including crack, spread, brush, fold and handoff'));
+  console.log('PASS: '+(auto?'rotor, swatter and flipper purchases, paused spread, immediate flip without tapping, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including continuous crack and spread, brush, fold and handoff'));
  }finally{await page.close();}
 }
 

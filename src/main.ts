@@ -35,7 +35,7 @@ const titleKey=document.title,ariaKey=canvas.getAttribute('aria-label')!,helpKey
 const scene=new Scene(canvas),sound=new Sound();
 const loading=document.querySelector<HTMLElement>('#loading')!;
 const saves=new ProfileStore(()=>localStorage),profile=saves.profile;
-let game=new Game(Math.random,profile),dragging=false,eggDragging=false,foldDragging=false,activePointer:number|null=null,last={x:0,y:0},saved=false;
+let game=new Game(Math.random,profile),dragging=false,eggDragging=false,returnToYolk=false,foldDragging=false,activePointer:number|null=null,last={x:0,y:0},saved=false;
 let savedLanguage:string|null=null;
 try{savedLanguage=localStorage.getItem('jianbing-legend:language');sound.muted=localStorage.getItem('jianbing-legend:muted')==='true';}catch{}
 setLanguage(initialLanguage(savedLanguage,globalThis.navigator?.language||'zh'));
@@ -162,7 +162,7 @@ function saveNotice(){
  element('save-status').textContent=messages[saves.status];
 }
 function saveProgress(){const saved=saves.save();saveNotice();return saved;}
-function stopGesture(){scene.dragging=false;dragging=false;eggDragging=false;foldDragging=false;game.cooking.releaseFold();game.cooking.releaseEgg();activePointer=null;game.cooking.endStroke();}
+function stopGesture(){scene.dragging=false;dragging=false;eggDragging=false;returnToYolk=false;foldDragging=false;game.cooking.releaseFold();game.cooking.releaseEgg();activePointer=null;game.cooking.endStroke();}
 function begin(tutorial=false){if((screen==='service'&&(!game.tutorial||tutorial))||portal?.blocked)return;screen='service';pendingDiscard=null;stopGesture();game=tutorial?new Game(Math.random,profile,true):Game.openStall(profile);game.started=true;game.newCustomer();saved=false;scene.effects=[];scene.flipAge=1;scene.toastAge=0;scene.touchAge=0;scene.refillPrevious=0;scene.refillFlash=0;scene.pointer={x:-100,y:-100};scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;
  scene.departures=[];previous=performance.now();sound.start();toolbar();drawService(0);portal?.start();
 }
@@ -423,10 +423,33 @@ function onPress(e:PointerEvent){
 }
 function moveGesture(e:PointerEvent){
  if(portal?.blocked||screen!=='service'||game.paused)return;
- const p=position(e);if(activePointer!==null&&activePointer!==e.pointerId)return;scene.pointer=p;const canCook=game.started&&!game.ended&&!game.paused;if(foldDragging&&canCook&&game.cooking.pullFold(p.x,p.y)){foldDragging=false;game.message='折好了，装进纸袋吧';scene.notify(game.message);sound.play('fold');}const eggPull=p.x-(game.cooking.eggGrabX??p.x);if(eggDragging&&canCook&&game.cooking.pullEgg(p.x,p.y,game.inventory)){eggDragging=false;scene.dropEgg(game.cooking,eggPull);game.message='鸡蛋落到饼上了，从蛋黄开始摊匀';scene.notify(game.message);sound.play('eggDrop');}if(dragging&&canCook){
- if(insideGriddle(p.x,p.y))game.cooking.drag(p.x,p.y,Math.min(65,Math.hypot(p.x-last.x,p.y-last.y)));
- else game.cooking.endStroke();
-}if(dragging)scene.toolAngle+=((Math.max(-.5,Math.min(.5,(p.x-last.x)*.04)))-scene.toolAngle)*.25;last=p;(portrait?phoneCanvas:canvas).style.cursor=scene.hits.some(h=>p.x>=h.x&&p.x<h.x+h.w&&p.y>=h.y&&p.y<h.y+h.h)?'pointer':insideGriddle(p.x,p.y)?'crosshair':'default';}
+ if(activePointer!==null&&activePointer!==e.pointerId)return;
+ const p=position(e),pan=game.cooking,canCook=game.started&&!game.ended;
+ scene.pointer=p;
+ if(foldDragging&&canCook&&pan.pullFold(p.x,p.y)){
+  foldDragging=false;game.message='折好了，装进纸袋吧';scene.notify(game.message);sound.play('fold');
+ }
+ if(eggDragging&&canCook){
+  const eggPull=p.x-(pan.eggGrabX??p.x);
+  if(pan.pullEgg(p.x,p.y,game.inventory)){
+   eggDragging=false;returnToYolk=true;scene.dropEgg(pan,eggPull);
+   game.message='鸡蛋落到饼上了，从蛋黄开始摊匀';scene.notify(game.message);sound.play('eggDrop');
+  }
+ }else if(returnToYolk&&canCook){
+  // Opening the shell is a separate movement. Only pick up the yolk on
+  // the way back, and never connect the pull to the first coating stroke.
+  const yolk=pan.eggLayers[pan.eggLayers.length-1];
+  if(yolk&&Math.hypot(p.x-yolk.x,(p.y-yolk.y)*2.2)<38&&tutorialAllows(game,'scrape')){
+   returnToYolk=false;dragging=true;pan.beginBrush(p.x,p.y);
+  }
+ }else if(dragging&&canCook){
+  if(insideGriddle(p.x,p.y))pan.drag(p.x,p.y,Math.min(65,Math.hypot(p.x-last.x,p.y-last.y)));
+  else pan.endStroke();
+ }
+ if(dragging)scene.toolAngle+=((Math.max(-.5,Math.min(.5,(p.x-last.x)*.04)))-scene.toolAngle)*.25;
+ last=p;
+ (portrait?phoneCanvas:canvas).style.cursor=scene.hits.some(h=>p.x>=h.x&&p.x<h.x+h.w&&p.y>=h.y&&p.y<h.y+h.h)?'pointer':insideGriddle(p.x,p.y)?'crosshair':'default';
+}
 for(const surface of [canvas,phoneCanvas]){
  surface.addEventListener('pointerdown',onPress);
  surface.addEventListener('pointermove',e=>{

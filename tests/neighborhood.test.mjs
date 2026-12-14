@@ -112,3 +112,12 @@ test('ticket keeps both special requests while each missing, correct or extra fo
  g.target.noCilantro=false;
  assert.equal(ticketHeader(g,true).bottom,'多放 1 份');
 });
+
+test('random triple crisps keep their actual quantity on a double-egg ticket',()=>{
+ const g=Game.openStall({...freshProfile(),story:readNeighborhood({step:6})},()=>.01);
+ g.started=true;g.newCustomer();
+ assert.equal(g.target.recipe.crisp,3);
+ assert.equal(ticketHeader(g,false).top,'2 eggs + 3 crisps');
+ assert.equal(ticketHeader(g,true).top,'双蛋 + 三脆');
+ assert.equal(ticketMark(g,'crisp'),'0/3');
+});

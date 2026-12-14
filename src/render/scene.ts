@@ -930,7 +930,10 @@ export class Scene {
  drawFoldGuide(g:Game,show:boolean){
   const p=g.cooking,h=foldTarget;
   if(!g.started||g.ended||g.paused||!show)return;
-  this.hit('fold:edge',h.x-h.w/2,h.y-11,h.w,40);
+  // Leave the lower corners available to the brush until the ticket is ready.
+  const filling=p.stage==='flipped'&&!nextAction(g).focus.includes('fold:edge');
+  const width=filling&&(p.ingredients.sweet||p.ingredients.chili)?112:h.w;
+  this.hit('fold:edge',h.x-width/2,h.y-11,width,40);
   if(p.foldDragging)return;
   const c=this.ctx,y=h.y;
   c.save();c.lineCap='round';
