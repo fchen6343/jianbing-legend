@@ -43,9 +43,33 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
  }
  if(p.stage==='folding')return foldAction(g);
  if(p.stage==='folded')return {step:4,key:p.foldTime<.22?'正在折叠':'装进纸袋',detail:p.foldTime<.22?'稍等一下，热煎饼马上包好':'点击纸袋，准备交给顾客',focus:p.foldTime<.22?[]:['bag'],progress:Math.min(1,p.foldTime/.22)};
- return {step:5,key:'交给这位顾客',detail:'点击正在制作的顾客完成交餐',focus:g.target?['customer:'+g.target.id]:[],progress:1};
+ return {step:5,key:'交给这位顾客',detail:'点击橙色名牌的顾客交餐',focus:g.target?['customer:'+g.target.id]:[],progress:1};
 }
 export function ingredientStatus(g:Game,id:Food){const expected=g.target?.recipe[id]||0,actual=g.cooking.ingredients[id]||0;return actual>expected?'extra':actual>=expected&&expected>0?'done':'needed';}
+// Both layouts reserve two lines for requests. Keep quantities next to the
+// food even on tickets with two special requests and an extra topping.
+export function ticketHeader(g:Game,zh:boolean){
+ const target=g.target!;
+ const r=target.recipe,added=g.cooking.ingredients;
+ const doubleEgg=r.egg===2,crisps=r.crisp||0;
+ const eggText=doubleEgg?(zh?'双蛋':crisps>1?'2 eggs':'Double egg'):'';
+ const crispText=crisps<2?'':zh?(crisps===2?'双脆':'三脆'):crisps===2&&!doubleEgg?'Double crisp':crisps+' crisps';
+ const avoid=target.noCilantro&&!g.tutorial;
+ let missing=0,extra=0;
+ for(const [id] of foods){
+  if(id==='batter')continue;
+  const diff=(r[id]||0)-(added[id]||0);
+  if(diff>0)missing+=diff;
+  if(diff<0)extra-=diff;
+ }
+ const top=[eggText,crispText].filter(Boolean).join(' + ')||(zh?'当前订单':'Order');
+ const bottom=avoid?(zh?'不要香菜':'No cilantro'):extra?(zh?'多放 '+extra+' 份':extra+' extra'):missing?(zh?'还缺 '+missing+' 份':missing+' to add'):(zh?'配料已齐':'All set');
+ return {top,bottom,alert:avoid||extra>0};
+}
+export function ticketMark(g:Game,id:Food){
+ const count=g.cooking.ingredients[id]||0,need=g.target?.recipe[id]||0;
+ return count>need?'! +'+(count-need):count===need?'✓ '+count+'/'+need:count+'/'+need;
+}
 export function toolEnabled(g:Game,id:string){const p=g.cooking;if(p.heldEgg)return id==='discard';return id==='discard'?p.stage!=='empty':id==='scrape'?['batter','egg','flipped'].includes(p.stage):id==='flip'?p.canFlip(g.target?.recipe.egg):id==='fold'?(['folding','folded'].includes(p.stage)||p.canFold()):id==='bag'?p.stage==='folded'&&p.foldTime>=.22:true;}
 
 export function customerX(index:number,shop:boolean){return shop?373+index*137:445+index*190;}
@@ -64,7 +88,7 @@ const tutorialSteps = [
  ['放入果篦儿','点击脆片托盘，加一片果篦儿','food:crisp'],
  ['向上折饼','按住饼的下沿，向上拖拢','fold'],
  ['装进纸袋','点击纸袋，准备交给顾客','bag'],
- ['交给这位顾客','点击正在制作的顾客完成交餐','customer'],
+ ['交给这位顾客','点击橙色名牌的顾客交餐','customer'],
 ] as const;
 export const tutorialStepCount=tutorialSteps.length;
 

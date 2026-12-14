@@ -1,5 +1,15 @@
 # 开发日志 / Development log
 
+## 2026-12-14 · v0.20.0
+
+保留四张入门单，把每组任务的订单号和已交付记录分开。三锅同时做也能按实际交餐顺序推进。招牌在首份试吃被接受后锁定，第五段三位顾客继承同一配方偏好。营业天数不会直接推进任务。
+
+并行复查发现三份薄脆可能被显示成双脆，开壳后回划需要重新按下，饼边刷酱也可能触发折叠。已修复并补充回归。竖屏交餐评语下移，避免盖住下一位顾客的名牌。
+
+[GitHub 自动验证](https://github.com/fchen6343/jianbing-legend/actions/runs/49258776130)通过 135 项规则与渲染测试。Chrome 流程包含鼠标和模拟触控整单、五种视口的招牌切换、提前收摊与刷新、弱网重试、设备购买、多锅切换、自动翻面与拦截。审核页检查了 68 项计数、窄屏、选择保存和导出。GamePix 仅使用模拟接口。真机触屏和五段连续体验待验收。
+
+All 135 Node tests passed. The Chrome job also exercised mouse and emulated touch, the stall and portal mock, saved choices, settlement and the separate review page. No physical-device or live portal testing was performed.
+
 ## 2026-12-14 · v0.19.0
 
 自动翻面和手动铲共用翻面条件。每口锅独立检查面糊、手中未打开的蛋、订单蛋数及每层蛋液。条件满足后第一个更新帧就翻面。葱花、香菜和芝麻可以留到翻面后再撒。练习不自动翻面。

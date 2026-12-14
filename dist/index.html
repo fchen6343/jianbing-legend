@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.19.0">
+<meta name="application-version" content="0.20.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -272,6 +272,31 @@ dialog.stall-room{
  .ws-trial .bench-controls button{font-size:12px;padding:5px 7px}
 }
 @media(prefers-reduced-motion:reduce){.ws-slot *{animation:none!important;transition:none!important}}
+/* Keep the note above the plate in landscape, inline above Open in portrait. */
+#street-card{box-sizing:border-box;position:absolute;left:100%;top:0;width:73%;padding:1.1em 1.25em;border-radius:12px;background:#fff0d4;color:#60381f;box-shadow:0 6px 14px #26150638;border-left:5px solid #d58a41;font:500 clamp(13px,1.27cqw,19px)/1.38 system-ui,sans-serif;text-align:left}
+.street-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .75em;justify-content:space-between;line-height:1.32}
+#street-day{font-weight:700;color:#914323;font-size:.88em}
+#street-title{font-size:1.12em;color:#27584a}
+#street-intro{border-top:1px dashed #c99d70;margin:.5em 0 0;padding-top:.5em}
+#street-choice:not([hidden]){display:flex;gap:.5em;margin-top:.55em}
+#street-choice button{font-weight:700;flex:1;border-radius:8px;border:1px solid #aa7955;background:#fff7e9;color:#674029;min-height:40px}
+#street-choice button[aria-pressed=true]{background:#286553!important;color:#fff9e9;border-color:#205341}
+#street-choice button[aria-pressed=true]::before{content:"✓ "}
+@media(orientation:landscape) and (max-width:920px){
+ #street-card{width:64%;padding:.72em .85em;top:3%;font-size:clamp(11px,1.76cqw,15px)}
+ #street-choice button{min-height:36px;padding:.12em}
+}
+@media(orientation:portrait){
+ #game-shell:not([data-screen="service"])::after{background:linear-gradient(transparent 15%,#34241c 45%)}
+ #game-shell[data-screen="summary"]::after{background:linear-gradient(transparent 9%,#25302c 33%)}
+ #lobby{top:31%;height:68%;overflow-y:auto;justify-content:safe center}
+ #lobby>*{flex-shrink:0}
+ #game-shell[data-screen="summary"] #lobby{top:17%;height:82%}
+ #street-card{position:static;width:100%;padding:.7em .85em;margin:0 0 .8em;font-size:clamp(12px,3.5cqw,18px)}
+ #lobby-summary{margin:.18em 0 .6em}
+ #management{margin-top:3.4cqw}
+ #day-receipt{padding:2cqw 0;margin:1cqw 0 2cqw;gap:.6cqw 4cqw}
+}
 </style>
 <main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>
 <nav id="toolbar"><button id="pause" type="button">Ⅱ</button></nav>
@@ -284,7 +309,13 @@ dialog.stall-room{
 </section>
 <nav id="pans" aria-label="煎锅" hidden></nav>
 <button id="home-open" type="button" hidden aria-label="返回主菜单"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h5v-6h3v6h5V9"/></svg></button>
-<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="festival-goal" hidden></p><button id="open-day" type="button"></button>
+<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="festival-goal" hidden></p>
+<aside id="street-card" hidden aria-labelledby="street-title">
+ <div class="street-heading"><span id="street-day"></span><strong id="street-title"></strong></div>
+ <p id="street-intro"></p>
+ <div id="street-choice" hidden><button type="button" id="special-egg" data-signature="egg"></button><button type="button" id="special-crisp" data-signature="crisp"></button></div>
+</aside>
+<button id="open-day" type="button"></button>
 <nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button></section></dialog>
 <dialog id="mode-dialog"><header><h2 id="mode-title"></h2><button id="mode-close">返回</button></header><div id="mode-options" class="settings-list"></div></dialog><dialog id="shop-dialog" aria-labelledby="shop-title"><header><h2 id="shop-title">装饰与经营</h2><button id="shop-close" type="button">返回煎饼摊</button></header><div id="shop-body"></div></dialog><dialog id="equipment-dialog" aria-labelledby="equipment-title"><header><h2 id="equipment-title">厨具升级屋</h2><button id="equipment-close" type="button">返回煎饼摊</button></header><div id="equipment-body"></div></dialog><p id="save-status" role="status"></p>
 <p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script type="module" src="./js/main.js"></script></html>

@@ -1,18 +1,26 @@
-# 当前路线图 / Current roadmap
+# 开发路线 · Roadmap
 
-本页以最新体验优先原则为准；完整原文不删减，逐项状态见[全文需求核对](REQUIREMENTS_STATUS.md)。
-This roadmap follows the latest experience-first priority. The full original scope is retained; consult the [itemized audit](REQUIREMENTS_STATUS.md).
+[试玩 v0.20.0](https://fchen6343.github.io/jianbing-legend/) · [玩家 Wiki](https://github.com/fchen6343/jianbing-legend/wiki) · [审核 68 项](https://fchen6343.github.io/jianbing-legend/review.html) · [验收记录](QUALITY_GATES.md)
 
-| 阶段 / Stage | 状态 / Status | 交付 / Deliverable |
-|---|---|---|
-| A1 摊糊 / Batter | v0.10.0 已实现，手感/触屏待验收 / Implemented; feel/touch pending | 实际旋转覆盖 / Real circular coverage |
-| A2 打蛋 / Eggs | v0.11.0 已实现，一张双蛋浏览器整单通过 / Implemented; one browser double-egg order passed | 拿、敲、拉壳、落液、空间涂抹 / Pick, tap, open, settle, spatial spreading |
-| A3 折叠 / Folds | v0.12.0 已实现，浏览器整单/回落/撤回通过 / Implemented; browser order/rollback/undo passed | 三边拖折、回落、撤回、正确装袋 / Three edges, rollback, undo and bag occlusion |
-| A4 首台设备 / First device | v0.13.0 已实现，线上验收另记 / Implemented; live review recorded separately | 真实旋转刮板、购买/保存、可关闭、手动回退 / Real rotor, cost/save, switch and fallback |
-| B 场景与存档 / Scenes and saves | 未做 / Pending | 独立主菜单/经营中心、三槽隔离、导入导出和迁移 / Menu/hub, isolated slots, import/export and migration |
-| C 五日经营 / Five-day loop | 未做 / Pending | 准备、采购、成本/净利、结算、明确升级价值 / Prep, purchasing, costs/net profit, results and valuable upgrades |
-| D 五十天 / Fifty days | 未做 / Pending | 按章完成熟客、剧情、事件、建筑、装修、图鉴、分店 / Playable chapters with cast, story, events, buildings, decor, collections and franchises |
-| E 全量验收 / Full acceptance | 未做 / Pending | 五十天经济模拟、剧情/设备/三档、十单手感、真机及性能 / Economy simulation, stories/devices/saves, ten-order feel, devices and performance |
+## 当前可玩 · Playable now
 
-每阶段保留可运行、可测试、可完整交餐的游戏；不用空按钮或假升级填数量。通过自动测试不能替代真人趣味性。当前不是完整版。
-Each stage must run, be testable and complete full orders. No empty buttons or fake upgrades. Automated tests do not replace human enjoyment. This is not the full game.
+| 方向 | 已实现 | 待验证 |
+| --- | --- | --- |
+| 手作 | 绕圈摊糊，拉开蛋壳、回划摊蛋，自由或定量刷酱，按馅料厚度折叠和装袋 | 连做十单的触屏手感，慢速折叠和装袋的视觉衔接 |
+| 订单 | 双蛋、脆片数量与忌口，缺料与多放，火候评价和连单奖励 | 小屏英文长单和多锅高峰的可读性 |
+| 经营 | 五段街坊订单，开店、装饰、节日和可点选的厨具升级 | 两种招牌在连续营业时的节奏与价值 |
+| 设备 | 保温台、摊糊机、翻面铲、最多三锅、定量刷、厚底锅、补货车和苍蝇拍 | 满客多锅时的帧率、音画反馈和开关手感 |
+| 进度 | 本机档案、备份恢复、冲突提示、已交订单与招牌选择 | 持续跨版本验证旧档兼容性 |
+
+The current build covers five neighborhood goals, optional equipment, one local save and free play. Mouse and emulated touch runs are recorded in the [development log](../DEVLOG.md). Physical-device playtesting remains open.
+
+## 候选方向 · Under review
+
+[68 项表格](BACKLOG.md)保留编号、改动范围和验收方式。v0.20.0 完成 A02、A05、A07、B02、C01、E01。其余 62 项等待评审，尚无发布日期。
+
+- 对照十单试玩记录调整提示、刷酱反馈、折饼与多锅操作。
+- 评估本机导出、三份独立存档、跨版本恢复与弱网加载。
+- 试算采购、成本和净利润，再评估五十天经营、熟客、事件及分店。
+- 继续核对素材来源、真实设备性能与平台测试环境。
+
+The remaining proposals have no committed release date. The [original design](MASTER_PLAN.zh-CN.md) and [historical audit](REQUIREMENTS_STATUS.md) preserve the earlier scope. [Release checks](QUALITY_GATES.md) track what still needs testing.

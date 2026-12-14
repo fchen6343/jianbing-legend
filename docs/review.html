@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>68 项优化清单 · 煎饼摊传奇</title>
+<style>
+:root{color-scheme:light;--ink:#372a20;--brown:#695442;--green:#205f4e;--paper:#fffdf6;--rim:#dccdb7}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f5efdf;font:16px/1.62 system-ui,"PingFang SC",sans-serif}
+header{background:#243e36;color:#fffbeb;border-bottom:5px solid #d99550}
+.wrap{max-width:980px;margin:auto;padding:0 clamp(15px,4vw,38px)}
+a{color:var(--green);text-underline-offset:.22em}
+nav,.row,.toolbar,.meta,.decision{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{padding:20px 0;gap:16px}
+nav a{color:#ffe3af;font-size:.9rem}
+nav a:first-child{margin-right:auto;text-decoration:none;color:#fff3d7;font-weight:700}
+.seal{display:inline-block;background:#a63d23;border:1px solid #e29672;color:#fff6cb;border-radius:7px;padding:0 6px;margin-right:8px;font:700 21px/1.5 serif;transform:rotate(-5deg)}
+h1{font:700 clamp(29px,5.5vw,48px)/1.2 Georgia,"Songti SC",serif;margin:14px 0 10px}
+header p{font-size:.97rem;color:#f6e4c8;margin:0;padding-bottom:26px}
+header strong{color:#ffd486}
+.toolbar{background:#f5efdf;padding:16px 0 10px;gap:8px}
+button,input,select{font:inherit;font-size:.95rem;min-height:42px;border-radius:8px;background:var(--paper);border:1px solid #c6b497;color:var(--ink);padding:7px 11px;min-width:0}
+input{flex:1 1 200px}
+select{flex:1 1 134px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--green)}
+button[aria-pressed=true],#save{background:var(--green);color:#fff;border-color:var(--green)}
+:focus-visible{outline:3px solid #ab4d19;outline-offset:3px}
+#count{font-weight:600;color:var(--green)}
+.meta{color:var(--brown);font-size:.86rem;justify-content:space-between;margin:3px 0 18px}
+#notice{color:#8c311a}
+article{background:var(--paper);border:1px solid var(--rim);border-radius:13px;margin:0 0 12px;padding:16px 20px;box-shadow:0 2px 1px #72563c08}
+article.shipped{border-left:5px solid #45836d}
+.row{font-weight:600;color:#695442;font-size:.86rem}
+.badge{margin-left:auto;color:#9f3e1d}
+.shipped .badge{color:var(--green)}
+code{background:#f1e5ce;color:#624528;border-radius:4px;font:700 .9rem/1.5 ui-monospace,monospace;padding:1px 6px}
+h2{font-size:1.19rem;line-height:1.45;margin:8px 0 4px}
+p{margin:0 0 8px}
+details{color:var(--brown);font-size:.94rem}
+summary{color:#255c4c;width:fit-content;font-weight:600}
+details p{margin:.35em 0 0}
+.decision{border-top:1px dashed var(--rim);margin-top:11px;padding-top:11px;gap:7px}
+.decision button{font-size:.9rem;min-height:38px}
+.decision span{font-size:.88rem;color:var(--brown);margin-right:auto}
+@media(min-height:620px) and (min-width:680px){
+ .toolbar{position:sticky;top:0;z-index:1;box-shadow:0 5px 8px #f5efdf}
+}
+footer{padding:20px 0 46px;display:flex;gap:18px}
+[hidden]{display:none!important}
+@media(max-width:520px){article{padding:14px}.toolbar input{flex-basis:100%}.toolbar select{flex-basis:40%}#save{width:100%}.decision span{display:none}.decision button{flex:1}.meta{gap:4px}nav{gap:10px}}
+</style>
+<header><div class="wrap">
+<nav><a href="./"><span class="seal">煎</span>煎饼摊传奇</a><a href="./">试玩</a><a href="https://github.com/fchen6343/jianbing-legend/wiki">攻略</a><a href="https://github.com/fchen6343/jianbing-legend">GitHub</a></nav>
+<h1>68 项优化清单</h1>
+<p><strong>v0.20.0 已实现 6 项</strong>　剩下 62 项可以逐条挑。展开验收方式，就能看到具体该怎么试。</p>
+</div></header>
+<main class="wrap">
+<div class="toolbar">
+<input type="search" id="query" placeholder="搜编号、操作或食材" aria-label="搜索项目">
+<select id="group" aria-label="按分组筛选"><option value="">全部分组</option></select>
+<select id="status" aria-label="按状态筛选"><option value="">全部项目</option><option value="已实现">已实现</option><option value="待评审">待评审</option><option value="想做">想做</option><option value="以后">以后</option><option value="跳过">跳过</option></select>
+<button id="save" disabled>导出我的选择</button>
+</div>
+<div class="meta"><span id="count" aria-live="polite">正在读取清单…</span><span>选择只保存在此浏览器，重复点选可取消。</span></div>
+<p id="notice" role="status"></p>
+<section id="cards" aria-label="优化项目"></section>
+<noscript><a href="https://github.com/fchen6343/jianbing-legend/blob/main/docs/BACKLOG.md">在 GitHub 查看全部清单</a></noscript>
+<footer><a href="https://github.com/fchen6343/jianbing-legend/blob/main/docs/BACKLOG.md">查看表格版</a><a href="https://github.com/fchen6343/jianbing-legend/blob/main/CHANGELOG.md">版本记录</a><a href="#">回到顶部</a></footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), choices=['想做','以后','跳过'];
+const fields=['query','group','status'], items=[];
+const storageKey='jianbing-legend:review:20';
+let picked={};
+try{
+ const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
+ if(saved&&typeof saved==='object'&&!Array.isArray(saved))picked=saved;
+}catch{}
+function node(parent,tag,value='',style=''){
+ const n=document.createElement(tag);n.textContent=value;n.className=style;parent.append(n);return n;
+}
+function refresh(){
+ const [q,group,filter]=fields.map(id=>el(id).value.trim());
+ let n=0,decided=0;
+ for(const item of items){
+  const {id,category,terms,card,buttons,shipped,badge}=item;
+  const choice=!shipped&&choices.includes(picked[id])?picked[id]:'';
+  const state=shipped?'已实现':choice||'待评审';
+  if(choice)decided++;
+  card.hidden=!!((group&&category!==group)||(filter&&state!==filter)||!terms.includes(q.toLowerCase()));
+  if(!card.hidden)n++;
+  badge.textContent=shipped?'✓ v0.20.0':state;
+  for(const btn of buttons)btn.setAttribute('aria-pressed',String(choice===btn.textContent));
+ }
+ el('count').textContent=(n?'显示 '+n+' / '+items.length+' 项':'没有匹配的项目，请调整筛选')+'　已选 '+decided+' 项';
+ el('save').disabled=!decided;
+}
+function render(md){
+ let category='';
+ const seen=new Set();
+ for(const line of md.split(/\r?\n/)){
+  const section=/^## ([A-Z] · .+)$/.exec(line);
+  if(section){category=section[1];el('group').add(new Option(category,category));continue;}
+  if(!/^\| [A-Z]\d\d \| /.test(line))continue;
+  const [id,title,scope,check,state]=line.slice(1,-1).split('|').map(x=>x.trim());
+  if(seen.has(id)||!check||!category||!['已实现','待评审'].includes(state))throw Error('清单格式异常');
+  seen.add(id);
+  const shipped=state==='已实现',buttons=[];
+  const card=node(el('cards'),'article','',shipped?'shipped':'');
+  card.id=id;
+  const row=node(card,'div','','row');
+  node(row,'code',id);node(row,'span',category);
+  const badge=node(row,'span',state,'badge');
+  node(card,'h2',title);node(card,'p',scope);
+  const details=node(card,'details');node(details,'summary','验收方式');node(details,'p',check);
+  if(!shipped){
+   const area=node(card,'div','','decision');
+   node(area,'span','我的选择');
+   for(const choice of choices){
+    const b=node(area,'button',choice);
+    b.setAttribute('aria-label',id+' '+choice);
+    b.onclick=()=>{
+     if(picked[id]===choice)delete picked[id];else picked[id]=choice;
+     try{localStorage.setItem(storageKey,JSON.stringify(picked));}catch{el('notice').textContent='浏览器无法保存，请在关闭前导出选择。';}
+     refresh();
+    };
+    buttons.push(b);
+   }
+  }
+  items.push({id,category,title,terms:[id,category,title,scope,check].join(' ').toLowerCase(),card,badge,buttons,shipped});
+ }
+ if(items.length!==68)throw Error('清单不完整');
+ for(const id of fields)el(id).addEventListener('input',refresh);
+ refresh();
+}
+el('save').onclick=()=>{
+ const lines=['# 煎饼摊传奇 · 我的选择',''];
+ for(const choice of choices){
+  const list=items.filter(i=>!i.shipped&&picked[i.id]===choice);
+  if(list.length)lines.push('## '+choice,'',...list.map(i=>'- '+i.id+' '+i.title),'');
+ }
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}));
+ a.download='jianbing-choices.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+fetch('./BACKLOG.md?v=20').then(r=>{if(!r.ok)throw Error();return r.text();}).then(render).catch(()=>{
+ el('count').textContent='清单没有加载完整。请刷新，或打开下方表格版。';
+});
+</script>
+</html>

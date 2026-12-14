@@ -1,19 +1,35 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-当前版本 / Current version: **v0.19.0 · 即时翻面与自动苍蝇拍 / Instant flip and auto swatter**.
+当前版本 / Current version: **v0.20.0 · 街坊五日 / Five days in the neighborhood**
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
+
+[玩家 Wiki](https://github.com/fchen6343/jianbing-legend/wiki) · [68 项清单](BACKLOG.md) · [更新记录](../CHANGELOG.md)
+
+## 街坊五日 / Five neighborhood goals
+
+营业天数和街坊任务分别记录。交对一份任务单就会保存对应进度，完成目标并收摊才会开启下一段。没做完也可以从暂停菜单提前收摊，下次继续。练习和普通散单不推进任务。第五段结束后可以自由经营。
+
+Each shift advances the calendar. A chapter advances at closing only after its required tickets are accepted. Failed or missed tickets return. Practice and extra walk-ins do not count. After the final group order, free play continues.
+
+| 任务 | 要做什么 | What to look for |
+| --- | --- | --- |
+| 1 · 第一笔生意 | 四单练手，第三单不要香菜，第四单双蛋。第一单赚够 ¥12 就能在收摊后买保温台。 | Serve four starter orders. Watch tickets three and four for special requests. |
+| 2 · 老李的老样子 | 给老李加葱花和薄脆，记得不要香菜。 | Mr Li likes scallions and crisp, with no cilantro. |
+| 3 · 早高峰 | 三位早班客人间隔约三秒到达。认准早班名牌。 | Serve three rush tickets in any order. |
+| 4 · 招牌试吃 | 选双蛋或双脆。交出第一份正确的试吃单后选择锁定，接着做第二份。 | Choose a special before service. The first accepted tasting locks it in. |
+| 5 · 街坊团单 | 三张单沿用上次的招牌，分别加葱花、香菜、辣酱。 | Keep the same special but check each guest’s toppings. |
 
 ## 操作 / Controls
 
 | 步骤 / Step | 中文 | English |
 |---|---|---|
-| 接单 / Order | 点击顾客，看铁板上方的完整图标与已加/需要数量。 | Select a customer; check the full icon order and added/required counts. |
+| 接单 / Order | 点击顾客，对照票头和图标。橙点表示还缺，✓ 表示已齐，! +1 表示多放一份。 | Tap a guest. A dot indicates missing food, ✓ means complete and ! +1 means one extra. |
 | 摊糊 / Batter | 点击面糊，在铁板内按住绕圈，铺开各个方向；原地刷距离无效。 | Tap batter and circle the griddle to spread every direction; stationary distance cannot finish it. |
 | 打蛋 / Egg | 点蛋盘拿蛋，点饼面中央敲壳，再按住向左或右拉开。没打开前再点蛋盘可放回，不扣库存。 | Pick an egg, tap the pancake to crack, then hold and pull left or right. Return an unopened egg via the tray at no cost. |
-| 摊蛋 / Spread egg | 从落稳的蛋黄开始拖动，将蛋液涂到整张饼；双蛋都要抹匀。松手可接着做。 | Start at a settled yolk and spread it over the pancake; coat both eggs when ordered. Lift and resume as needed. |
+| 摊蛋 / Spread egg | 开壳后可以不松手，划回蛋黄再摊开。双蛋要分别摊匀。 | Sweep back over the yolk without lifting, or touch the yolk again. Spread both eggs on a double-egg ticket. |
 | 翻面 / Flip | 按订单加葱花等，蛋液摊好后点铲子；背面材料不再显示。 | Add ordered herbs, then flip when the eggs are spread. Underside ingredients become hidden. |
-| 刷酱 / Sauce | 加入订单酱料和馅料，按住饼面刷匀。果子和果篦儿使用不同图标。 | Add ordered sauces/fillings and brush the pancake. Youtiao and guobier use distinct art. |
+| 刷酱 / Sauce | 加酱后拖动刷匀。看到“快咸了”时可以停手，变成“偏咸”才会扣钱。 | Drag to brush the sauce. Stop at Nearly salty to avoid a penalty. Only Salty reduces the price. |
 | 折饼 / Folds | 从发光的饼底边向上连续拖一次。左右两翼和下缘随拖动合拢；半途松手会回落，点折叠工具可以展开。 | Drag the highlighted lower edge up once. The sides and bottom follow the drag; short releases roll back. Tap Fold to unwrap. |
 | 交餐 / Serve | 折好后点击纸袋，再点目标顾客。装袋后显示温度。 | Bag the folded pancake, then tap its customer. The bag shows serving temperature. |
 | 补货 / Restock | 点击右侧老板，五秒搬货补齐；库存不够时可在教程中补货。 | Ask the boss to fetch and refill stock in five seconds; practice also supports restocking. |
@@ -47,6 +63,7 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 
 | 路径 / Path | 职责 / Responsibility |
 |---|---|
+| `src/systems/neighborhood.ts` | 五日任务、配方、已交订单与结算 / Chapter tickets, recipes and settlement |
 | `src/systems/game.ts` | 库存、烹饪状态与手势、订单、耐心、夹子、收入 / Stock, cooking/gestures, orders, patience, claw and revenue |
 | `src/systems/progress.ts` | 一个本机档案的钱包、装饰、活动、模式 / Single local profile: wallet, decor, events and mode |
 | `src/systems/audio.ts` | 有生命周期上限的本机 Web Audio 声音 / Local Web Audio with bounded lifetimes |
@@ -66,8 +83,8 @@ Pages downloads the program and art in parallel and waits for all artwork before
 
 ## 存档与限制 / Saves and limits
 
-存档键 `jianbing-legend:progress`，版本 1，自动保存钱包、装饰装备、活动、模式、天数和教程标记。语言和静音单独保存。当前只有一个本机档案，不是三存档；刷新保留已保存经营进度，但不恢复正在制作的铁板。A2/A3/A4 不更换存储键、不重置旧钱包。
-Key `jianbing-legend:progress`, version 1, saves wallet, equipped decorations, festivals, mode, days and tutorial completion. Language/mute are separate. There is only one local profile; reload retains saved progression, not the current pancake. A2/A3/A4 do not change the key or reset old wallets.
+存档键 `jianbing-legend:progress`，版本 1，自动保存钱包、装饰装备、活动、模式、天数、街坊进度和教程标记。语言和静音单独保存。当前只有一个本机档案，不是三存档；刷新保留已保存经营进度，但不恢复正在制作的铁板。A2/A3/A4 不更换存储键、不重置旧钱包。
+Key `jianbing-legend:progress`, version 1, saves wallet, equipped decorations, festivals, mode, days, neighborhood goals and tutorial completion. Language/mute are separate. There is only one local profile; reload retains saved progression, not the current pancake. A2/A3/A4 do not change the key or reset old wallets.
 
 [全文差距 / Full audit](REQUIREMENTS_STATUS.md) · [体验门槛 / Quality gates](QUALITY_GATES.md) · [开发日志 / Development log](../DEVLOG.md).
 

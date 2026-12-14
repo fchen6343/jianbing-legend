@@ -91,14 +91,18 @@ async function cook(browser,phone,auto=false){
    await page.waitForTimeout(3600);
   }else await drag(ring(138,61,36));
   await tap([280,518]);
-  await drag(line([640,502],[701,502],6));await page.waitForTimeout(520);
-  await drag([...line([640,502],[785,502],12),...ring(145,63,40),
-              ...line([785,502],[713,502],6),...ring(73,32,24),...line([713,502],[640,502],6)]);
+  const crack=line([640,502],[701,502],6);
+  const coat=[...line([640,502],[785,502],12),...ring(145,63,40),
+              ...line([785,502],[713,502],6),...ring(73,32,24),...line([713,502],[640,502],6)];
+  if(auto){await drag(crack);await page.waitForTimeout(520);await drag(coat);}
+  else await drag([...crack,...line([701,502],[640,502],6),...coat]);
+
   if(!auto)await tap([529,655]);
   await tap([222,411]);
   if(phone){
    for(let i=0;i<7;i++)await drag(line([500,500],[780,500],12));
-  }else await drag(line([535,476],[615,476],7));
+  }else if(auto)await drag(line([550,570],[550,470],10));
+  else await drag(line([535,476],[615,476],7));
   await tap([280,606]);await page.waitForTimeout(Math.max(100,5100-(Date.now()-poured)));
   await drag(line([640,574],[640,461],10));await page.waitForTimeout(430);
   await tap([751,655]);await tap([445,208]);
@@ -127,7 +131,7 @@ async function cook(browser,phone,auto=false){
    await page.locator('#lobby-title').filter({hasText:'练习完成'}).waitFor();
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: '+(auto?'rotor, swatter and flipper purchases, paused spread, immediate flip without tapping, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including crack, spread, brush, fold and handoff'));
+  console.log('PASS: '+(auto?'rotor, swatter and flipper purchases, paused spread, immediate flip without tapping, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including continuous crack and spread, brush, fold and handoff'));
  }finally{await page.close();}
 }
 
@@ -184,6 +188,74 @@ async function checkFixtures(page){
    await new Promise(resolve=>requestAnimationFrame(resolve));
   }
  });
+}
+async function checkReview(browser){
+ const page=await browser.newPage({viewport:{width:320,height:568}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7000);
+ const entries=page.locator('#cards article:visible');
+ try{
+  await page.goto(origin+'/docs/review.html');await entries.first().waitFor();
+  assert.equal(await entries.count(),68);
+  assert.equal(await page.locator('article.shipped').count(),6);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('#status').selectOption('待评审');
+  assert.equal(await entries.count(),62);
+  await page.locator('#query').fill('b03');
+  assert.equal(await entries.count(),1);
+  await page.getByRole('button',{name:'B03 想做'}).click();
+  await page.reload();await entries.first().waitFor();
+  await page.locator('#status').selectOption('想做');
+  assert.equal(await entries.count(),1);
+  assert.equal(await entries.first().getAttribute('id'),'B03');
+  const download=page.waitForEvent('download');
+  await page.locator('#save').click();
+  const file=await download;
+  const contents=require('node:fs').readFileSync(await file.path(),'utf8');
+  assert.ok(contents.includes('B03 ')&&!contents.includes('B04 '));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('jianbing-legend:progress')),null);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: all 68 review entries, mobile width, search, local choice and isolated export');
+ }finally{await page.close();}
+}
+async function checkStory(browser){
+ const page=await browser.newPage({locale:'en-US',viewport:{width:320,height:568}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
+ const get=id=>page.locator('#'+id);
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
+ const ready=()=>get('loading').waitFor({state:'hidden'});
+ async function checkControls(){
+  for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1280,720]]){
+   await page.setViewportSize({width,height});
+   const obstructed=await page.evaluate(()=>{
+    const ids=['street-card','special-egg','special-crisp','open-day'];
+    return ids.filter(id=>{
+     const el=document.getElementById(id),r=el.getBoundingClientRect();
+     return !r.height||r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5||
+      !el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+   });
+   assert.deepEqual(obstructed,[],'obstructed story controls at '+width+'px: '+obstructed.join(', '));
+  }
+ }
+ try{
+  await page.goto(origin+'/docs/');await ready();
+  await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({
+   version:1,days:9,wallet:81,story:{step:4,served:0,signature:'crisp'}
+  })));
+  await page.reload();await ready();await checkControls();
+  await get('special-egg').click();assert.equal((await read()).story.signature,'egg');
+  await page.reload();await ready();assert.equal(await get('special-egg').getAttribute('aria-pressed'),'true');
+  await get('open-day').click();assert.equal(await get('street-card').isVisible(),false);
+  await get('pause').click();await get('end-day').click();await get('day-receipt').waitFor();
+  await checkControls();
+  const saved=await read();
+  assert.deepEqual(saved.story,{step:4,served:0,signature:'egg'});
+  assert.equal(saved.days,10);assert.equal(saved.wallet,81);
+  await get('special-crisp').click();
+  assert.equal((await read()).story.signature,'crisp');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: neighborhood choice, reload, early close and controls at five viewport sizes');
+ }finally{await page.close();}
 }
 async function verifySwatter(browser){
  const page=await browser.newPage();
@@ -355,6 +427,8 @@ async function compactWorkshop(browser){
 module.exports=async browser=>{
  await workshop(browser);
  await compactWorkshop(browser);
+ await checkReview(browser);
+ await checkStory(browser);
  await verifySwatter(browser);
  await cook(browser,false);
  await cook(browser,true);

@@ -1,4 +1,5 @@
 import { ProfileStore, decorations } from './systems/progress.js';
+import { storyProgress, storyIntro, storySignature } from './systems/neighborhood.js';
 import { getLanguage, setLanguage, t, initialLanguage } from './i18n.js';
 import { equipmentPreparation, tickRotor, rotorWorking, setBrushDose } from './systems/equipment.js';
 import { upgradeItems, applyUpgrade } from './systems/upgrades.js';
@@ -24,7 +25,7 @@ const titleKey = document.title, ariaKey = canvas.getAttribute('aria-label'), he
 const scene = new Scene(canvas), sound = new Sound();
 const loading = document.querySelector('#loading');
 const saves = new ProfileStore(() => localStorage), profile = saves.profile;
-let game = new Game(Math.random, profile), dragging = false, eggDragging = false, foldDragging = false, activePointer = null, last = { x: 0, y: 0 }, saved = false;
+let game = new Game(Math.random, profile), dragging = false, eggDragging = false, returnToYolk = false, foldDragging = false, activePointer = null, last = { x: 0, y: 0 }, saved = false;
 let savedLanguage = null;
 try {
     savedLanguage = localStorage.getItem('jianbing-legend:language');
@@ -36,6 +37,32 @@ scene.tutorialDone = profile.tutorial;
 let screen = 'home';
 let lobbyBackdrop = '';
 const element = (id) => document.querySelector('#' + id);
+function streetCard(zh, summary) {
+    const state = profile.story, card = element('street-card'), choice = element('street-choice');
+    card.hidden = screen === 'service' || (summary && game.tutorial);
+    if (card.hidden)
+        return;
+    element('street-day').textContent = state.step <= 5 ? bi('街坊五日', 'The neighborhood') + '  ' + state.step + '/5' : bi('自由经营', 'Free play');
+    element('street-title').textContent = storyProgress(state, zh);
+    const report = summary && game.story ? game.story.report(zh) : '';
+    element('street-intro').textContent = [report, storyIntro(state, zh)].filter(Boolean).join(' ');
+    choice.hidden = state.step !== 4 || state.served !== 0;
+    for (const signature of ['egg', 'crisp']) {
+        const button = element('special-' + signature);
+        button.textContent = storySignature({ ...state, signature }, zh);
+        button.setAttribute('aria-pressed', String(signature === state.signature));
+    }
+}
+element('street-choice').addEventListener('click', e => {
+    const signature = e.target.closest('button')?.dataset.signature;
+    if (screen === 'service' || profile.story.step !== 4 || profile.story.served !== 0)
+        return;
+    if (signature !== 'egg' && signature !== 'crisp')
+        return;
+    profile.story.signature = signature;
+    saveProgress();
+    streetCard(getLanguage() === 'zh', screen === 'summary');
+});
 function toolbar() {
     const live = screen === 'service';
     saveNotice();
@@ -90,6 +117,7 @@ function toolbar() {
         if (screen === 'hub' && profile.recordStreak)
             goal.textContent += bi('　连对纪录 ' + profile.recordStreak, ' · Record ' + profile.recordStreak);
     }
+    streetCard(cn, summary);
     element('open-day').textContent = home ? bi('开始营业', 'Open the stall') : bi('第 ' + profile.days + ' 天 · 开摊', 'Open day ' + profile.days);
     element('hub-open').hidden = !home;
     element('hub-open').textContent = bi('摊位经营', 'Manage stall');
@@ -154,14 +182,14 @@ function saveNotice() {
     element('save-status').textContent = messages[saves.status];
 }
 function saveProgress() { const saved = saves.save(); saveNotice(); return saved; }
-function stopGesture() { scene.dragging = false; dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
+function stopGesture() { scene.dragging = false; dragging = false; eggDragging = false; returnToYolk = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
 function begin(tutorial = false) {
     if ((screen === 'service' && (!game.tutorial || tutorial)) || portal?.blocked)
         return;
     screen = 'service';
     pendingDiscard = null;
     stopGesture();
-    game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1);
+    game = tutorial ? new Game(Math.random, profile, true) : Game.openStall(profile);
     game.started = true;
     game.newCustomer();
     saved = false;
@@ -673,30 +701,42 @@ function onPress(e) {
 function moveGesture(e) {
     if (portal?.blocked || screen !== 'service' || game.paused)
         return;
-    const p = position(e);
     if (activePointer !== null && activePointer !== e.pointerId)
         return;
+    const p = position(e), pan = game.cooking, canCook = game.started && !game.ended;
     scene.pointer = p;
-    const canCook = game.started && !game.ended && !game.paused;
-    if (foldDragging && canCook && game.cooking.pullFold(p.x, p.y)) {
+    if (foldDragging && canCook && pan.pullFold(p.x, p.y)) {
         foldDragging = false;
         game.message = '折好了，装进纸袋吧';
         scene.notify(game.message);
         sound.play('fold');
     }
-    const eggPull = p.x - (game.cooking.eggGrabX ?? p.x);
-    if (eggDragging && canCook && game.cooking.pullEgg(p.x, p.y, game.inventory)) {
-        eggDragging = false;
-        scene.dropEgg(game.cooking, eggPull);
-        game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
-        scene.notify(game.message);
-        sound.play('eggDrop');
+    if (eggDragging && canCook) {
+        const eggPull = p.x - (pan.eggGrabX ?? p.x);
+        if (pan.pullEgg(p.x, p.y, game.inventory)) {
+            eggDragging = false;
+            returnToYolk = true;
+            scene.dropEgg(pan, eggPull);
+            game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
+            scene.notify(game.message);
+            sound.play('eggDrop');
+        }
     }
-    if (dragging && canCook) {
+    else if (returnToYolk && canCook) {
+        // Opening the shell is a separate movement. Only pick up the yolk on
+        // the way back, and never connect the pull to the first coating stroke.
+        const yolk = pan.eggLayers[pan.eggLayers.length - 1];
+        if (yolk && Math.hypot(p.x - yolk.x, (p.y - yolk.y) * 2.2) < 38 && tutorialAllows(game, 'scrape')) {
+            returnToYolk = false;
+            dragging = true;
+            pan.beginBrush(p.x, p.y);
+        }
+    }
+    else if (dragging && canCook) {
         if (insideGriddle(p.x, p.y))
-            game.cooking.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y)));
+            pan.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y)));
         else
-            game.cooking.endStroke();
+            pan.endStroke();
     }
     if (dragging)
         scene.toolAngle += ((Math.max(-.5, Math.min(.5, (p.x - last.x) * .04))) - scene.toolAngle) * .25;
@@ -782,6 +822,7 @@ function settle() {
     stopGesture();
     silence();
     if (!game.tutorial) {
+        game.story?.settle();
         profile.days++;
         const stored = saveProgress();
         const receipt = { version: 2, money: game.money, served: game.served, satisfaction: game.satisfaction, bonusPoints: game.bonusPoints, bestStreak: game.bestStreak, perfect: game.cleanServed, date: new Date().toISOString() };

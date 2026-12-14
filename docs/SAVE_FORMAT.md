@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.19.0 仍是一个本机档案，**没有三槽、导出/导入或当前铁板恢复**。这些是后续 B 阶段内容，不能视为已完成。
-v0.19.0 still has one local profile, **not three slots, import/export or in-progress griddle recovery**. Those remain stage B work.
+v0.20.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.20.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 
@@ -20,6 +20,7 @@ Existing saves remain valid. A preview or trial never creates a purchase. If an 
   "events": {"spring": 0, "dragon": 0, "autumn": 0},
   "mode": "classic",
   "days": 1,
+  "story": { "step": 1, "served": 0, "signature": "crisp" },
   "tutorial": false,
   "rotorOwned": false,
   "rotorOn": false,
@@ -42,6 +43,9 @@ Existing saves remain valid. A preview or trial never creates a purchase. If an 
 | owned / equipped | 已购买/已装上的装饰 ID，不包括厨具 / Owned/equipped decoration IDs, separate from equipment |
 | festival / events | 当前节日与正确订单累计 / Current festival and correct-order counts |
 | mode | classic / tianjin，在营业前后切换 / Switchable between shifts |
+| story.step | 街坊任务 1 至 5，第 6 段为自由经营 / Goals 1–5, then 6 for free play |
+| story.served | 已正确交付的任务单，每一位对应一单 / Bit mask of accepted chapter tickets |
+| story.signature | 双脆 `crisp` 或双蛋 `egg` / Double crisp or double egg |
 | days / tutorial | 游戏日与教程完成标记 / Game day and tutorial completion |
 | recordStreak | 正式营业最高连对 / Best clean service streak |
 | panCount | 可用锅数 1–3 / Griddle count |
@@ -50,6 +54,10 @@ Existing saves remain valid. A preview or trial never creates a purchase. If an 
 | flipperOwned / flipperOn | 自动翻面器购买与启用 / Flipper purchase and switch |
 | kitchenOwned / kitchenEnabled | 定量刷、厚底锅、推车与苍蝇拍（`swatter`）的购买与启用 / Metered brush, heavy plate, cart and swatter purchases and switches |
 | brushSetting | 1 薄、2 标准、3 浓 / Light, regular or rich |
+
+旧档若无 `story`，街坊任务从 1 开始。营业天数、钱包、厨具和装饰保持原样。五段分别需要 4、1、3、2、3 张任务单。第一段按顺序记录，其余可以乱序交餐。任务单在配方正确、顾客愿意付款时记入，收摊时仅完整的一组才会推进。未完成目标时会保留已交的单。第 4 段第一张试吃单交出前可以更换招牌。
+
+Existing profiles start at the first neighborhood goal while keeping calendar days, purchases and wallet. Completed tickets persist by slot. Only a full set advances at settlement. Practice, incorrect and refused orders never count. The review page uses a separate key `jianbing-legend:review:20` and never changes the game profile.
 
 旧版 v1 档案缺失的字段使用默认值。成功保存后，同一浏览器在 `jianbing-legend:progress:backup` 留一份副本。主档缺失或无法解析时尝试读取副本。下一次成功保存会修复主档。两份都无法读取、主档版本较新、另一窗口已修改主档时，停止写入并显示提示。清除网站数据会同时删除两份记录。
 

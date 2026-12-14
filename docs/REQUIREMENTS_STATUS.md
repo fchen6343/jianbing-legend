@@ -1,4 +1,8 @@
-# 全文需求核对 / Full specification audit
+# 历史需求核对 / Historical specification audit
+
+此页保留 v0.13.0 的核对结果。当前进度见[路线图](ROADMAP.md)、[68 项优化清单](BACKLOG.md)和[验收标准](QUALITY_GATES.md)。
+
+This audit describes v0.13.0. Use the [roadmap](ROADMAP.md) for the current release.
 
 核对版本 / Audited release: **v0.13.0 · A4 首台设备 / first device**. 原文 / Original: [MASTER_PLAN.zh-CN.md](MASTER_PLAN.zh-CN.md). 优先级 / Priority: [QUALITY_GATES.md](QUALITY_GATES.md).
 

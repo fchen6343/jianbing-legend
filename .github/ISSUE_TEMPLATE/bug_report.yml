@@ -1,0 +1,39 @@
+name: "游戏问题 · Bug report"
+description: "报告手势、画面、存档或经营流程中的异常 · Report a gameplay issue."
+title: "[Bug] "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: "设备与运行环境 · Device and browser"
+      description: "机型、浏览器、横竖屏、网页版或离线版。 Include your device, browser, orientation and build."
+      placeholder: "iPhone · Safari · Portrait · Pages"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "出现位置 · Area"
+      options:
+        - "加载与设置 · Loading or settings"
+        - "摊饼与交餐 · Cooking or serving"
+        - "顾客与订单 · Guests or tickets"
+        - "收摊与升级 · Closing or upgrades"
+        - "存档 · Progress"
+        - "清单、文档或其他 · Review, docs or other"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "如何复现 · Steps to reproduce"
+      description: "请写明语言、模式、订单、开启的厨具和最后一个动作。 Include language, mode, recipe, active tools and the final input."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "预期与实际结果 · Expected and actual result"
+      description: "如附截图，请裁掉个人信息。 Crop private details out of screenshots."
+    validations:
+      required: true

@@ -1,5 +1,18 @@
 # 更新记录 / Changelog
 
+## 0.20.0 · 街坊五日 / The neighborhood
+
+- **A02** 拉开蛋壳后可直接划回蛋黄。落蛋时接住第一划，松手或切锅会取消。
+- **A05** 酱料留下刷毛纹理，快咸时提前提醒。从饼下沿两侧刷酱更不容易误折。
+- **A07** 折好的饼会随馅料改变厚度。装袋时饼先撑开袋口，再滑到纸袋前层后面。
+- **B02** 从顶层取走食材，露出下一层的阴影。面糊会沿杯壁回落，酱碗会泛起涟漪。
+- **C01** 横竖屏票头显示双蛋、双脆、三脆和忌口。缺料、齐料和多加分别标记。
+- **E01** 新增四张入门单、老李回访、早高峰、招牌试吃和街坊团单。旧存档保留经营资产与天数。任务在收摊时按交餐结果推进。
+
+Start a five-goal neighborhood story without resetting purchases or calendar days. This release also improves egg pickup, sauce warnings, folded filling depth, stock animation and special requests on tickets.
+
+[查看全部 68 项](docs/BACKLOG.md) · [攻略](https://github.com/fchen6343/jianbing-legend/wiki)
+
 ## 0.19.0
 
 - 自动翻面铲取消三秒倒计时。每口锅按自己的订单检查摊糊和摊蛋进度，全部完成就翻面。翻面后仍可以补小料。

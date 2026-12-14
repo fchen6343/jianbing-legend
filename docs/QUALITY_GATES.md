@@ -19,7 +19,7 @@ This changes implementation priority without cancelling scope. The linked Chines
 | Automation / 设备 | Independent griddles, optional rotor, instant flipper, metered brush, heavy plate, supply cart and swatter / 多锅、摊糊机、即时翻面铲、定量刷、厚底锅、备料推车和自动苍蝇拍 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
 | Saves / 存档 | One local profile, recovery copy and conflict checks / 一份本机档案、备份与冲突检测 | Three isolated slots and file transfers / 三槽隔离及导入导出 |
 | Screens / 场景 | Title offers practice and settings. Management offers the shop, decor, modes and a home icon. / 首页进入练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
-| Long-term / 长线 | Wallet, clickable storefront, nine decorations and three festivals / 钱包、实景开店、九件装饰、三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
+| Long-term / 长线 | Five neighborhood goals, wallet, storefront, nine decorations and three festivals / 街坊五日、钱包、开店、九件装饰与三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
 | Characters / 角色 | Three neighbor looks and owner / 三个街坊形象与老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
 | Completion / 完整版 | Playable prototype / 可玩原型 | Full specification acceptance / 总需求全部验收 |
 
@@ -49,6 +49,21 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
   设备要真实改变操作，有过程、可关闭；验证手动/自动/关闭、钱不足、暂停、刷新及重复输入。
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
+
+## v0.20.0 · 验收范围 / Acceptance
+
+[交付清单](BACKLOG.md) · [自动测试记录](https://github.com/fchen6343/jianbing-legend/actions/runs/49258776130)
+
+| 功能 | 自动检查 | 真机待验收 |
+| --- | --- | --- |
+| A02 · 摊蛋 | 同一指针开壳后回划、提前拖动、取消和切锅 | 手快时是否接得住，慢拉是否会误摊 |
+| A05 · 刷酱 | 自由刷与定量刷、提示早于扣款、从饼侧起刷 | 看着刷柄能否及时停手 |
+| A07 · 折饼 | 不同馅料轮廓、回退、袋口遮挡顺序 | 慢拖和装袋时厚度、边缘是否自然 |
+| B02 · 食材 | 取料、补满、空盒、液体回落和阴影 | 真机帧率和最后一份的可辨性 |
+| C01 · 小票 | 双蛋、三脆、忌口、缺料、多放和中英文文本 | 横竖屏能否在不悬停时读清特殊请求 |
+| E01 · 街坊五日 | 两种模式和两种招牌的完整交餐、读档、乱序、提前收摊 | 连玩五段的节奏、升级价值与复玩意愿 |
+
+The automated suite covers real cooking rules, browser input, recovery and UI layout. Physical touch devices, ten-order play sessions and subjective pacing remain open.
 
 ## v0.19.0 · 验收范围 / Acceptance
 

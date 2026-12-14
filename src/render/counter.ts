@@ -9,7 +9,7 @@ const frames={
 type Context=CanvasRenderingContext2D;
 type TrayFood=Exclude<Food,'egg'|'batter'|'sweet'|'chili'>;
 type Piece=(id:TrayFood)=>HTMLCanvasElement;
-type StockMotion={from:number;to:number;since:number;duration:number};
+type StockMotion={from:number;to:number;since:number;duration:number;carry?:number};
 type StockTile={tile:HTMLCanvasElement;motion:StockMotion;last:number};
 const turn=Math.PI*2;
 
@@ -37,27 +37,62 @@ export function drawIron(c:Context,atlas:HTMLImageElement){
  c.drawImage(atlas,x,y,w,272,380,399,520,211);
  c.drawImage(atlas,x,y+272,w,h-272,380,610,520,16);
 }
+function stockPhase(m:StockMotion,clock:number){
+ return m.duration?Math.max(0,Math.min(1,(clock-m.since)/m.duration)):1;
+}
 export function shownStock(m:StockMotion,clock:number){
- const u=m.duration?Math.max(0,Math.min(1,(clock-m.since)/m.duration)):1;
+ const u=stockPhase(m,clock);
  const count=u===1?m.to:m.from+(m.to-m.from)*u*u*(3-2*u);
- const wave=u===1?0:Math.sign(m.to-m.from)*Math.sin(u*Math.PI*3)*Math.sin(u*Math.PI)*(1-u);
+ // Preserve the surface tilt if a second scoop interrupts the first.
+ const wave=u===1?0:(m.carry??0)*(1-u)**3+Math.sign(m.to-m.from)*Math.sin(u*Math.PI*3)*Math.sin(u*Math.PI)*(1-u);
  return {count,wave};
 }
 
-function paintJug(c:Context,atlas:HTMLImageElement,level:number,wave:number){
+// Two short, fading crests spread from the point where the ladle or spoon broke the surface.
+// Draw in the liquid's local coordinates, behind the glass and inside the wet area.
+function stockRipples(c:Context,rx:number,ry:number,u:number,shine:string){
+ if(u<=0||u>=1)return;
+ for(let i=0;i<2;i++){
+  const t=(u-i*.19)/(1-i*.19);
+  if(t<=0)continue;
+  const r=.14+.88*(1-(1-t)**1.6);
+  c.save();c.globalAlpha*=Math.sin(Math.PI*t)*(.88-.42*t);
+  c.beginPath();c.ellipse(0,.7,rx*r,ry*r,0,.2+i*.44,2.55+i*.36);
+  c.strokeStyle='#5e280f94';c.lineWidth=1.2;c.stroke();
+  c.beginPath();c.ellipse(0,0,rx*r,ry*r,0,.16+i*.44,2.57+i*.36);
+  c.strokeStyle=shine;c.lineWidth=1.3-.58*t;c.stroke();
+  c.beginPath();c.ellipse(0,0,rx*r,ry*r,0,3.42+i*.28,4.86+i*.18);
+  c.stroke();c.restore();
+ }
+}
+function paintJug(c:Context,atlas:HTMLImageElement,level:number,wave:number,u:number,fall:number){
  if(level>0){
-  c.save();c.globalAlpha=Math.min(1,level/.06);c.beginPath();c.moveTo(22,25);c.quadraticCurveTo(53,15,88,25);
+  c.save();c.globalAlpha=Math.min(1,level/.06);c.beginPath();c.moveTo(22.5,24);c.bezierCurveTo(22,2,75,-4,86,17);
   c.lineTo(78,85);c.bezierCurveTo(77,95,34,99,28,86);c.closePath();c.clip();
-  const cx=53.9+1.5*level,cy=83.9-55.6*level,rx=23.5+7.7*level,ry=8.3+5.4*level,tilt=wave*.06;
+  const cx=53.9+1.5*level,cy=83.9-55.6*level,rx=23.5+7.7*level,ry=8.3+5.4*level,tilt=wave*.13;
+  // A thin film clings to the inside wall after a pour, then drains back down.
+  if(fall>0&&u<1){
+   c.save();c.globalAlpha*=Math.sin(u*Math.PI)*.74;c.lineCap='round';
+   for(const side of [-1,1]){
+    const wetY=cy+side*rx*tilt,wetX=cx+side*(rx-1);
+    const trace=Math.min(13,fall*55.6+2.5)*(1-u*.46);
+    c.beginPath();c.moveTo(wetX,wetY+2);c.lineTo(wetX+side*trace*.11,wetY-trace);
+    c.strokeStyle='#f3d497';c.lineWidth=2.6;c.stroke();
+    c.beginPath();c.moveTo(wetX-side,wetY);c.lineTo(wetX-side,wetY-trace*.82);
+    c.strokeStyle='#fff2cc';c.lineWidth=.8;c.stroke();
+   }
+   c.restore();
+  }
   const body=c.createLinearGradient(25,0,83,0);
   body.addColorStop(0,'#c69b60');body.addColorStop(.16,'#efd29b');body.addColorStop(.63,'#f5dbac');body.addColorStop(1,'#cfaa72');
-  c.beginPath();c.moveTo(cx-rx,cy);c.lineTo(cx+rx,cy);c.lineTo(78,85);c.bezierCurveTo(76,96,34,98,29,85);c.closePath();c.fillStyle=body;c.fill();
+  c.beginPath();c.moveTo(cx-rx,cy-rx*tilt);c.lineTo(cx+rx,cy+rx*tilt);c.lineTo(78,85);c.bezierCurveTo(76,96,34,98,29,85);c.closePath();c.fillStyle=body;c.fill();
   c.save();c.clip();
   for(let i=0;i<25;i++){const x=32+(i*19.3)%45,y=34+(i*13.7)%55;if(y>cy+ry*.65)oval(c,x,y,.34,.27,'#b6915654');}
   c.restore();c.translate(cx,cy);c.rotate(tilt);
   const surface=c.createRadialGradient(-7,-3,0,0,1,rx);
   surface.addColorStop(0,'#fff1c8');surface.addColorStop(.82,'#f6dea8');surface.addColorStop(1,'#d4b278');
-  oval(c,0,0,rx,ry,surface);
+  oval(c,0,0,rx,ry,surface);c.clip();
+  c.save();c.translate(rx*.14,-ry*.05);stockRipples(c,rx,ry,u,'#fff7da');c.restore();
   c.beginPath();c.ellipse(0,0,rx-.5,ry-.3,0,.1,Math.PI*.89);c.strokeStyle='#fff5d4b0';c.lineWidth=1;c.stroke();
   for(let i=0;i<8;i++){const angle=3.12+i*.35;oval(c,Math.cos(angle)*rx*.86,Math.sin(angle)*ry*.79,.58+(i%3)*.17,.34,'#c6a1699c');}
   c.restore();
@@ -65,7 +100,7 @@ function paintJug(c:Context,atlas:HTMLImageElement,level:number,wave:number){
  drawProp(c,atlas,'jug',0,0,100,100);
 }
 
-function paintBowl(c:Context,atlas:HTMLImageElement,chili:boolean,level:number,wave:number){
+function paintBowl(c:Context,atlas:HTMLImageElement,chili:boolean,level:number,wave:number,u:number){
  c.save();c.translate(3,15);c.scale(.94,.84);
  drawProp(c,atlas,'bowl',0,0,100,100);
  if(level>0){
@@ -76,11 +111,14 @@ function paintBowl(c:Context,atlas:HTMLImageElement,chili:boolean,level:number,w
   glaze.addColorStop(0,chili?'#ce4222':'#794027');glaze.addColorStop(.55,chili?'#ad3017':'#5b2c1c');glaze.addColorStop(.95,chili?'#7e2414':'#412017');glaze.addColorStop(1,chili?'#e77934':'#925c32');
   oval(c,0,0,rx,ry,glaze);
   c.beginPath();c.ellipse(0,0,rx-.65,ry-.5,0,0,turn);c.clip();c.globalAlpha*=.86;
-  drawProp(c,atlas,chili?'chiliOil':'sweetGlaze',-rx,-ry,rx*2,ry*2);
+  // The oil flecks stay the same size as more of the bowl wall is exposed.
+  drawProp(c,atlas,chili?'chiliOil':'sweetGlaze',-42.4,-31.9,84.8,63.8);
+  c.translate(-1.7+9*level,-4.7*level);
+  stockRipples(c,rx,ry,u,chili?'#ffc671':'#ffd5a1');
   c.restore();
  }
  // The visible length of the spoon changes where the surface meets its handle.
- const tipY=56-22*level,tipX=82-(tipY+10)*.51;
+ const tipY=56-22*level+wave*1.2,tipX=82-(tipY+10)*.51;
  c.lineCap='round';c.beginPath();c.moveTo(tipX,tipY);c.quadraticCurveTo(65,24,82,-10);
  c.strokeStyle='#694026';c.lineWidth=7;c.stroke();c.strokeStyle='#c18b51';c.lineWidth=4.6;c.stroke();
  c.beginPath();c.moveTo(tipX-.6,tipY-2);c.lineTo(81,-9.5);c.strokeStyle='#e6b777';c.lineWidth=1;c.stroke();
@@ -135,20 +173,32 @@ function paintTray(c:Context,atlas:HTMLImageElement,foodArt:HTMLImageElement,id:
  c.save();c.beginPath();c.moveTo(10,6);c.quadraticCurveTo(49,-4,90,6);c.quadraticCurveTo(94,7,95.6,17);
  c.lineTo(98,70);c.quadraticCurveTo(98,81,90,81.2);c.lineTo(10,81.2);c.quadraticCurveTo(2,81,2.8,71);c.lineTo(5.6,17);c.quadraticCurveTo(6,9,10,6);c.closePath();c.clip();
  if(id==='scallion'||id==='cilantro'||id==='sesame'){
-  const level=count/stockCapacity(id);c.save();paintHerbs(c,atlas,id,level);c.restore();
-  const radius=Math.sqrt(level),cx=46+3*level,cy=64-20*level;
+  const level=count/stockCapacity(id),radius=Math.sqrt(level),cx=46+3*level,cy=64-20*level;
+  contactShadow(c,cx-46*radius,cy+4*radius,92*radius,34*radius);
+  c.save();paintHerbs(c,atlas,id,level);c.restore();
   for(let i=0;i<Math.ceil(15*level);i++){
    const a=i*2.4,dist=Math.sqrt((i+.3)/15)*radius;
    const x=cx+35*Math.cos(a)*dist,y=cy+23*Math.sin(a)*dist,w=(id==='sesame'?2.3:id==='cilantro'?12:5.4)/Math.max(1,aspect/3);
-   c.save();c.translate(x,y);c.scale(1/aspect,1);c.rotate(Math.sin(i*5)*.35);c.scale(aspect,1);
-   contactShadow(c,-w*.5,0,w,id==='sesame'?2:6);c.drawImage(piece(id),-w/2,-w*.32*aspect,w,w*.64*aspect);c.restore();
+   const part=Math.min(1,15*level-i);
+   c.save();c.globalAlpha=part;contactShadow(c,x-w*.5,y,w,id==='sesame'?2:6);
+   c.translate(x+(1-part)*4,y-(1-part)*10);c.scale(1/aspect,1);c.rotate(Math.sin(i*5)*.35+(1-part));c.scale(aspect,1);
+   c.drawImage(piece(id),-w/2,-w*.32*aspect,w,w*.64*aspect);c.restore();
   }
  }else{
-  const {w,h,places}=piles[id];
+  const {w,h,places}=piles[id],towardPan=id==='crisp'||id==='pork'?1:-1;
+  // A fractional stock level represents a single moving piece. Its neighbours stay fixed.
+  // Reversing the trajectory lays the stack back down, bottom first, on a refill.
   for(let i=0;i<Math.ceil(count);i++){
    const [x,y,angle]=places[i],part=Math.min(1,count-i),scale=.93+(i%3)*.034;
-   c.save();c.globalAlpha=part;c.translate(x,y-(1-part)*9);c.scale(1/aspect,1);c.rotate(angle);c.scale(aspect*scale,scale);
-   contactShadow(c,-w*.53,h*.10,w*1.08,h*.53);
+   const lift=1-part,slide=towardPan*lift*lift*13;
+   c.save();
+   // The cast shadow stays on the food below as the slice peels up and turns edge-on.
+   c.globalAlpha=part;
+   contactShadow(c,x-w*(.54+.06*lift)+slide*.36,y+.07*h,w*(1.08+.12*lift),h*(.59+.16*lift));
+   c.globalAlpha=Math.min(1,part*3);
+   c.translate(x+slide,y-lift*(10+.12*h));
+   c.scale(1/aspect,1);c.rotate(angle+towardPan*lift*.13);
+   c.scale(aspect*scale*(1+.05*lift),scale*(1-.43*lift));
    trayPiece(c,atlas,foodArt,id,w,h,piece);c.restore();
   }
  }
@@ -169,14 +219,17 @@ export class CounterStock {
    cached={tile,motion:{from:target,to:target,since:clock,duration:0},last:-1};this.tiles.set(id,cached);
   }
   if(target!==cached.motion.to){
-   const from=shownStock(cached.motion,clock).count;
-   cached.motion={from,to:target,since:clock,duration:target>from?.74:.52};
+   const {count:from,wave:carry}=shownStock(cached.motion,clock);
+   // Match a single lift to the filling landing. Keep longer pours and multi-piece losses readable.
+   const liquid=id==='batter'||id==='sweet'||id==='chili';
+   const duration=target>from?.74:liquid||from-target>1?.52:.32;
+   cached.motion={from,to:target,since:clock,duration,carry};
   }
   const {count,wave}=shownStock(cached.motion,clock),tile=cached.tile;
   if(count!==cached.last){
    const b=tile.getContext('2d')!;b.setTransform(tile.width/100,0,0,tile.height/100,0,0);b.clearRect(0,0,100,100);
-   if(id==='batter')paintJug(b,atlas,count/stockCapacity(id),wave);
-   else if(id==='sweet'||id==='chili')paintBowl(b,atlas,id==='chili',count/stockCapacity(id),wave);
+   if(id==='batter')paintJug(b,atlas,count/stockCapacity(id),wave,stockPhase(cached.motion,clock),(cached.motion.from-count)/stockCapacity(id));
+   else if(id==='sweet'||id==='chili')paintBowl(b,atlas,id==='chili',count/stockCapacity(id),wave,stockPhase(cached.motion,clock));
    else if(id==='egg')paintCarton(b,atlas,count);
    else paintTray(b,atlas,foodArt,id,count,piece,r.w/r.h);
    cached.last=count;
