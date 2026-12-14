@@ -1,4 +1,5 @@
 import { ProfileStore, decorations } from './systems/progress.js';
+import { storyProgress, storyIntro, storySignature } from './systems/neighborhood.js';
 import { getLanguage, setLanguage, t, initialLanguage } from './i18n.js';
 import { equipmentPreparation, tickRotor, rotorWorking, setBrushDose } from './systems/equipment.js';
 import { upgradeItems, applyUpgrade } from './systems/upgrades.js';
@@ -36,6 +37,32 @@ scene.tutorialDone = profile.tutorial;
 let screen = 'home';
 let lobbyBackdrop = '';
 const element = (id) => document.querySelector('#' + id);
+function streetCard(zh, summary) {
+    const state = profile.story, card = element('street-card'), choice = element('street-choice');
+    card.hidden = screen === 'service' || (summary && game.tutorial);
+    if (card.hidden)
+        return;
+    element('street-day').textContent = state.step <= 5 ? bi('街坊五日', 'The neighborhood') + '  ' + state.step + '/5' : bi('自由经营', 'Free play');
+    element('street-title').textContent = storyProgress(state, zh);
+    const report = summary && game.story ? game.story.report(zh) : '';
+    element('street-intro').textContent = [report, storyIntro(state, zh)].filter(Boolean).join(' ');
+    choice.hidden = state.step !== 4 || state.served !== 0;
+    for (const signature of ['egg', 'crisp']) {
+        const button = element('special-' + signature);
+        button.textContent = storySignature({ ...state, signature }, zh);
+        button.setAttribute('aria-pressed', String(signature === state.signature));
+    }
+}
+element('street-choice').addEventListener('click', e => {
+    const signature = e.target.closest('button')?.dataset.signature;
+    if (screen === 'service' || profile.story.step !== 4 || profile.story.served !== 0)
+        return;
+    if (signature !== 'egg' && signature !== 'crisp')
+        return;
+    profile.story.signature = signature;
+    saveProgress();
+    streetCard(getLanguage() === 'zh', screen === 'summary');
+});
 function toolbar() {
     const live = screen === 'service';
     saveNotice();
@@ -90,6 +117,7 @@ function toolbar() {
         if (screen === 'hub' && profile.recordStreak)
             goal.textContent += bi('　连对纪录 ' + profile.recordStreak, ' · Record ' + profile.recordStreak);
     }
+    streetCard(cn, summary);
     element('open-day').textContent = home ? bi('开始营业', 'Open the stall') : bi('第 ' + profile.days + ' 天 · 开摊', 'Open day ' + profile.days);
     element('hub-open').hidden = !home;
     element('hub-open').textContent = bi('摊位经营', 'Manage stall');
@@ -161,7 +189,7 @@ function begin(tutorial = false) {
     screen = 'service';
     pendingDiscard = null;
     stopGesture();
-    game = new Game(Math.random, profile, tutorial, !tutorial && profile.days === 1);
+    game = tutorial ? new Game(Math.random, profile, true) : Game.openStall(profile);
     game.started = true;
     game.newCustomer();
     saved = false;
@@ -782,6 +810,7 @@ function settle() {
     stopGesture();
     silence();
     if (!game.tutorial) {
+        game.story?.settle();
         profile.days++;
         const stored = saveProgress();
         const receipt = { version: 2, money: game.money, served: game.served, satisfaction: game.satisfaction, bonusPoints: game.bonusPoints, bestStreak: game.bestStreak, perfect: game.cleanServed, date: new Date().toISOString() };

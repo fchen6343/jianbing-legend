@@ -1,4 +1,5 @@
 import { freshProfile, patienceMultiplier, rewardService } from './progress.js';
+import { StoryShift, storyCount } from './neighborhood.js';
 import { tickRotor } from './equipment.js';
 import { foodLabel, getLanguage } from '../i18n.js';
 export const foods = [
@@ -27,6 +28,7 @@ export class Inventory {
 export const eggAreas = [{ x: 640, y: 502 }, ...Array.from({ length: 8 }, (_, i) => ({ x: 640 + Math.cos(i / 8 * Math.PI * 2) * 73, y: 502 + Math.sin(i / 8 * Math.PI * 2) * 32 })), ...Array.from({ length: 16 }, (_, i) => ({ x: 640 + Math.cos(i / 16 * Math.PI * 2) * 145, y: 502 + Math.sin(i / 16 * Math.PI * 2) * 63 }))];
 export const swatAt = 3 - .42;
 export function theftReach(remaining) { return remaining < .8 ? Math.max(0, remaining / .8) : Math.min(1, (3 - remaining) / 1.1); }
+const eggSettleTime = .28;
 export const cookTimes = { ready: 4, scorch: 48, char: 78 };
 export const saltyDose = 1.55;
 const sauceAreas = Array.from({ length: 21 * 15 }, (_, i) => ({ x: 640 + (i % 21 - 10) * 19, y: 502 + (Math.floor(i / 21) - 7) * 12 }))
@@ -56,6 +58,9 @@ export class Cooking {
         this.brushTail = [];
         // Limit stored paint by spatial cells. Accepted brush travel still adds seasoning after a cell is opaque.
         this.sauceVisits = new Map();
+        this.brushRun = 0;
+        // While the yolk is falling, keep only the current drag's bounded preview, separate for each egg.
+        this.settlingStrokes = new Map();
         this.sauceCovered = new Set();
         this.brushTip = null;
         this.batterTrail = [];
@@ -74,6 +79,8 @@ export class Cooking {
     get doneness() { return this.heat < cookTimes.ready ? 'raw' : this.heat < this.scorchAt ? 'ready' : this.heat < this.charAt ? 'scorched' : 'charred'; }
     get brushReach() { return Math.max(100, (this.brushLimit - .08) * 1000); }
     get salty() { return this.sauceDose > saltyDose; }
+    // Allow a little more than a full-width pass before the existing salt penalty.
+    get nearSalty() { return !this.meteredBrush && !this.salty && this.sauceDose >= saltyDose - .42; }
     get browning() { return Math.min(1, this.heat / 12); }
     get charring() { return Math.max(0, Math.min(1, (this.heat - (this.scorchAt - 10)) / (this.charAt - this.scorchAt + 10))); }
     addSauceDose(amount) { this.sauceDose = this.meteredBrush ? Math.min(this.brushLimit, this.sauceDose + amount) : this.sauceDose + amount; }
@@ -162,7 +169,7 @@ export class Cooking {
     }
     releaseEgg() { this.eggGrabX = null; if (this.heldEgg)
         this.heldEgg.open = 0; }
-    endStroke() { this.brushTip = null; this.batterTip = null; this.eggStrokeBreak = true; this.eggLast = null; this.batterAngle = null; for (const egg of this.eggLayers)
+    endStroke() { this.settlingStrokes.clear(); this.brushTip = null; this.batterTip = null; this.eggStrokeBreak = true; this.eggLast = null; this.batterAngle = null; for (const egg of this.eggLayers)
         egg.loaded = false; }
     drag(x, y, distance) {
         if (this.heldEgg)
@@ -174,14 +181,27 @@ export class Cooking {
         else if (this.stage === 'flipped' && (this.ingredients.sweet || this.ingredients.chili))
             this.brushSauce(x, y, distance);
     }
+    rememberYolkContact(x, y) {
+        this.settlingStrokes.clear();
+        for (const egg of this.eggLayers) {
+            if (egg.age >= eggSettleTime || Math.hypot(x - egg.x, (y - egg.y) * 2.2) >= 42)
+                continue;
+            this.settlingStrokes.set(egg, { ...egg, covered: egg.covered.slice(), strokes: [] });
+        }
+    }
     beginBrush(x, y) {
-        // A quick swipe may have left the yolk by its first move event.
-        if (this.stage === 'egg' && this.eggLayers.some(egg => egg.age >= .28 && egg.spread < 1)) {
+        if (!Number.isFinite(x + y) || this.heldEgg)
+            return;
+        // The pointer can already be past the yolk by the first move event.
+        if (this.stage === 'egg' && ((x - 640) / 202) ** 2 + ((y - 502) / 88) ** 2 <= 1 && this.eggLayers.some(egg => egg.spread < 1)) {
             this.eggLast = { x, y };
             this.eggStrokeBreak = false;
+            this.rememberYolkContact(x, y);
         }
-        if (this.stage === 'flipped' && ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 <= 1)
+        if (this.stage === 'flipped' && ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 <= 1) {
+            this.brushRun++;
             this.brushTip = { x, y };
+        }
     }
     brushSauce(x, y, distance) {
         if (!Number.isFinite(x + y + distance) || distance <= 0 || ((x - 640) / 199) ** 2 + ((y - 502) / 85) ** 2 > 1) {
@@ -190,6 +210,7 @@ export class Cooking {
         }
         const last = this.brushTip;
         if (!last) {
+            this.brushRun++;
             this.brushTip = { x, y };
             return;
         }
@@ -207,9 +228,9 @@ export class Cooking {
             const key = Math.floor((py - 410) / 7) * 64 + Math.floor((px - 435) / 8), lastCoat = this.sauceVisits.get(key);
             if (lastCoat && (lastCoat.coats >= (this.meteredBrush ? 1 : 4) || this.brushTravel - lastCoat.travel < 32))
                 continue;
-            this.sauceVisits.set(key, { travel: this.brushTravel, coats: (lastCoat?.coats || 0) + 1 });
-            const thin = this.meteredBrush;
-            this.strokes.push({ x: px, y: py, angle, thin });
+            const coat = (lastCoat?.coats || 0) + 1, thin = this.meteredBrush;
+            this.sauceVisits.set(key, { travel: this.brushTravel, coats: coat });
+            this.strokes.push({ x: px, y: py, angle, thin, coat, run: this.brushRun });
             if (this.sauce >= 1)
                 continue;
             sauceAreas.forEach((area, index) => {
@@ -232,8 +253,13 @@ export class Cooking {
             return;
         // Lifting or jumping never draws a line across untouched food.
         const connected = !!last && length <= 180, steps = connected ? Math.max(1, Math.ceil(length / 10)) : 1;
-        for (const egg of this.eggLayers) {
-            if (egg.age < .28 || egg.spread >= 1)
+        if (!last)
+            this.rememberYolkContact(x, y);
+        else if (!connected)
+            this.settlingStrokes.clear();
+        for (const layer of this.eggLayers) {
+            const egg = layer.age >= eggSettleTime ? layer : connected ? this.settlingStrokes.get(layer) : undefined;
+            if (!egg || egg.spread >= 1)
                 continue;
             if (!connected)
                 egg.loaded = false;
@@ -365,8 +391,18 @@ export class Cooking {
                 this.flippedFor = 1;
             }
         }
-        for (const egg of this.eggLayers)
+        for (const egg of this.eggLayers) {
             egg.age += dt;
+            if (egg.age < eggSettleTime || !this.settlingStrokes.size)
+                continue;
+            const preview = this.settlingStrokes.get(egg);
+            if (!preview)
+                continue;
+            this.settlingStrokes.delete(egg);
+            // Commit a continuous gesture exactly once. A tap, lift or pan change cannot paint.
+            if (preview.broken)
+                Object.assign(egg, preview, { age: egg.age });
+        }
         if (this.stage !== 'empty' && this.stage !== 'bagged')
             this.heat += dt;
         if (this.stage === 'folded' || this.stage === 'bagged')
@@ -440,7 +476,10 @@ export class Game {
         this.next = this.customers.find(c => c.id === old)?.id ?? free?.id ?? this.customers[0]?.id ?? 0;
         return true;
     }
-    constructor(random = Math.random, profile = freshProfile(), tutorial = false, openingService = false) {
+    static openStall(profile, random = Math.random) {
+        return new Game(random, profile, false, profile.story.step === 1, true);
+    }
+    constructor(random = Math.random, profile = freshProfile(), tutorial = false, openingService = false, storyMode = false) {
         this.random = random;
         this.profile = profile;
         this.tutorial = tutorial;
@@ -470,6 +509,11 @@ export class Game {
         this.openingCompleted = 0;
         this.theft = null;
         this.message = '开摊啦！点击顾客接单，照着订单做一张热煎饼。';
+        if (storyMode && !tutorial && profile.story.step <= 5) {
+            this.story = new StoryShift(profile.story);
+            if (openingService)
+                this.openingCompleted = storyCount(profile.story);
+        }
         if (openingService)
             this.time = 240;
         if (tutorial)
@@ -528,12 +572,15 @@ export class Game {
     }
     newCustomer() {
         // Schedule every arrival here, including the interval after the first guest.
-        this.spawn = this.profile.shop ? 5 : 9;
+        this.spawn = this.story?.rush ? 3 : this.profile.shop ? 5 : 9;
         if (this.guidedOrder && this.customers.length)
             return;
-        const recipe = this.makeRecipe();
+        const slot = this.story?.nextSlot(this.customers);
+        const special = slot !== undefined && !this.guidedOrder ? this.story?.ticket(slot) : undefined;
+        const recipe = special?.recipe ?? this.makeRecipe();
+        const look = special?.look ?? (this.guidedOrder ? [1, 0, 2, 1][this.openingCompleted] : (this.serial + 1) % 3);
         const max = 100 * patienceMultiplier(this.profile);
-        const c = { id: ++this.serial, look: this.serial % 3, recipe, patience: max, max, noCilantro: (!this.guidedOrder || this.openingCompleted >= 2) && !recipe.cilantro };
+        const c = { id: ++this.serial, look, storySlot: slot, recipe, patience: max, max, noCilantro: (!this.guidedOrder || this.openingCompleted >= 2) && !recipe.cilantro };
         if (this.tutorial)
             c.noCilantro = true;
         this.customers.push(c);
@@ -594,6 +641,8 @@ export class Game {
         }
         else if (accepted)
             this.profile.tutorial = true;
+        if (accepted)
+            this.story?.record(c);
         if (accepted && this.guidedOrder)
             this.openingCompleted++;
         this.served++;
@@ -611,9 +660,8 @@ export class Game {
         this.cooking = this.newPan();
         if (this.theft?.customer === c.id)
             this.theft = null;
-        if (this.openingService && !this.tutorial && !this.customers.length) {
+        if ((this.openingService || (this.story && !this.story.complete)) && !this.tutorial && !this.customers.length)
             this.newCustomer();
-        }
         return accepted;
     }
     get flipperActive() { return !this.tutorial && this.profile.flipperOwned && this.profile.flipperOn; }

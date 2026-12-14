@@ -56,6 +56,31 @@ export function nextAction(g) {
     return { step: 5, key: '交给这位顾客', detail: '点击正在制作的顾客完成交餐', focus: g.target ? ['customer:' + g.target.id] : [], progress: 1 };
 }
 export function ingredientStatus(g, id) { const expected = g.target?.recipe[id] || 0, actual = g.cooking.ingredients[id] || 0; return actual > expected ? 'extra' : actual >= expected && expected > 0 ? 'done' : 'needed'; }
+// Both layouts reserve two lines for requests. Keep quantities next to the
+// food even on tickets with two special requests and an extra topping.
+export function ticketHeader(g, zh) {
+    const target = g.target;
+    const r = target.recipe, added = g.cooking.ingredients;
+    const doubles = [(r.egg || 0) > 1 ? (zh ? '双蛋' : 'Double egg') : '', (r.crisp || 0) > 1 ? (zh ? '双脆' : 'Double crisp') : ''].filter(Boolean);
+    const avoid = target.noCilantro && !g.tutorial;
+    let missing = 0, extra = 0;
+    for (const [id] of foods) {
+        if (id === 'batter')
+            continue;
+        const diff = (r[id] || 0) - (added[id] || 0);
+        if (diff > 0)
+            missing += diff;
+        if (diff < 0)
+            extra -= diff;
+    }
+    const top = doubles.join(' + ') || (zh ? '当前订单' : 'Order');
+    const bottom = avoid ? (zh ? '不要香菜' : 'No cilantro') : extra ? (zh ? '多放 ' + extra + ' 份' : extra + ' extra') : missing ? (zh ? '还缺 ' + missing + ' 份' : missing + ' to add') : (zh ? '配料已齐' : 'All set');
+    return { top, bottom, alert: avoid || extra > 0 };
+}
+export function ticketMark(g, id) {
+    const count = g.cooking.ingredients[id] || 0, need = g.target?.recipe[id] || 0;
+    return count > need ? '! +' + (count - need) : count === need ? '✓ ' + count + '/' + need : count + '/' + need;
+}
 export function toolEnabled(g, id) { const p = g.cooking; if (p.heldEgg)
     return id === 'discard'; return id === 'discard' ? p.stage !== 'empty' : id === 'scrape' ? ['batter', 'egg', 'flipped'].includes(p.stage) : id === 'flip' ? p.canFlip(g.target?.recipe.egg) : id === 'fold' ? (['folding', 'folded'].includes(p.stage) || p.canFold()) : id === 'bag' ? p.stage === 'folded' && p.foldTime >= .22 : true; }
 export function customerX(index, shop) { return shop ? 373 + index * 137 : 445 + index * 190; }
