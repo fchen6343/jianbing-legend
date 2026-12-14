@@ -99,7 +99,7 @@ export class StoryShift {
     }
     report(zh) {
         if (!this.complete)
-            return zh ? '进度已保留，下次接着做。' : 'Progress saved. Finish the rest next shift.';
+            return zh ? '还有订单没完成，下次继续。' : 'Finish the remaining orders next shift.';
         const special = storySignature(this.state, zh);
         const cn = ['', '老李说明早还来。', '老李把你的摊子推荐给了早班同事。', '早班客人想尝尝你的招牌。', '两位街坊都选中了' + special + '！', '三份都送到啦！' + special + '成了街坊招牌。'];
         const en = ['', 'Mr Li will be back tomorrow.', 'Mr Li has told the morning crew.', 'The crew wants to try your special.', 'Both tasters picked ' + special.toLowerCase() + '!', 'All three served! ' + special + ' is your signature.'];

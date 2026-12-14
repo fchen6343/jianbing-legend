@@ -53,7 +53,7 @@ export function nextAction(g) {
         return foldAction(g);
     if (p.stage === 'folded')
         return { step: 4, key: p.foldTime < .22 ? '正在折叠' : '装进纸袋', detail: p.foldTime < .22 ? '稍等一下，热煎饼马上包好' : '点击纸袋，准备交给顾客', focus: p.foldTime < .22 ? [] : ['bag'], progress: Math.min(1, p.foldTime / .22) };
-    return { step: 5, key: '交给这位顾客', detail: '点击正在制作的顾客完成交餐', focus: g.target ? ['customer:' + g.target.id] : [], progress: 1 };
+    return { step: 5, key: '交给这位顾客', detail: '点击橙色名牌的顾客交餐', focus: g.target ? ['customer:' + g.target.id] : [], progress: 1 };
 }
 export function ingredientStatus(g, id) { const expected = g.target?.recipe[id] || 0, actual = g.cooking.ingredients[id] || 0; return actual > expected ? 'extra' : actual >= expected && expected > 0 ? 'done' : 'needed'; }
 // Both layouts reserve two lines for requests. Keep quantities next to the
@@ -61,7 +61,9 @@ export function ingredientStatus(g, id) { const expected = g.target?.recipe[id] 
 export function ticketHeader(g, zh) {
     const target = g.target;
     const r = target.recipe, added = g.cooking.ingredients;
-    const doubles = [(r.egg || 0) > 1 ? (zh ? '双蛋' : 'Double egg') : '', (r.crisp || 0) > 1 ? (zh ? '双脆' : 'Double crisp') : ''].filter(Boolean);
+    const doubleEgg = r.egg === 2, crisps = r.crisp || 0;
+    const eggText = doubleEgg ? (zh ? '双蛋' : crisps > 1 ? '2 eggs' : 'Double egg') : '';
+    const crispText = crisps < 2 ? '' : zh ? (crisps === 2 ? '双脆' : '三脆') : crisps === 2 && !doubleEgg ? 'Double crisp' : crisps + ' crisps';
     const avoid = target.noCilantro && !g.tutorial;
     let missing = 0, extra = 0;
     for (const [id] of foods) {
@@ -73,7 +75,7 @@ export function ticketHeader(g, zh) {
         if (diff < 0)
             extra -= diff;
     }
-    const top = doubles.join(' + ') || (zh ? '当前订单' : 'Order');
+    const top = [eggText, crispText].filter(Boolean).join(' + ') || (zh ? '当前订单' : 'Order');
     const bottom = avoid ? (zh ? '不要香菜' : 'No cilantro') : extra ? (zh ? '多放 ' + extra + ' 份' : extra + ' extra') : missing ? (zh ? '还缺 ' + missing + ' 份' : missing + ' to add') : (zh ? '配料已齐' : 'All set');
     return { top, bottom, alert: avoid || extra > 0 };
 }
@@ -98,7 +100,7 @@ const tutorialSteps = [
     ['放入果篦儿', '点击脆片托盘，加一片果篦儿', 'food:crisp'],
     ['向上折饼', '按住饼的下沿，向上拖拢', 'fold'],
     ['装进纸袋', '点击纸袋，准备交给顾客', 'bag'],
-    ['交给这位顾客', '点击正在制作的顾客完成交餐', 'customer'],
+    ['交给这位顾客', '点击橙色名牌的顾客交餐', 'customer'],
 ];
 export const tutorialStepCount = tutorialSteps.length;
 export function tutorialAction(g) {

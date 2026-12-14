@@ -92,9 +92,9 @@ export function drawPortrait(canvas, view, g) {
     }
     else if (g.reaction) {
         const r = g.reaction;
-        box(8, 87, 704, 59, '#fff1d9f7');
-        label(customerComment(r.customer, r.actual, r.taste), 21, 124, 23, 482, '#733d25', 'left');
-        label('¥' + r.earned + (r.bonus ? '  +' + r.bonus + (zh ? '分' : ' pts') : ''), 605, 125, 25, 182, '#416642');
+        box(8, 119, 704, 59, '#fff1d9f7');
+        label(customerComment(r.customer, r.actual, r.taste), 21, 156, 23, 482, '#733d25', 'left');
+        label('¥' + r.earned + (r.bonus ? '  +' + r.bonus + (zh ? '分' : ' pts') : ''), 605, 157, 25, 182, '#416642');
     }
     // Leave the order strip visible as a customer reacts and the next order arrives.
     box(0, 245, 720, 83, '#fff1d5', 0);

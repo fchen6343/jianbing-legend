@@ -124,7 +124,7 @@ const english = {
     "稍等一下，热煎饼马上包好": "Just a moment while the pancake folds",
     "点击纸袋，准备交给顾客": "Tap the paper bag, then serve your customer",
     "交给这位顾客": "Serve your customer",
-    "点击正在制作的顾客完成交餐": "Tap the selected customer to hand over their order",
+    "点击橙色名牌的顾客交餐": "Tap the customer with the orange nameplate",
     "煎饼摊传奇 · 街角烟火": "Jianbing Legend · Street Corner",
     "煎 饼 摊 传 奇": "JIANBING LEGEND",
     "街 角 烟 火  ·  第一日": "STREET CORNER · DAY 1",

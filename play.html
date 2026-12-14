@@ -444,7 +444,7 @@ const english = {
     "稍等一下，热煎饼马上包好": "Just a moment while the pancake folds",
     "点击纸袋，准备交给顾客": "Tap the paper bag, then serve your customer",
     "交给这位顾客": "Serve your customer",
-    "点击正在制作的顾客完成交餐": "Tap the selected customer to hand over their order",
+    "点击橙色名牌的顾客交餐": "Tap the customer with the orange nameplate",
     "煎饼摊传奇 · 街角烟火": "Jianbing Legend · Street Corner",
     "煎 饼 摊 传 奇": "JIANBING LEGEND",
     "街 角 烟 火  ·  第一日": "STREET CORNER · DAY 1",
@@ -644,7 +644,7 @@ class StoryShift {
     }
     report(zh) {
         if (!this.complete)
-            return zh ? '进度已保留，下次接着做。' : 'Progress saved. Finish the rest next shift.';
+            return zh ? '还有订单没完成，下次继续。' : 'Finish the remaining orders next shift.';
         const special = storySignature(this.state, zh);
         const cn = ['', '老李说明早还来。', '老李把你的摊子推荐给了早班同事。', '早班客人想尝尝你的招牌。', '两位街坊都选中了' + special + '！', '三份都送到啦！' + special + '成了街坊招牌。'];
         const en = ['', 'Mr Li will be back tomorrow.', 'Mr Li has told the morning crew.', 'The crew wants to try your special.', 'Both tasters picked ' + special.toLowerCase() + '!', 'All three served! ' + special + ' is your signature.'];
@@ -1962,7 +1962,7 @@ function nextAction(g) {
         return foldAction(g);
     if (p.stage === 'folded')
         return { step: 4, key: p.foldTime < .22 ? '正在折叠' : '装进纸袋', detail: p.foldTime < .22 ? '稍等一下，热煎饼马上包好' : '点击纸袋，准备交给顾客', focus: p.foldTime < .22 ? [] : ['bag'], progress: Math.min(1, p.foldTime / .22) };
-    return { step: 5, key: '交给这位顾客', detail: '点击正在制作的顾客完成交餐', focus: g.target ? ['customer:' + g.target.id] : [], progress: 1 };
+    return { step: 5, key: '交给这位顾客', detail: '点击橙色名牌的顾客交餐', focus: g.target ? ['customer:' + g.target.id] : [], progress: 1 };
 }
 function ingredientStatus(g, id) { const expected = g.target?.recipe[id] || 0, actual = g.cooking.ingredients[id] || 0; return actual > expected ? 'extra' : actual >= expected && expected > 0 ? 'done' : 'needed'; }
 // Both layouts reserve two lines for requests. Keep quantities next to the
@@ -1970,7 +1970,9 @@ function ingredientStatus(g, id) { const expected = g.target?.recipe[id] || 0, a
 function ticketHeader(g, zh) {
     const target = g.target;
     const r = target.recipe, added = g.cooking.ingredients;
-    const doubles = [(r.egg || 0) > 1 ? (zh ? '双蛋' : 'Double egg') : '', (r.crisp || 0) > 1 ? (zh ? '双脆' : 'Double crisp') : ''].filter(Boolean);
+    const doubleEgg = r.egg === 2, crisps = r.crisp || 0;
+    const eggText = doubleEgg ? (zh ? '双蛋' : crisps > 1 ? '2 eggs' : 'Double egg') : '';
+    const crispText = crisps < 2 ? '' : zh ? (crisps === 2 ? '双脆' : '三脆') : crisps === 2 && !doubleEgg ? 'Double crisp' : crisps + ' crisps';
     const avoid = target.noCilantro && !g.tutorial;
     let missing = 0, extra = 0;
     for (const [id] of foods) {
@@ -1982,7 +1984,7 @@ function ticketHeader(g, zh) {
         if (diff < 0)
             extra -= diff;
     }
-    const top = doubles.join(' + ') || (zh ? '当前订单' : 'Order');
+    const top = [eggText, crispText].filter(Boolean).join(' + ') || (zh ? '当前订单' : 'Order');
     const bottom = avoid ? (zh ? '不要香菜' : 'No cilantro') : extra ? (zh ? '多放 ' + extra + ' 份' : extra + ' extra') : missing ? (zh ? '还缺 ' + missing + ' 份' : missing + ' to add') : (zh ? '配料已齐' : 'All set');
     return { top, bottom, alert: avoid || extra > 0 };
 }
@@ -2007,7 +2009,7 @@ const tutorialSteps = [
     ['放入果篦儿', '点击脆片托盘，加一片果篦儿', 'food:crisp'],
     ['向上折饼', '按住饼的下沿，向上拖拢', 'fold'],
     ['装进纸袋', '点击纸袋，准备交给顾客', 'bag'],
-    ['交给这位顾客', '点击正在制作的顾客完成交餐', 'customer'],
+    ['交给这位顾客', '点击橙色名牌的顾客交餐', 'customer'],
 ];
 const tutorialStepCount = tutorialSteps.length;
 function tutorialAction(g) {
@@ -3963,7 +3965,10 @@ class Scene {
         const p = g.cooking, h = foldTarget;
         if (!g.started || g.ended || g.paused || !show)
             return;
-        this.hit('fold:edge', h.x - h.w / 2, h.y - 11, h.w, 40);
+        // Leave the lower corners available to the brush until the ticket is ready.
+        const filling = p.stage === 'flipped' && !nextAction(g).focus.includes('fold:edge');
+        const width = filling && (p.ingredients.sweet || p.ingredients.chili) ? 112 : h.w;
+        this.hit('fold:edge', h.x - width / 2, h.y - 11, width, 40);
         if (p.foldDragging)
             return;
         const c = this.ctx, y = h.y;
@@ -4382,9 +4387,9 @@ function drawPortrait(canvas, view, g) {
     }
     else if (g.reaction) {
         const r = g.reaction;
-        box(8, 87, 704, 59, '#fff1d9f7');
-        label(customerComment(r.customer, r.actual, r.taste), 21, 124, 23, 482, '#733d25', 'left');
-        label('¥' + r.earned + (r.bonus ? '  +' + r.bonus + (zh ? '分' : ' pts') : ''), 605, 125, 25, 182, '#416642');
+        box(8, 119, 704, 59, '#fff1d9f7');
+        label(customerComment(r.customer, r.actual, r.taste), 21, 156, 23, 482, '#733d25', 'left');
+        label('¥' + r.earned + (r.bonus ? '  +' + r.bonus + (zh ? '分' : ' pts') : ''), 605, 157, 25, 182, '#416642');
     }
     // Leave the order strip visible as a customer reacts and the next order arrives.
     box(0, 245, 720, 83, '#fff1d5', 0);
@@ -4849,7 +4854,7 @@ const titleKey = document.title, ariaKey = canvas.getAttribute('aria-label'), he
 const scene = new Scene(canvas), sound = new Sound();
 const loading = document.querySelector('#loading');
 const saves = new ProfileStore(() => localStorage), profile = saves.profile;
-let game = new Game(Math.random, profile), dragging = false, eggDragging = false, foldDragging = false, activePointer = null, last = { x: 0, y: 0 }, saved = false;
+let game = new Game(Math.random, profile), dragging = false, eggDragging = false, returnToYolk = false, foldDragging = false, activePointer = null, last = { x: 0, y: 0 }, saved = false;
 let savedLanguage = null;
 try {
     savedLanguage = localStorage.getItem('jianbing-legend:language');
@@ -5006,7 +5011,7 @@ function saveNotice() {
     element('save-status').textContent = messages[saves.status];
 }
 function saveProgress() { const saved = saves.save(); saveNotice(); return saved; }
-function stopGesture() { scene.dragging = false; dragging = false; eggDragging = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
+function stopGesture() { scene.dragging = false; dragging = false; eggDragging = false; returnToYolk = false; foldDragging = false; game.cooking.releaseFold(); game.cooking.releaseEgg(); activePointer = null; game.cooking.endStroke(); }
 function begin(tutorial = false) {
     if ((screen === 'service' && (!game.tutorial || tutorial)) || portal?.blocked)
         return;
@@ -5525,30 +5530,42 @@ function onPress(e) {
 function moveGesture(e) {
     if (portal?.blocked || screen !== 'service' || game.paused)
         return;
-    const p = position(e);
     if (activePointer !== null && activePointer !== e.pointerId)
         return;
+    const p = position(e), pan = game.cooking, canCook = game.started && !game.ended;
     scene.pointer = p;
-    const canCook = game.started && !game.ended && !game.paused;
-    if (foldDragging && canCook && game.cooking.pullFold(p.x, p.y)) {
+    if (foldDragging && canCook && pan.pullFold(p.x, p.y)) {
         foldDragging = false;
         game.message = '折好了，装进纸袋吧';
         scene.notify(game.message);
         sound.play('fold');
     }
-    const eggPull = p.x - (game.cooking.eggGrabX ?? p.x);
-    if (eggDragging && canCook && game.cooking.pullEgg(p.x, p.y, game.inventory)) {
-        eggDragging = false;
-        scene.dropEgg(game.cooking, eggPull);
-        game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
-        scene.notify(game.message);
-        sound.play('eggDrop');
+    if (eggDragging && canCook) {
+        const eggPull = p.x - (pan.eggGrabX ?? p.x);
+        if (pan.pullEgg(p.x, p.y, game.inventory)) {
+            eggDragging = false;
+            returnToYolk = true;
+            scene.dropEgg(pan, eggPull);
+            game.message = '鸡蛋落到饼上了，从蛋黄开始摊匀';
+            scene.notify(game.message);
+            sound.play('eggDrop');
+        }
     }
-    if (dragging && canCook) {
+    else if (returnToYolk && canCook) {
+        // Opening the shell is a separate movement. Only pick up the yolk on
+        // the way back, and never connect the pull to the first coating stroke.
+        const yolk = pan.eggLayers[pan.eggLayers.length - 1];
+        if (yolk && Math.hypot(p.x - yolk.x, (p.y - yolk.y) * 2.2) < 38 && tutorialAllows(game, 'scrape')) {
+            returnToYolk = false;
+            dragging = true;
+            pan.beginBrush(p.x, p.y);
+        }
+    }
+    else if (dragging && canCook) {
         if (insideGriddle(p.x, p.y))
-            game.cooking.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y)));
+            pan.drag(p.x, p.y, Math.min(65, Math.hypot(p.x - last.x, p.y - last.y)));
         else
-            game.cooking.endStroke();
+            pan.endStroke();
     }
     if (dragging)
         scene.toolAngle += ((Math.max(-.5, Math.min(.5, (p.x - last.x) * .04))) - scene.toolAngle) * .25;
