@@ -1,22 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Game,foods} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.js';
 import {buyWarmer,toggleWarmer,warmerCost} from '../dist/js/systems/equipment.js';
 import {restoreProfile} from '../dist/js/systems/progress.js';
-import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
+import {cookOrder} from './cook-order.mjs';
 
-function cookOrder(g,recipe=g.target.recipe){
- const p=g.cooking;
- g.addFood('batter');spreadBatter(p);
- for(let i=0;i<recipe.egg;i++)crackEgg(p,g.inventory,610+i*47,492);
- spreadEgg(p);assert.ok(p.flip());
- for(const [id] of foods){
-  if(id==='egg'||id==='batter')continue;
-  for(let i=0;i<(recipe[id]||0);i++)g.addFood(id);
- }
- if(recipe.sweet||recipe.chili)brushSauce(p);
- completeFold(p);p.tick(.23);assert.ok(p.bag());
-}
 
 test('first-day cookbook only advances after a correct delivery',()=>{
  const g=new Game(()=>.2,undefined,false,true);

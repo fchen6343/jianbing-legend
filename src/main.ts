@@ -1,4 +1,5 @@
 import {ProfileStore,decorations,Festival,Mode} from './systems/progress.js';
+import {storyProgress,storyIntro,storySignature} from './systems/neighborhood.js';
 import {getLanguage,setLanguage,t,initialLanguage} from './i18n.js';
 import {equipmentPreparation,tickRotor,rotorWorking,setBrushDose} from './systems/equipment.js';
 import {Room,UpgradeId,UpgradeAction,upgradeItems,applyUpgrade} from './systems/upgrades.js';
@@ -43,6 +44,28 @@ type Screen='home'|'hub'|'summary'|'service';
 let screen:Screen='home';
 let lobbyBackdrop='';
 const element=(id:string)=>document.querySelector<HTMLElement>('#'+id)!;
+function streetCard(zh:boolean,summary:boolean){
+ const state=profile.story,card=element('street-card'),choice=element('street-choice');
+ card.hidden=screen==='service'||(summary&&game.tutorial);
+ if(card.hidden)return;
+ element('street-day').textContent=state.step<=5?bi('街坊五日','The neighborhood')+'  '+state.step+'/5':bi('自由经营','Free play');
+ element('street-title').textContent=storyProgress(state,zh);
+ const report=summary&&game.story?game.story.report(zh):'';
+ element('street-intro').textContent=[report,storyIntro(state,zh)].filter(Boolean).join(' ');
+ choice.hidden=state.step!==4||state.served!==0;
+ for(const signature of ['egg','crisp'] as const){
+  const button=element('special-'+signature);
+  button.textContent=storySignature({...state,signature},zh);
+  button.setAttribute('aria-pressed',String(signature===state.signature));
+ }
+}
+element('street-choice').addEventListener('click',e=>{
+ const signature=(e.target as HTMLElement).closest('button')?.dataset.signature;
+ if(screen==='service'||profile.story.step!==4||profile.story.served!==0)return;
+ if(signature!=='egg'&&signature!=='crisp')return;
+ profile.story.signature=signature;
+ saveProgress();streetCard(getLanguage()==='zh',screen==='summary');
+});
 function toolbar(){
  const live=screen==='service';
  saveNotice();
@@ -89,6 +112,7 @@ function toolbar(){
   goal.textContent=count<6?bi(name+'　正确出餐 '+count+'/6',name+' · '+count+'/6 correct'):bi(name+' 已解锁',name+' unlocked');
   if(screen==='hub'&&profile.recordStreak)goal.textContent+=bi('　连对纪录 '+profile.recordStreak,' · Record '+profile.recordStreak);
  }
+ streetCard(cn,summary);
  element('open-day').textContent=home?bi('开始营业','Open the stall'):bi('第 '+profile.days+' 天 · 开摊','Open day '+profile.days);
  element('hub-open').hidden=!home;element('hub-open').textContent=bi('摊位经营','Manage stall');
  element('learn').hidden=!home;element('settings-open').hidden=!home;
@@ -139,7 +163,7 @@ function saveNotice(){
 }
 function saveProgress(){const saved=saves.save();saveNotice();return saved;}
 function stopGesture(){scene.dragging=false;dragging=false;eggDragging=false;foldDragging=false;game.cooking.releaseFold();game.cooking.releaseEgg();activePointer=null;game.cooking.endStroke();}
-function begin(tutorial=false){if((screen==='service'&&(!game.tutorial||tutorial))||portal?.blocked)return;screen='service';pendingDiscard=null;stopGesture();game=new Game(Math.random,profile,tutorial,!tutorial&&profile.days===1);game.started=true;game.newCustomer();saved=false;scene.effects=[];scene.flipAge=1;scene.toastAge=0;scene.touchAge=0;scene.refillPrevious=0;scene.refillFlash=0;scene.pointer={x:-100,y:-100};scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;
+function begin(tutorial=false){if((screen==='service'&&(!game.tutorial||tutorial))||portal?.blocked)return;screen='service';pendingDiscard=null;stopGesture();game=tutorial?new Game(Math.random,profile,true):Game.openStall(profile);game.started=true;game.newCustomer();saved=false;scene.effects=[];scene.flipAge=1;scene.toastAge=0;scene.touchAge=0;scene.refillPrevious=0;scene.refillFlash=0;scene.pointer={x:-100,y:-100};scene.arrivals.clear();scene.previousCustomers=[];scene.tutorialDone=profile.tutorial&&!tutorial;
  scene.departures=[];previous=performance.now();sound.start();toolbar();drawService(0);portal?.start();
 }
 const bi=(zh:string,en:string)=>getLanguage()==='zh'?zh:en;
@@ -450,7 +474,7 @@ function drawService(dt:number){
 function settle(){
  saved=true;screen='summary';stopGesture();silence();
  if(!game.tutorial){
-  profile.days++;const stored=saveProgress();
+  game.story?.settle();profile.days++;const stored=saveProgress();
   const receipt={version:2,money:game.money,served:game.served,satisfaction:game.satisfaction,bonusPoints:game.bonusPoints,bestStreak:game.bestStreak,perfect:game.cleanServed,date:new Date().toISOString()};
   if(stored)try{localStorage.setItem('jianbing-legend:last-day',JSON.stringify(receipt));}catch{}
  }

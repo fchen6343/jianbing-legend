@@ -185,6 +185,46 @@ async function checkFixtures(page){
   }
  });
 }
+async function checkStory(browser){
+ const page=await browser.newPage({locale:'en-US',viewport:{width:320,height:568}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
+ const get=id=>page.locator('#'+id);
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
+ const ready=()=>get('loading').waitFor({state:'hidden'});
+ async function checkControls(){
+  for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1280,720]]){
+   await page.setViewportSize({width,height});
+   const obstructed=await page.evaluate(()=>{
+    const ids=['street-card','special-egg','special-crisp','open-day'];
+    return ids.filter(id=>{
+     const el=document.getElementById(id),r=el.getBoundingClientRect();
+     return !r.height||r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5||
+      !el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+   });
+   assert.deepEqual(obstructed,[],'obstructed story controls at '+width+'px: '+obstructed.join(', '));
+  }
+ }
+ try{
+  await page.goto(origin+'/docs/');await ready();
+  await page.evaluate(()=>localStorage.setItem('jianbing-legend:progress',JSON.stringify({
+   version:1,days:9,wallet:81,story:{step:4,served:0,signature:'crisp'}
+  })));
+  await page.reload();await ready();await checkControls();
+  await get('special-egg').click();assert.equal((await read()).story.signature,'egg');
+  await page.reload();await ready();assert.equal(await get('special-egg').getAttribute('aria-pressed'),'true');
+  await get('open-day').click();assert.equal(await get('street-card').isVisible(),false);
+  await get('pause').click();await get('end-day').click();await get('day-receipt').waitFor();
+  await checkControls();
+  const saved=await read();
+  assert.deepEqual(saved.story,{step:4,served:0,signature:'egg'});
+  assert.equal(saved.days,10);assert.equal(saved.wallet,81);
+  await get('special-crisp').click();
+  assert.equal((await read()).story.signature,'crisp');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: neighborhood choice, reload, early close and controls at five viewport sizes');
+ }finally{await page.close();}
+}
 async function verifySwatter(browser){
  const page=await browser.newPage();
  try{
@@ -355,6 +395,7 @@ async function compactWorkshop(browser){
 module.exports=async browser=>{
  await workshop(browser);
  await compactWorkshop(browser);
+ await checkStory(browser);
  await verifySwatter(browser);
  await cook(browser,false);
  await cook(browser,true);

@@ -1,6 +1,7 @@
+import {storyProgress} from '../systems/neighborhood.js';
 import {Cooking,Game,Food,foods,customerComment} from '../systems/game.js';
 import {getLanguage,foodLabel,t} from '../i18n.js';
-import {Rect,stationRect,toolRect,toolIds,tutorialStepCount,nextAction,ingredientStatus,clawGeometry} from '../ui.js';
+import {Rect,stationRect,toolRect,toolIds,tutorialStepCount,nextAction,ticketHeader,ticketMark,ingredientStatus,clawGeometry} from '../ui.js';
 import type {Scene} from './scene.js';
 
 // Render the same working griddle and guests in a taller arrangement. The inverse
@@ -63,7 +64,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   c.font='600 '+size+'px system-ui,sans-serif';c.textAlign=align;c.fillStyle=ink;c.fillText(t(s),x,y,w);
  };
  c.fillStyle='#4c3022';c.fillRect(0,0,720,1360);
- const stats=[['今日收入','¥'+g.money],[g.tutorial?'新手练习':'剩余时间',g.tutorial?action.step+' / '+tutorialStepCount:Math.floor(Math.ceil(g.time)/60)+':'+String(Math.ceil(g.time)%60).padStart(2,'0')],['顾客满意',g.ratings.length?g.satisfaction+'%':'—']];
+ const stats=[[g.story?storyProgress(g.profile.story,zh):'今日收入','¥'+g.money],[g.tutorial?'新手练习':'剩余时间',g.tutorial?action.step+' / '+tutorialStepCount:Math.floor(Math.ceil(g.time)/60)+':'+String(Math.ceil(g.time)%60).padStart(2,'0')],['顾客满意',g.ratings.length?g.satisfaction+'%':'—']];
  stats.forEach(([title,value],i)=>{
   label(title,107+202*i,29,20,185,'#f5c885');
   label(value,107+202*i,65,32,186);
@@ -83,23 +84,25 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  if(g.target){
   const target=g.target,items=foods.filter(([id])=>id!=='batter'&&(target.recipe[id]||p.ingredients[id]));
   const columns=Math.ceil(items.length/(items.length>7?2:1)),cell=Math.min(85,550/Math.max(columns,1));
-  label('当前订单',76,281,23,137,'#65422e');
-  if(target.noCilantro&&!g.tutorial)label('不要香菜',76,310,21,135,'#a23823');
+  const header=ticketHeader(g,zh);
+  label(header.top,76,278,24,137,'#65422e');
+  label(header.bottom,76,310,22,137,header.alert?'#a23823':'#365d3c');
   const saved=view.ctx;view.ctx=c;
   try{
    items.forEach(([id],i)=>{
     const x=151+i%columns*cell,one=items.length<=7,y=249+Math.floor(i/columns)*39;
     const state=ingredientStatus(g,id);
     box(x,y,cell-4,one?74:36,state==='extra'?'#ffc8b1':state==='done'?'#cce3b2':'#efdfbb');
+    if(state==='needed')box(x+4,y+4,7,7,'#bd6018',3);
     if(one)view.foodArt(id,x+cell/2-24,y+1,44,45);
     else view.foodArt(id,x+2,y+1,cell*.42,33);
-    label((p.ingredients[id]||0)+'/'+(target.recipe[id]||0),x+cell*(one?.47:.68),y+(one?67:26),one?24:19,cell*.56,state==='extra'?'#973321':'#314a2f');
+    label(ticketMark(g,id),x+cell*(one?.47:.68),y+(one?67:26),one?22:18,cell*(one?.9:.5),state==='extra'?'#973321':'#314a2f');
    });
   }finally{view.ctx=saved;}
  }
  const status=phoneHeat(p,zh),sauced=p.ingredients.sweet||p.ingredients.chili;
- const sauce=sauced&&p.stage!=='bagged'?(p.salty?(zh?'偏咸':'Salty'):p.sauceDose<.48?(zh?'薄酱':'Light'):(zh?'适口':'Balanced')):'';
- const warning=p.salty||p.heat>=p.scorchAt-8;
+ const sauce=sauced&&p.stage!=='bagged'?(p.salty?(zh?'偏咸':'Salty'):p.nearSalty?(zh?'快咸了':'Nearly salty'):p.sauceDose<.48?(zh?'薄酱':'Light'):(zh?'适口':'Balanced')):'';
+ const warning=p.salty||p.nearSalty||p.heat>=p.scorchAt-8;
  const width=g.tutorial?518:684;
  const detail=view.toastAge>0&&view.toast&&(!g.tutorial||view.toastAge>1.2)?view.toast:action.detail;
  label(detail,18,362,24,width,'#fff1d2','left');
