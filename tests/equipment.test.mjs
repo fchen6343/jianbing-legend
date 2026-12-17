@@ -29,7 +29,7 @@ test('tutorial always preserves manual spreading even when purchased and enabled
  const base=new Game();base.profile.wallet=90;buyRotor(base);const g=new Game(()=>.2,base.profile,true);g.started=true;g.newCustomer();g.addFood('batter');tick(g,60);assert.equal(g.cooking.spread,0);assert.equal(g.cooking.rotorDeploy,0);assert.equal(rotorWorking(g),false);assert.deepEqual(nextAction(g).focus,['scrape']);spreadBatter(g.cooking);assert.equal(g.cooking.stage,'egg');
 });
 test('machine-assisted whole order still requires actual egg opening, coating, sauce, folds and service',()=>{
- const g=new Game(()=>.8);g.profile.wallet=90;buyRotor(g);g.started=true;g.newCustomer();const p=g.cooking,c=g.target;g.addFood('batter');tick(g,45);assert.equal(p.stage,'egg');for(let n=0;n<c.recipe.egg;n++)crackEgg(p,g.inventory);assert.equal(p.flip(),false);spreadEgg(p);assert.ok(p.flip());for(const [id,n] of Object.entries(c.recipe))if(!['batter','egg'].includes(id))for(let i=0;i<n;i++)g.addFood(id);brushSauce(p);assert.ok(p.fold());completeFold(p);p.tick(.3);assert.ok(p.bag());assert.ok(g.serve());assert.ok(g.money>3);assert.equal(g.profile.wallet,g.money);assert.ok(g.profile.rotorOwned);
+ const g=new Game(()=>.8);g.profile.wallet=90;buyRotor(g);g.started=true;g.newCustomer();const p=g.cooking,c=g.target;c.recipe={batter:1,egg:1,sweet:1,crisp:1};g.addFood('batter');tick(g,45);assert.equal(p.stage,'egg');for(let n=0;n<c.recipe.egg;n++)crackEgg(p,g.inventory);assert.equal(p.flip(),false);spreadEgg(p);assert.ok(p.flip());for(const [id,n] of Object.entries(c.recipe))if(!['batter','egg'].includes(id))for(let i=0;i<n;i++)g.addFood(id);brushSauce(p);assert.ok(p.fold());completeFold(p);p.tick(.3);assert.ok(p.bag());assert.ok(g.serve());assert.ok(g.money>3);assert.equal(g.profile.wallet,g.money);assert.ok(g.profile.rotorOwned);
 });
 test('invalid delta cannot corrupt machine state; new equipment guidance is bilingual',()=>{
  const g=new Game();g.profile.wallet=90;buyRotor(g);g.started=true;g.addFood('batter');for(const dt of [NaN,Infinity,-1,0])tickRotor(g,dt);assert.equal(g.cooking.rotorAngle,0);assert.equal(g.cooking.rotorDeploy,0);setLanguage('en');try{for(const key of ['厨具升级屋','自动旋转刮板','旋转刮板工作中','免费试用台 · 只比较摊糊，不扣钱或库存',nextAction(g).detail])assert.doesNotMatch(t(key),/\p{Script=Han}/u);}finally{setLanguage('zh');}
@@ -42,6 +42,7 @@ test('extra pans keep separate pancakes and both devices run on a background ord
  assert.equal(shop.profile.wallet,0);assert.equal(buyPan(shop),false);
  const profile=restoreProfile(JSON.stringify(shop.profile)),g=new Game(()=>.1,profile);
  g.started=true;g.newCustomer();g.newCustomer();
+ g.customers[0].recipe={batter:1,egg:2,sweet:1};g.customers[1].recipe={batter:1,egg:1,crisp:1};
  const first=g.target.id;g.addFood('batter');assert.ok(g.switchPan(1));
  assert.notEqual(g.target.id,first);assert.equal(g.cooking.stage,'empty');g.addFood('batter');
  tick(g,48);assert.deepEqual(g.pans.map(p=>p.stage),['egg','egg']);

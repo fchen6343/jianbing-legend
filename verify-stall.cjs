@@ -46,9 +46,16 @@ const assert=require('node:assert/strict');
     if(hit?.id!=='food:'+id)throw Error('Blocked ingredient '+id);
     return {id,r};
    });
+   // Compare the actual tray pixels. Guests, the street and guidance arrows
+   // also move behind and above the trays, even in a zero-length frame.
    function samples(){
-    return portions.map(({r})=>Array.from(view.ctx.getImageData(r.x+2,r.y+2,r.w-4,r.h-5).data).join(','));
+    return portions.map(({id})=>{
+     const {tile}=view.counter.tiles.get(id);
+     return tile.getContext('2d').getImageData(0,0,tile.width,tile.height).data;
+    });
    }
+   // Repeated reads of a static canvas can differ by one unit per channel.
+   const changed=(a,b)=>a.some((v,k)=>Math.abs(v-b[k])>2);
    const full=samples();
    for(const {id} of portions)game.inventory.stock[id]=stockCapacity(id)/2;
    view.draw(game,0);const before=samples();
@@ -58,18 +65,33 @@ const assert=require('node:assert/strict');
    view.draw(game,0);view.draw(game,.7);const empty=samples();
    for(let i=0;i<portions.length;i++){
     const id=portions[i].id;
-    if(before[i]!==full[i]||moving[i]===full[i]||moving[i]===half[i]||half[i]===empty[i])throw Error('Stock animation: '+id);
+    if(changed(before[i],full[i])||!changed(moving[i],full[i])||!changed(moving[i],half[i])||!changed(half[i],empty[i]))throw Error('Stock animation: '+id);
    }
   });
   await page.evaluate(async()=>{
-   const [{Scene},{Cooking}]=await Promise.all([import('/dist/js/render/scene.js'),import('/dist/js/systems/game.js')]);
+   const [{Scene},{Cooking,Inventory,eggAreas}]=await Promise.all([import('/dist/js/render/scene.js'),import('/dist/js/systems/game.js')]);
    const ca=document.createElement('canvas');ca.width=1280;ca.height=720;const view=new Scene(ca),ctx=ca.getContext('2d');
    for(const enabled of [false,true]){
-    const p=new Cooking(enabled,false,.62);p.stage='flipped';p.ingredients={sweet:1};
+    const p=new Cooking(enabled,false,.62),stock=new Inventory();
+    p.stage='flipped';p.add('sweet',stock);
     const stroke=(a,b,y)=>{p.endStroke();p.beginBrush(a,y);p.drag(b,y,Math.abs(b-a));};
-    const alpha=()=>{ctx.clearRect(0,0,1280,720);view.drawSauce(p);return ctx.getImageData(570,467,1,1).data[3];};
-    stroke(522,608,467);const first=alpha();for(let i=0;i<8;i++)stroke(530,740,536);const last=alpha();
-    if(!first||(!enabled&&(first!==last||!p.salty))||(enabled&&(last>=first-12||p.salty||p.sauceDose!==.62)))throw Error('Brush deposit, seasoning or metered return');
+    const paint=()=>{ctx.clearRect(0,0,1280,720);view.drawSauce(p);};
+    const pixel=(x,y)=>Array.from(ctx.getImageData(x,y,1,1).data);
+    stroke(522,608,467);paint();
+    const first=pixel(570,467)[3];
+    stroke(530,740,536);const partial=p.sauce;
+    for(let i=0;i<8;i++)stroke(530,740,536);
+    paint();const dry=pixel(570,467);
+    if(!first||!dry[3]||(!enabled&&Math.abs(first-dry[3])>2)||(enabled&&(dry[3]>=first||p.brushLimit!==.62)))throw Error('Brush deposit or metered return');
+    if(!(partial>0&&partial<1)||p.sauce!==partial||p.ingredients.sweet!==1)throw Error('Same spot should not fill the pancake or add sauce');
+    p.add('chili',stock);paint();
+    if(pixel(570,467).some((v,i)=>Math.abs(v-dry[i])>3))throw Error('Picking another brush recolored a previous stroke');
+    stroke(522,608,467);paint();
+    const red=pixel(570,467);
+    if(red[0]<=dry[0])throw Error('Fresh chili stroke did not change color');
+    if(!p.selectSauce('sweet')||stock.stock.sweet!==7)throw Error('Reloading a brush spent stock');
+    stroke(500,798,502);stroke(482,798,458);stroke(785,495,548);paint();
+    if(p.sauce!==1||eggAreas.some(({x,y})=>!pixel(Math.round(x),Math.round(y))[3]))throw Error('Full coating must also cover the rim on the canvas');
    }
   });
   await page.evaluate(async()=>{const {Game}=await import('/dist/js/systems/game.js');const tick=Game.prototype.tick;Game.prototype.tick=function(dt){Game.prototype.tick=tick;this.time=.01;return tick.call(this,dt);};});
@@ -77,6 +99,7 @@ const assert=require('node:assert/strict');
   await page.locator('#open-day').click();assert.ok(!await page.locator('#lobby').isVisible());
   assert.deepEqual(errors,[]);console.log('PASS: released shell, settings, mode, purchases, pan switching, pause, settlement and next day');
   await page.close();
-  await require('./tools/check-service.cjs')(browser);
+  await require(process.cwd()+'/tools/check-service.cjs')(browser);
+  await require(process.cwd()+'/tools/check-gameplay.cjs')(browser,'phone');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

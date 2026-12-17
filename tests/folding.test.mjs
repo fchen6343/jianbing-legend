@@ -61,14 +61,17 @@ test('tutorial points to the real drag target and enables bag only after settlin
  setLanguage('en');try{assert.doesNotMatch(t('按住饼的下沿，向上拖拢'),/\p{Script=Han}/u);}finally{setLanguage('zh');}
 });
 
-test('normal and Tianjin recipes finish in one fold, for both single and double eggs',()=>{
- for(const mode of ['classic','tianjin'])for(const random of [.2,.8]){
-  const g=new Game(()=>random);g.profile.mode=mode;g.started=true;g.newCustomer();
+test('normal and Tianjin recipes finish in one fold with no egg, one egg or two',()=>{
+ for(const mode of ['classic','tianjin'])for(const eggs of [0,1,2]){
+  const g=new Game(()=>.8);g.profile.mode=mode;g.started=true;g.newCustomer();
+  g.target.recipe=eggs?{batter:1,egg:eggs,sweet:1,[mode==='classic'?'ham':'youtiao']:1}:{batter:1};
   const recipe=g.target.recipe,p=g.cooking;
   g.addFood('batter');spreadBatter(p);
-  for(let i=0;i<recipe.egg;i++)crackEgg(p,g.inventory);
-  spreadEgg(p);assert.ok(p.flip());
+  for(let i=0;i<eggs;i++)crackEgg(p,g.inventory);
+  if(eggs)spreadEgg(p);
+  assert.ok(p.flip(eggs));
   for(const [id] of foods)if(!['batter','egg'].includes(id))for(let i=0;i<(recipe[id]||0);i++)g.addFood(id);
-  brushSauce(p);completeFold(p);p.tick(.23);assert.ok(p.bag());assert.ok(g.serve());
+  if(recipe.sweet)brushSauce(p);
+  completeFold(p);p.tick(.23);assert.ok(p.bag());assert.ok(g.serve());
  }
 });

@@ -53,7 +53,7 @@ test('portrait routes each ingredient, tool, guest and griddle location to the m
 });
 
 test('a fast first stroke starts at the yolk, and the flip tool respects double eggs',()=>{
- const g=new Game(()=>.2);g.newCustomer();g.addFood('batter');
+ const g=new Game(()=>.2);g.newCustomer();g.target.recipe={batter:1,egg:2,sweet:1};g.addFood('batter');
  const p=g.cooking;spreadBatter(p);crackEgg(p,g.inventory,640,502);
  p.beginBrush(640,502);p.drag(722,502,65);
  assert.equal(p.eggLayers[0].broken,true);
@@ -108,11 +108,12 @@ for(const mode of ['classic','tianjin'])test('ten cooked orders with replenishme
    assert.ok(g.inventory.request());g.inventory.tick(g.inventory.refillSeconds);
   }
   g.addFood('batter');spreadBatter(p);
-  for(let i=0;i<r.egg;i++)crackEgg(p,g.inventory,605+60*i,490);
-  spreadEgg(p);assert.equal(p.flip(),true);
+  for(let i=0;i<(r.egg??0);i++)crackEgg(p,g.inventory,605+60*i,490);
+  if(r.egg)spreadEgg(p);
+  assert.equal(p.flip(r.egg??0),true);
   for(const [id] of g.availableFoods)if(!['egg','batter'].includes(id))
    for(let i=0;i<(r[id]||0);i++)g.addFood(id);
-  p.beginBrush(570,500);p.drag(706,500,136);
+  if(r.sweet||r.chili){p.beginBrush(570,500);p.drag(706,500,136);}
   completeFold(p);p.tick(.3);assert.ok(p.bag());assert.ok(g.serve());
   assert.equal(g.streak,order);
  }

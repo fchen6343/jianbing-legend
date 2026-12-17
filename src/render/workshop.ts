@@ -296,8 +296,8 @@ export function workshopDetails(g:Game,room:Room,item:Upgrade,justInstalled:bool
    ws('魅力 ','Charm ')+charm(p)+'  ·  '+ws('耐心 +','Patience +')+Math.round((patienceMultiplier(p)-1)*100)+'%':
    id==='pan2'||id==='pan3'?ws('已有 '+p.panCount+' 口锅',p.panCount+' / 3 pans'):
    active?ws('下次营业生效','Ready for next shift'):ws('随时可重新开启','Turn on anytime');
- const dose=id==='meteredBrush'&&owned&&active?`<label class="ws-dose">${ws('出酱量','Dose')}
-   <select id="brush-dose">${[ws('薄酱','Light'),ws('标准','Regular'),ws('浓酱','Rich')].map((s,i)=>`<option value="${i+1}" ${p.brushSetting===i+1?'selected':''}>${s}</option>`).join('')}</select></label>`:'';
+ const dose=id==='meteredBrush'&&owned&&active?`<label class="ws-dose">${ws('刷痕长度','Trail')}
+   <select id="brush-dose">${[ws('短','Short'),ws('标准','Regular'),ws('长','Long')].map((s,i)=>`<option value="${i+1}" ${p.brushSetting===i+1?'selected':''}>${s}</option>`).join('')}</select></label>`:'';
  const attr=id==='pan2'||id==='pan3'?'id="buy-pan"':id==='rotor'?'id="'+(owned?'rotor-switch':'buy-rotor')+'"':
   id==='warmer'?'data-action="warmer"':id==='flipper'?'id="flipper"':decor?'data-item="'+id+'"':'data-kitchen="'+id+'"';
  return `<div class="ws-sample">${upgradeArt(id)}</div>

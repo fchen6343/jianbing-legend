@@ -5,11 +5,40 @@ const {execFileSync}=require('node:child_process');
 const origin='http://127.0.0.1:8123';
 const line=([x,y],[a,b],n)=>Array.from({length:n+1},(_,i)=>[x+(a-x)*i/n,y+(b-y)*i/n]);
 const ring=(w,h,n)=>Array.from({length:n+1},(_,i)=>[640+w*Math.cos(i/n*Math.PI*2),502+h*Math.sin(i/n*Math.PI*2)]);
-async function cook(browser,phone,auto=false){
+async function cook(browser,scenario){
+ const phone=scenario==='phone',auto=scenario==='auto',scorched=scenario==='scorched';
  const viewport=phone?{width:390,height:844}:{width:960,height:540};
  const page=await browser.newPage({locale:'zh-CN',viewport,hasTouch:phone,isMobile:phone});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
  try{
+  // Read the labels that actually reach the player's canvas. No game state or
+  // clocks are overridden. The speech sink substitutes for a local OS voice.
+  await page.addInitScript(({phone,voice})=>{
+   const seen=window.orderCheck={lines:new Set(),coverage:0,spoken:[]};
+   const draw=CanvasRenderingContext2D.prototype.fillText;
+   CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+    if(this.canvas.id===(phone?'portrait':'game')){
+     const value=/刷酱 (\d+)%/.exec(text);
+     if(value)seen.coverage=Number(value[1]);
+     if(/^(火候 · |原价 ¥|实收 ¥)/.test(text))seen.lines.add(text);
+    }
+    return draw.call(this,text,...args);
+   };
+   if(voice){
+    const local={lang:'zh-CN',localService:true};
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{
+     constructor(text){this.text=text;}
+    }});
+    Object.defineProperty(window,'speechSynthesis',{value:{
+     getVoices:()=>[local],
+     speak:line=>{
+      seen.spoken.push({text:line.text,lang:line.lang,local:line.voice===local});
+      queueMicrotask(()=>line.onend?.());
+     },
+     cancel(){}
+    }});
+   }
+  },{phone,voice:scorched||scenario==='full'});
   let scripts=0,atlases=0;
   if(phone)await page.route('**/docs/*',route=>{
    const url=route.request().url();
@@ -47,7 +76,7 @@ async function cook(browser,phone,auto=false){
     assert.equal(await slot.getAttribute('data-state'),'active');
    }
    await page.locator('#equipment-close').click();await page.locator('#open-day').click();
-  }else await page.locator('#learn').click();
+  }else await page.locator(phone||scenario==='practice'?'#learn':'#open-day').click();
   const surface=page.locator(phone?'#portrait':'#game');
   await surface.waitFor();const box=await surface.boundingBox();
   function point([x,y]){
@@ -102,9 +131,23 @@ async function cook(browser,phone,auto=false){
   if(phone){
    for(let i=0;i<7;i++)await drag(line([500,500],[780,500],12));
   }else if(auto)await drag(line([550,570],[550,470],10));
-  else await drag(line([535,476],[615,476],7));
+  else{
+   // The tutorial advances only once the entire pancake has been brushed.
+   for(const [y,from,to] of [[458,510,770],[488,813,467],[518,469,811],[548,766,514]]){
+    await drag(line([from,y],[to,y],18));
+   }
+  }
+  await page.waitForFunction(partial=>partial?orderCheck.coverage>0:orderCheck.coverage===100,phone||auto);
+  const coverage=await page.evaluate(()=>orderCheck.coverage);
+  if(phone||auto)assert.ok(coverage>0&&coverage<100,'Repeated or partial strokes must leave visible gaps');
+  else assert.equal(coverage,100);
   await tap([280,606]);await page.waitForTimeout(Math.max(100,5100-(Date.now()-poured)));
   await drag(line([640,574],[640,461],10));await page.waitForTimeout(430);
+  if(scorched){
+   // Keep the real first order on the iron until the actual heat warning
+   // becomes a scorched edge. Bagging must stop the heat at this point.
+   await page.waitForFunction(()=>orderCheck.lines.has('火候 · 焦边'),null,{polling:100,timeout:90000});
+  }
   await tap([751,655]);await tap([445,208]);
   const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
   assert.ok(save,'No order was served. Errors: '+JSON.stringify(errors));
@@ -120,18 +163,37 @@ async function cook(browser,phone,auto=false){
    const fixed=await page.evaluate(()=>JSON.parse(localStorage.getItem('jianbing-legend:progress')));
    assert.equal(fixed.wallet,42);assert.equal(fixed.days,2);
   }else if(phone){
-   assert.equal(save.wallet,11,'Salty first order should be discounted');
+   assert.equal(save.wallet,12,'Seven passes on the same strip keep the base price without a full-coating bonus');
+   assert.equal(save.recordStreak,1);
+   assert.ok(await page.evaluate(()=>orderCheck.lines.has('实收 ¥12')));
    await page.locator('#pause').click();await page.locator('#end-day').click();
    await page.locator('#day-receipt').waitFor();
-   assert.match(await page.locator('#lobby-summary').innerText(),/¥11/);
+   assert.match(await page.locator('#lobby-summary').innerText(),/¥12$/);
    await page.reload();await page.locator('#loading').waitFor({state:'hidden'});
-   assert.match(await page.locator('#lobby-day').innerText(),/第 2 天.*¥11/);
+   assert.match(await page.locator('#lobby-day').innerText(),/第 2 天.*¥12$/);
+  }else if(scorched||scenario==='full'){
+   const {lines,spoken}=await page.evaluate(()=>({lines:[...orderCheck.lines],spoken:orderCheck.spoken}));
+   assert.ok(lines.includes('火候 · 已熟'));
+   assert.equal(save.story.served,1);
+   assert.equal(save.wallet,scorched?8:13);
+   assert.equal(save.recordStreak,scorched?0:1);
+   if(scorched)assert.ok(lines.some(s=>s.startsWith('火候 · 快焦了 ')));
+   const receipt=scorched?'原价 ¥12 焦边−4 = ¥8':'原价 ¥12 手艺+1 = ¥13';
+   assert.ok(lines.includes(receipt),'Missing receipt '+receipt+' in '+JSON.stringify(lines));
+   const line=scorched?'边烤糊了点，给我便宜些吧。':'一摊，二翻，三开饭！';
+   assert.deepEqual(spoken,[{text:line,lang:'zh-CN',local:true}]);
   }else{
    assert.equal(save.tutorial,true);assert.equal(save.wallet,0);
    await page.locator('#lobby-title').filter({hasText:'练习完成'}).waitFor();
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS: '+(auto?'rotor, swatter and flipper purchases, paused spread, immediate flip without tapping, manual finish, correct payout and backup recovery':phone?'portrait touch order, salty payment, early close and recovery':'desktop mouse practice order including continuous crack and spread, brush, fold and handoff'));
+  console.log('PASS: '+({
+   auto:'rotor, swatter and flipper purchases, paused spread, auto flip, manual filling, partial brush and backup recovery',
+   phone:'portrait touch order, seven repeated strokes, full base price, early close and recovery',
+   full:'full coating, one craft coin, first streak and local callout request',
+   scorched:'real heat warning and scorched edge, discounted receipt and local review request',
+   practice:'desktop practice, continuous crack and spread, full brush, fold and unpaid handoff'
+  })[scenario]);
  }finally{await page.close();}
 }
 
@@ -430,9 +492,7 @@ module.exports=async browser=>{
  await checkReview(browser);
  await checkStory(browser);
  await verifySwatter(browser);
- await cook(browser,false);
- await cook(browser,true);
- await cook(browser,false,true);
+ for(const scenario of ['practice','phone','auto','full','scorched'])await cook(browser,scenario);
  await portalFrame(browser);
 };
 if(require.main===module)(async()=>{
