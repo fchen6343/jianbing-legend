@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.20.0">
+<meta name="application-version" content="0.21.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -297,8 +297,60 @@ dialog.stall-room{
  #management{margin-top:3.4cqw}
  #day-receipt{padding:2cqw 0;margin:1cqw 0 2cqw;gap:.6cqw 4cqw}
 }
+#start-options{display:flex;gap:clamp(7px,1cqw,15px);align-items:stretch;max-width:100%}
+#rush-start,#finish-intro,#replay,#save-beat{border:1px solid #f7cc84;background:#245f51;color:#fff7de;border-radius:12px;font:700 clamp(14px,1.65cqw,22px)/1.2 system-ui;padding:.7em 1.15em;cursor:pointer;box-shadow:inset 0 1px #e6ce94aa,0 3px #193a33}
+#rush-start:hover,#finish-intro:hover{background:#347662}
+#finish-intro{position:absolute;z-index:2;top:26%;right:17%;font-size:clamp(12px,1.42cqw,19px)}
+#beat-actions{display:flex;align-items:center;gap:.65em;flex-wrap:wrap;margin-top:.75em}
+#beat-actions[hidden]{display:none}
+#management #equipment-open[data-offer=true]{border-color:#ffda7d;color:#ffedb9;background:#226958}
+#stamps{font-size:.9em;margin:.55em 0 0;font-weight:700;color:#913b18}
+#beat-cue{color:#ffe5a3;font:700 clamp(12px,1.3cqw,19px) system-ui}
+#replay,#save-beat{font-size:clamp(13px,1.36cqw,18px);background:#5b3926;color:#ffdf9c;padding:.53em 1em;box-shadow:none;border-radius:8px}
+#replay[aria-pressed=true]{color:white}
+#save-beat{background:#3c312a80;border-color:#b59976;color:#ffeccd}
+#game-shell[data-screen=summary] #management{margin-top:1em}
+#settings-dialog{max-height:90dvh}
+@media(orientation:portrait){
+ #start-options{width:100%;justify-content:center}
+ #start-options #open-day,#start-options #rush-start{font-size:clamp(13px,4.2cqw,20px);padding:.65em .48em;min-height:46px;width:auto;flex:1}
+ #finish-intro{top:8.5%;right:3%;font-size:3.4cqw}
+ #replay,#save-beat{font-size:3.65cqw;min-height:40px}
+ #beat-actions{width:100%;justify-content:center;margin-top:2.6cqw;gap:1.45cqw;position:relative}
+ #beat-cue{position:absolute;bottom:calc(100% + 13.5cqw);background:#5d2c17;padding:5px 12px;border-radius:9px;white-space:nowrap}
+ #game-shell[data-screen=summary] #management{margin-top:2.4cqw}
+}
+@media(orientation:landscape) and (max-width:800px){
+ #start-options #open-day,#start-options #rush-start{font-size:clamp(11px,2cqw,16px);padding:.5em .8em}
+ #replay,#save-beat{font-size:clamp(11px,1.8cqw,14px);padding:.38em .65em}
+ #beat-actions{margin-top:.55em;gap:.45em}
+ #game-shell[data-screen=summary] #lobby{font-size:clamp(11px,1.65cqw,15px)}
+ #game-shell[data-screen=summary] #management{margin-top:.55em}
+ #game-shell[data-screen=summary] #day-receipt{padding:.4em 0;margin:.2em 0;gap:.2em 1em}
+ #game-shell[data-screen=summary] #festival-goal{margin:.2em 0 .5em;font-size:clamp(11px,1.7cqw,16px)}
+}
+#first-serve{position:absolute;z-index:1;top:32%;right:1.5%;width:45%;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#first-pan{width:100%;height:auto;cursor:grab;filter:drop-shadow(0 10px 9px #28180953);touch-action:none}
+#first-pan:active{cursor:grabbing}
+#first-pan:focus-visible{outline:3px solid #ffcf6b;outline-offset:1px;border-radius:42%}
+#first-tip{display:inline-flex;align-items:center;gap:.58em;max-width:98%;padding:.55em 1.18em;color:#fff0ba;background:#49281ced;border:1px solid #dfad62;border-radius:2em;font:700 clamp(12px,1.5cqw,23px)/1.2 system-ui;box-shadow:0 4px 14px #34160748;pointer-events:none}
+#first-tip::before{content:"↻";font:700 1.33em/1 system-ui;color:#ffd166}
+#pace-recap{font-size:clamp(12px,1.4cqw,18px);line-height:1.35;color:#ffe2ac;margin:.25em 0 .8em}
+#game-shell[data-first=true] #lobby-summary{color:#ffd78c;font-weight:650;letter-spacing:.045em}
+@media(orientation:portrait){
+ #first-serve{top:12%;right:1%;width:98%;z-index:2}
+ #first-tip{font-size:clamp(12px,3.9cqw,19px);padding:.53em 1.15em}
+ #game-shell[data-first=true] #lobby{top:42%;height:57%}
+ #pace-recap{font-size:3.7cqw}
+}
+@media(orientation:landscape) and (max-width:800px){
+ #first-serve{top:35%;width:43%;right:.4%}
+ #first-tip{font-size:2.07cqw}
+ #pace-recap{font-size:2cqw}
+}
 </style>
 <main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>
+<div id="first-serve" hidden><canvas id="first-pan" width="600" height="284" role="button" tabindex="0" aria-describedby="first-tip"></canvas><span id="first-tip"></span></div>
 <nav id="toolbar"><button id="pause" type="button">Ⅱ</button></nav>
 <section id="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
  <div class="pause-paper">
@@ -307,15 +359,16 @@ dialog.stall-room{
   <div class="pause-actions"><button type="button" id="pause-settings"></button><button type="button" id="leave-practice" hidden></button><button type="button" id="end-day" hidden></button></div>
  </div>
 </section>
+<button id="finish-intro" hidden></button>
 <nav id="pans" aria-label="煎锅" hidden></nav>
 <button id="home-open" type="button" hidden aria-label="返回主菜单"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h5v-6h3v6h5V9"/></svg></button>
-<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="festival-goal" hidden></p>
+<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="pace-recap" hidden></p><p id="festival-goal" hidden></p>
 <aside id="street-card" hidden aria-labelledby="street-title">
  <div class="street-heading"><span id="street-day"></span><strong id="street-title"></strong></div>
- <p id="street-intro"></p>
+ <p id="street-intro"></p><p id="stamps" hidden></p>
  <div id="street-choice" hidden><button type="button" id="special-egg" data-signature="egg"></button><button type="button" id="special-crisp" data-signature="crisp"></button></div>
 </aside>
-<button id="open-day" type="button"></button>
-<nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button></section></dialog>
+<div id="start-options"><button id="open-day" type="button"></button><button id="rush-start" type="button" hidden></button></div><div id="beat-actions" hidden><button id="replay" hidden></button><button id="save-beat" hidden></button><span id="beat-cue" hidden></span></div>
+<nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button><button id="music"></button><button id="calls"></button></section></dialog>
 <dialog id="mode-dialog"><header><h2 id="mode-title"></h2><button id="mode-close">返回</button></header><div id="mode-options" class="settings-list"></div></dialog><dialog id="shop-dialog" aria-labelledby="shop-title"><header><h2 id="shop-title">装饰与经营</h2><button id="shop-close" type="button">返回煎饼摊</button></header><div id="shop-body"></div></dialog><dialog id="equipment-dialog" aria-labelledby="equipment-title"><header><h2 id="equipment-title">厨具升级屋</h2><button id="equipment-close" type="button">返回煎饼摊</button></header><div id="equipment-body"></div></dialog><p id="save-status" role="status"></p>
 <p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script type="module" src="./js/main.js"></script></html>
