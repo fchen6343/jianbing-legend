@@ -1,4 +1,6 @@
 import {stampName} from '../systems/receipt.js';
+import {firstView} from '../systems/first.js';
+import {rushGoalText,canSweep,idleGesture,openingRequest,restockStatus} from '../ui.js';
 import {storyProgress,storyGuest} from '../systems/neighborhood.js';
 import {drawFixture} from './workshop.js';
 import {CounterStock,drawProp,drawIron} from './counter.js';
@@ -6,7 +8,7 @@ import {coatingStamp,pancakeFace,eggNeighbors} from '../systems/game.js';
 import {charm,patienceMultiplier} from '../systems/progress.js';
 import {rotorWorking} from '../systems/equipment.js';
 import {t,getLanguage,foodLabel} from '../i18n.js';
-import {Game,foods,Food,Cooking,EggLayer,eggAreas,cookTimes,customerComment,stockCapacity,swatAt} from '../systems/game.js';
+import {Game,foods,Food,Cooking,EggLayer,eggAreas,cookTimes,customerComment,swatAt} from '../systems/game.js';
 import {coatingReview,coatingStatus,serviceLine,serviceStats,Rect,trialView,stationRect,ticketSpace,toolRect,toolIds,nextAction,ticketHeader,ticketMark,ingredientStatus,toolEnabled,griddle,customerX,restockPhase,clawGeometry,foldTarget,tutorialStepCount,insideGriddle} from '../ui.js';
 export interface Hit {id:string;x:number;y:number;w:number;h:number;}
 interface Effect {kind:'food'|'coin'|'text';age:number;life:number;x:number;y:number;tx:number;ty:number;index:number;label?:string;color?:string;}
@@ -181,7 +183,8 @@ export class Scene {
  ctx:CanvasRenderingContext2D;
  market:HTMLImageElement;trayFood:HTMLImageElement;background:HTMLImageElement;
  neighbors:HTMLImageElement;foodAtlas:HTMLImageElement;hands:HTMLImageElement;kitchen:HTMLImageElement;
- carrying=false;
+ carrying=false;sweeping=false;
+ idleSeconds=0;
  hits:Hit[]=[];clock=0;pointer={x:-100,y:-100};dragging=false;toolAngle=0;muted=false;tutorialDone=false;
  refillPrevious=0;refillFlash=0;flipAge=1;toast='';toastAge=0;touchFocus='';touchAge=0;effects:Effect[]=[];
  private visibleFold=0;
@@ -245,7 +248,6 @@ export class Scene {
   }
   if(id==='serve'&&g){
    for(let n=0;n<5;n++)this.effects.push({kind:'coin',age:-n*.07,life:.9,x:640+n*13,y:295,tx:654,ty:49,index:19});
-   this.effects.push({kind:'text',age:0,life:1.3,x:640,y:440,tx:640,ty:412,index:0,label:message,color:'#fce4a6'});
   }
  }
  drawPhoneFood(c:CanvasRenderingContext2D,g:Game,id:Food,r:Rect,focus:boolean){
@@ -254,7 +256,7 @@ export class Scene {
   this.phoneStock.draw(c,this.market,this.trayFood,id,g.inventory.stock[id]-held,r,this.clock,food=>this.servingSprite(food),focus);
  }
  drawTool(g:Game,i:number,r:Rect){
-  const c=this.ctx,p=g.cooking,id=toolIds[i],enabled=toolEnabled(g,id);
+  const c=this.ctx,p=g.cooking,id=toolIds[i],enabled=toolEnabled(g,id)||id==='bag'&&canSweep(g);
   this.ellipse(r.x+52,r.y+49,31,4,'#25180f66');c.save();c.globalAlpha=(enabled||!g.started) ? .98 : .47;if(id==='bag')this.atlasFood(15,r.x+18,r.y-2,68,58);else if(id==='fold'){this.path([[r.x+26,r.y+7],[r.x+76,r.y+7],[r.x+68,r.y+44],[r.x+32,r.y+44]],'#ecc985','#a47242',1.5);this.path([[r.x+26,r.y+7],[r.x+53,r.y+26],[r.x+76,r.y+7]],'#f7dba2','#a47242',1.5);if(['folding','folded'].includes(p.stage))this.text('↶',r.x+52,r.y+34,27,'#80532e');}else this.sprite([13,14,15,16,17][i],r.x+20,r.y-2,65,58);c.restore();
  }
  draw(g:Game,dt:number,portrait=false){const c=this.ctx;this.clock+=dt;this.hits=[];this.flipAge+=dt;this.toastAge=Math.max(0,this.toastAge-dt);this.touchAge=Math.max(0,this.touchAge-dt);
@@ -267,13 +269,15 @@ export class Scene {
  this.panel(20,17,310,65,'#452d24ed',15);
  this.text(g.rush?(isChinese?'早市快手':'Morning rush'):'煎饼摊传奇',42,49,25,'#ffe4b2','left',268);
  const day=(isChinese?'第 '+g.profile.days+' 天 · ':'DAY '+g.profile.days+' · ')+(g.story?storyProgress(g.profile.story,isChinese):g.profile.mode==='tianjin'?t('纯血天津人模式'):t(g.profile.shop?'街角小店':'街角煎饼摊'));
- this.text(g.rush?(isChinese?'90 秒 · 手快加分，涂满再加 50':'90s · Speed bonus · Full spread +50'):day,43,69,12,'#efd2a2','left',260);
+ this.text(g.rush?rushGoalText(g,isChinese):day,43,69,g.rush?15:12,'#efd2a2','left',260);
  if(g.streak>1&&!portrait&&!g.rush)this.text((isChinese?'连对 '+g.streak+' 单 · 连单分 '+g.bonusPoints:g.streak+' in a row · '+g.bonusPoints+' combo pts'),42,113,13,'#fff1ae','left',232);
  const action=nextAction(g);
  const stats=serviceStats(g,action.step,isChinese).map(([label,value],i)=>[label,value,567+149*i] as const);
  for(const [label,value,x] of stats){this.panel(x,19,136,60,'#fff2dceF',13);this.text(label,x+16,40,11,'#8c6a4c','left',106);this.text(value,x+16,66,23,g.time<30&&label==='剩余时间'?'#b34e3a':'#553529','left',106);}
  const customers=g.started?g.customers:([{id:-1,look:0,patience:100,max:100},{id:-2,look:1,patience:100,max:100},{id:-3,look:2,patience:100,max:100}]);
- for(const old of this.previousCustomers)if(!customers.some(v=>v.id===old.id))this.departures.push({look:old.look,x:old.x,age:0});
+ for(const old of this.previousCustomers)if(!customers.some(v=>v.id===old.id)){
+  if(!customers.some((_,i)=>customerX(i,g.profile.shop)===old.x))this.departures.push({look:old.look,x:old.x,age:0});
+ }
 
  // The portrait crop starts at y=102. Keep a full row for the canvas fringe above the nameplates.
  const awningOnPhone=portrait&&g.profile.equipped.includes('awning');
@@ -303,11 +307,16 @@ export class Scene {
     this.panel(x-70*large,315-35*large,140*large,35*large,'#2f5146f5',9);
     const str=focus?(isChinese?'递给我！':'Serve here'):g.rushLive?(isChinese?'快手 +':'Speed +')+g.rushSpeed:(isChinese?'第 1 单':'Order 1');
     this.text(str,x,315-11*large,17*large,'#ffebbd','center',127*large);
+   }else if(g.guidedOrder&&selected){
+    const width=g.profile.shop?133:portrait?181:162;
+    this.panel(x-width/2,portrait?261:269,width,portrait?49:38,'#fff1d8f5',10);
+    this.text(openingRequest(g,isChinese),x,portrait?293:294,portrait?23:18,'#71381b','center',width-12,true);
    }else if('recipe' in v){
-    const entries=Object.entries(v.recipe as Record<string,number>).filter(([id])=>id!=='batter').slice(0,3);
+    const entries=Object.entries(v.recipe as Record<string,number>).filter(([id])=>id!=='batter');
     this.panel(x-59,269,118,35,'#fff1d8eb',8);
     if(!entries.length)this.text(getLanguage()==='zh'?'只要白饼':'Plain only',x,292,15,'#704124','center',108,true);
-    entries.forEach(([id,n],k)=>{this.foodArt(id,x-53+k*37,271,25,22);this.text(String(n),x-25+k*37,297,9,'#65462e');});
+    if(entries.length>3)this.text('+'+(entries.length-2),x+39,292,16,'#7d4423','center',32,true);
+    entries.slice(0,entries.length>3?2:3).forEach(([id,n],k)=>{this.foodArt(id,x-53+k*37,271,25,22);this.text(String(n),x-25+k*37,297,9,'#65462e');});
    }
    this.hit('customer:'+v.id,x-hitHalf,102,2*hitHalf,224);
    if(selected&&g.cooking.stage==='bagged'){
@@ -374,8 +383,14 @@ export class Scene {
   this.text(heatLabel,794,571,16,temperature>=75?'#ffe8ac':'#ffc6a0','center',141,true);
  }
  if(p.stage==='egg')this.drawEggOpening(p,!g.tutorial);
+ if(this.sweeping&&p.stage==='flipped'){
+  c.save();c.lineCap='round';c.setLineDash([7,8]);c.lineWidth=4;
+  c.strokeStyle='#ffe9ada6';c.beginPath();c.moveTo(747,619);c.quadraticCurveTo(628,554,620,440);c.stroke();
+  c.setLineDash([]);this.path([[609,458],[619,435],[635,453]],'#ffe28d','#774430',2);
+  c.restore();
+ }
 
- if(p.stage==='flipped'&&p.flippedFor<.42){const u=p.flippedFor/.42;c.save();c.translate(700-u*65,555-Math.sin(u*Math.PI)*65);c.rotate(-.5-u*.7);this.sprite(14,-15,-55,90,80);c.restore();}
+ if(p.stage==='flipped'&&p.flippedFor<.42&&!p.activeSauce){const u=p.flippedFor/.42;c.save();c.translate(700-u*65,555-Math.sin(u*Math.PI)*65);c.rotate(-.5-u*.7);this.sprite(14,-15,-55,90,80);c.restore();}
  // Tools sit in a single physical rail and reveal names on hover/touch.
  this.panel(362,627,561,57,'#563c2bea',12);toolIds.forEach((id,i)=>{const r=toolRect(i);this.hit(id,r.x,r.y,r.w,r.h);if(portrait)return;
  const hover=this.hovered(id);this.drawTool(g,i,r);if(hover)this.focusRing(r);if(action.focus.includes(id)&&g.started&&!g.ended)this.focusRing(r,'#e9c780');});
@@ -432,9 +447,9 @@ export class Scene {
  const brushing=p.stage==='flipped'&&!!(p.ingredients.sweet||p.ingredients.chili);
  if(brushing&&this.dragging&&insideGriddle(this.pointer.x,this.pointer.y)){
   this.drawSauceBrush(this.pointer.x,this.pointer.y,this.toolAngle,p.activeSauce==='chili'?'#ae321a':'#60301e',p);
- }else if(brushing&&p.sauce===0&&action.key==='刷匀酱料'&&!g.paused){
-  this.drawBrushGuide(p.activeSauce==='chili');
  }
+ const demo=idleGesture(g,this.idleSeconds,action);
+ if(demo)this.drawGesture(demo,brushing?p.activeSauce:undefined);
  if(this.dragging&&!p.heldEgg&&['batter','egg'].includes(p.stage)){
   c.save();c.beginPath();c.rect(335,405,610,210);c.clip();c.translate(this.pointer.x,this.pointer.y);
   c.rotate(this.toolAngle*.45);this.handArt(0,-55,-37,205,187);c.restore();
@@ -477,7 +492,7 @@ export class Scene {
   this.text(`${action.step} / ${tutorialStepCount}`,304,136,14,'#a24a31','right',58);
   this.text(action.key,40,169,24,'#a24a31','left',265,true);
   this.drawInstruction(action.detail,40,196);
-  if(action.key==='刷匀酱料')this.text(getLanguage()==='zh'?'跟着亮点补齐，刷满后放果篦儿':'Fill the dot, then add a crisp',40,231,14,'#855632','left',265);
+  if(action.key==='刷匀酱料')this.text(getLanguage()==='zh'?'补齐亮点，再放'+foodLabel('crisp',g.profile.mode==='tianjin'):'Fill the dot, then add a crisp',40,231,14,'#855632','left',265);
   this.box(40,245,265,29,'#f1dfbe',7);
   this.text('跳过教程',172,265,14,'#803b25');this.hit('skip',40,243,265,35);
  const focus=action.focus[0],h=focus==='egg:crack'?{x:585,y:464,w:110,h:65}:focus==='egg:open'&&p.heldEgg?{x:p.heldEgg.x-55,y:p.heldEgg.y-60,w:110,h:65}:focus==='scrape'?(p.stage==='batter'||brushing?undefined:{x:575,y:460,w:130,h:60}):this.hits.find(v=>v.id===focus);if(h){const x=h.x+h.w/2,y=h.y-12-Math.sin(this.clock*4)*4;this.path([[x-10,y-15],[x+10,y-15],[x,y]],'#fff1b5','#a8662f');if(!focus.startsWith('food:')&&(focus!=='fold:edge'||!p.foldDragging))this.focusRing(h);}}
@@ -486,7 +501,7 @@ export class Scene {
   const reaction=g.reaction,x=customerX(reaction.slot,g.profile.shop);
   c.save();c.globalAlpha=Math.min(1,(2.8-reaction.age)*3);
   const zh=getLanguage()==='zh',hasBonus=!!(reaction.bonus||reaction.stamp);
-  const noteX=Math.max(466,Math.min(965,x));
+  const noteX=g.rush?631:g.customers.length<=1?741:Math.max(485,Math.min(965,x));
   this.panel(noteX-157,149,314,hasBonus?77:55,'#fff5dff7',13);
   const title=reaction.shout||customerComment(reaction.customer,reaction.actual,reaction.taste);
   this.text([title,coatingReview(reaction,zh)].filter(Boolean).join(' · '),noteX,170,14,'#583b2d','center',294,true);
@@ -547,15 +562,40 @@ export class Scene {
    else{this.foodArt(id,left+2,top+1,cell*.45,21);this.text(ticketMark(g,id),left+cell*.7,top+16,12,color,'center',cell*.45);}
   });
  }
- drawLobby(night:boolean){
+ drawLobby(night:boolean,interactive=false){
   const c=this.ctx;this.hits=[];c.clearRect(0,0,1280,720);
   c.drawImage(this.background,0,0,1280,720);
   const shade=c.createLinearGradient(0,0,1170,120);
   shade.addColorStop(0,night?'#202a2bf9':'#39281efa');shade.addColorStop(.45,night?'#27302ce9':'#453025eb');shade.addColorStop(1,night?'#28323b81':'#75452a24');
   c.fillStyle=shade;c.fillRect(0,0,1280,720);
+  if(interactive)return;
   this.ellipse(922,578,205,38,'#241a166e');
   this.ellipse(919,557,200,45,'#986f46');this.ellipse(917,550,201,42,'#f2d5a2');
   this.atlasFood(14,722,285,374,282);
+ }
+ drawFirstPan(p:Cooking,dt:number,reduced:boolean){
+  const c=this.ctx;
+  this.clock+=dt;
+  c.clearRect(0,0,this.canvas.width,this.canvas.height);
+  c.save();c.translate(-firstView.x,-firstView.y);
+  drawIron(c,this.market);this.drawPancake(p);
+  if(p.stage==='batter'){
+   const index=p.batterSectors.indexOf(false);
+   const a=this.dragging||p.spread||reduced?(index+.5)*Math.PI/8:this.clock*2.7;
+   c.lineCap='round';
+   for(let i=0;i<16;i++){
+    c.beginPath();c.ellipse(640,505,143,62,0,i*Math.PI/8+.04,(i+1)*Math.PI/8-.04);
+    c.lineWidth=5;c.strokeStyle=p.batterSectors[i]?'#608742':'#ffe9b5b0';c.stroke();
+   }
+   const x=640+Math.cos(a)*143,y=505+Math.sin(a)*62;
+   if(!this.dragging&&!p.spread){
+    c.beginPath();c.ellipse(640,505,143,62,0,a-1.18,a);
+    c.strokeStyle='#ffcd63';c.lineWidth=7;c.stroke();
+    this.handArt(0,x-34,y-25,124,112);
+   }
+   this.ellipse(x,y,10,10,'#86431b');this.ellipse(x,y,7,7,'#fff8bf');
+  }
+  c.restore();
  }
  drawWorkshop(g:Game,dt:number){
   // Match the cooktop in service, enlarged for the trial. Hints and controls are live HTML.
@@ -593,12 +633,28 @@ export class Scene {
   }
   if(line)this.text(line,x,y+row*20,16,'#59412f','left',263,true);
  }
- drawBrushGuide(hot=false){
-  const c=this.ctx,u=(this.clock*.42)%1;
-  const from=540,to=675,y=484;
-  c.save();c.strokeStyle='#fff3cf9c';c.lineWidth=2;c.lineCap='round';c.setLineDash([6,9]);c.beginPath();
-  c.moveTo(from,y);c.quadraticCurveTo((from+to)/2,y-5,to,y);c.stroke();c.setLineDash([]);
-  c.globalAlpha=.65;this.drawSauceBrush(from+(to-from)*u,y-8*u*(1-u),.18,hot?'#ae321a':'#60301e');c.restore();
+ drawGesture({path,opacity,progress}:NonNullable<ReturnType<typeof idleGesture>>,sauce?:'sweet'|'chili'){
+  const c=this.ctx,origin=path[0];
+  const lengths=path.slice(1).map((pt,i)=>Math.hypot(pt.x-path[i].x,pt.y-path[i].y));
+  let run=progress*lengths.reduce((total,n)=>total+n,0);
+  let x=origin.x,y=origin.y;
+  c.save();c.globalAlpha=.82*opacity;c.lineCap='round';c.lineJoin='round';
+  c.beginPath();c.moveTo(x,y);
+  for(let i=0;i<lengths.length;i++){
+   const a=path[i],b=path[i+1],k=Math.min(1,run/(lengths[i]||1));
+   x=a.x+(b.x-a.x)*k;y=a.y+(b.y-a.y)*k;
+   c.lineTo(x,y);run-=lengths[i];
+   if(run<=0)break;
+  }
+  c.setLineDash([4,9]);c.strokeStyle='#763912';c.lineWidth=6;c.stroke();
+  c.strokeStyle='#ffe691';c.lineWidth=3;c.stroke();c.setLineDash([]);
+  this.ellipse(origin.x,origin.y,7,7,'#89471e');this.ellipse(origin.x,origin.y,4,4,'#ffdc79');
+  if(sauce)this.drawSauceBrush(x,y,.16,sauce==='chili'?'#ae321a':'#60301e');
+  else{
+   this.ellipse(x,y,16,16,'#ffe8ab88');this.ellipse(x,y,10,10,'#fff9df');
+   c.strokeStyle='#863a15';c.lineWidth=3;c.stroke();
+  }
+  c.restore();
  }
  drawSauceBrush(x:number,y:number,tilt:number,tip:string,p?:Cooking){
   const c=this.ctx,angle=-.6+tilt*.55;
@@ -1156,7 +1212,7 @@ export class Scene {
   c.save();c.lineCap='round';
   c.strokeStyle='#81512fe6';c.lineWidth=9;c.beginPath();c.moveTo(600,y);c.quadraticCurveTo(640,y+8,680,y);c.stroke();
   c.strokeStyle='#ffebaa';c.lineWidth=4;c.beginPath();c.moveTo(600,y-1);c.quadraticCurveTo(640,y+7,680,y-1);c.stroke();
-  if(this.dragging||(!g.tutorial&&nextAction(g).focus.some(key=>key.startsWith('food:')))){
+  if(this.dragging||filling){
    c.restore();return;
   }
   const arrowY=530+3*Math.sin(this.clock*5);
@@ -1398,10 +1454,9 @@ export class Scene {
   }
   this.hit('boss',1068,131,184,166);
   this.panel(1075,timerY,177,30,'#4b4934ed',9);
-  const missing=g.availableFoods.filter(([id])=>g.inventory.stock[id]<stockCapacity(id)).length;
   const zh=getLanguage()==='zh';
   const label=refill?(zh?{fetch:'老板取货',carry:'搬货回来',pour:'倒料补满',ready:''}:{fetch:'Fetching',carry:'Carrying',pour:'Refilling',ready:''})[phase]+' '+refill.toFixed(1)+'s':
-   missing?(zh?`补货 · ${missing} 种不足`:`Restock · ${missing} low`):this.refillFlash>0?t('补满'):t('库存充足');
+   restockStatus(g,zh)||(this.refillFlash>0?t('补满'):t('库存充足'));
   this.text(label,1163,timerY+20,13,'#ffefcd','center',159);
   if(refill)this.box(1080,timerY+26,167*(elapsed/5),3,'#e2c77b',2);
  }

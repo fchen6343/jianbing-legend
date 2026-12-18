@@ -1,12 +1,13 @@
 import {Mode,Profile,freshProfile,patienceMultiplier,rewardService} from './progress.js';
 import {RushRun,rushCall} from './rush.js';
+import {Pace} from './pace.js';
 import {OrderDeck} from './orders.js';
 import {StoryShift,storyCount} from './neighborhood.js';
 import {tickRotor} from './equipment.js';
 import {OrderReceipt,StampLevel,priceOrder,streakStamp} from './receipt.js';
 import {foodLabel,getLanguage} from '../i18n.js';
 export const foods = [
- ['batter','面糊','#efcf84'],['egg','鸡蛋','#ffca46'],['scallion','葱花','#74a638'],['cilantro','香菜','#397842'],['sesame','芝麻','#f6dd9c'],['sweet','甜面酱','#814127'],['chili','辣椒酱','#ce472c'],['crisp','果篦儿','#e5a243'],['ham','火腿','#d97d70'],['pork','里脊','#b97945'],['sausage','烤肠','#a94d30'],['lettuce','生菜','#83ad43'],['chicken','鸡柳','#dca154'],['youtiao','果子','#dba751']
+ ['batter','面糊','#efcf84'],['egg','鸡蛋','#ffca46'],['scallion','葱花','#74a638'],['cilantro','香菜','#397842'],['sesame','芝麻','#f6dd9c'],['sweet','甜面酱','#814127'],['chili','辣椒酱','#ce472c'],['crisp','薄脆','#e5a243'],['ham','火腿','#d97d70'],['pork','里脊','#b97945'],['sausage','烤肠','#a94d30'],['lettuce','生菜','#83ad43'],['chicken','鸡柳','#dca154'],['youtiao','果子','#dba751']
 ] as const;
 export type Food = typeof foods[number][0];
 export type Recipe = Partial<Record<Food,number>>;
@@ -475,15 +476,18 @@ export function craftResult(p:Cooking,recipe:Recipe){
 const removableFillings:readonly Food[]=['crisp','youtiao','ham','sausage','pork','chicken','lettuce'];
 export class Game {
  rush?:RushRun;
+ pace?:Pace;
  rushLive=false;
  private orderTime=0;
  get rushSpeed(){return this.rush?.speedBonus(this.orderTime)??0;}
  crafted=0;
- static rushHour(mode:Mode){
+ swept=0;
+ static rushHour(mode:Mode,best=0,trail:string|null=null){
   // Keep the challenge identical for new players and owners of three griddles.
   const guest=freshProfile();guest.mode=mode;
   const run=new Game(Math.random,guest);
   run.rush=new RushRun(mode);run.time=run.rush.duration;
+  run.pace=new Pace(mode,best,trail);
   return run;
  }
  reaction:{craft:ReturnType<typeof craftResult>;shout:string;points:number;customer:Customer;actual:Recipe;taste:Taste;earned:number;bonus:number;receipt:OrderReceipt;stamp:StampLevel;slot:number;age:number}|null=null;
@@ -621,7 +625,7 @@ export class Game {
   if(reserved!==-1)return this.switchPan(reserved);
   this.next=id;return true;
  }
- serve(){
+ serve(oneStroke=false){
   const p=this.cooking,c=this.target;
   if(p.stage!=='bagged'||!c||this.ended||this.paused){this.message='先折叠装袋，再点顾客交餐';return false;}
   const actual={...p.ingredients},taste:Taste={doneness:p.doneness};
@@ -630,6 +634,7 @@ export class Game {
   const cleanOrder=accepted&&taste.doneness==='ready';
   const craft=craftResult(p,c.recipe);
   const points=this.rush?.deliver(cleanOrder,craft.full,this.orderTime)??0;
+  if(this.rush)this.pace?.record(this.rush.orders,this.rush.score,this.rush.duration-this.time);
   this.orderTime=0;
   const base=8+Object.values(c.recipe).reduce((sum,n)=>sum+(n||0),0);
   const rating=refused?0:Math.max(5,(correct?Math.round(65+25*c.patience/c.max+10*this.servingWarmth/100):20)-(taste.doneness==='scorched'?19:0));
@@ -638,6 +643,7 @@ export class Game {
   const stamp=this.rush?0:streakStamp(this.streak,this.profile.recordStreak);
   if(cleanOrder&&!this.tutorial){
    this.cleanServed++;
+   if(oneStroke)this.swept++;
    if(craft.full)this.crafted++;
    if(!this.rush)this.profile.recordStreak=Math.max(this.profile.recordStreak,this.streak);
   }
@@ -646,7 +652,8 @@ export class Game {
   const earned=receipt.earned;
   this.bonusPoints+=bonus;
   const zh=getLanguage()==='zh';
-  const shout=this.streak&&(this.rush||this.streak===1||this.streak%3===0||stamp)?rushCall(this.streak,zh):'';
+  const shout=this.streak&&oneStroke?(zh?'一笔出餐，趁热拿！':'One sweep, served hot!'):
+   this.streak&&(this.rush||this.streak===1||this.streak%3===0||stamp)?rushCall(this.streak,zh):'';
   this.reaction={craft,shout,points,customer:c,actual,taste,earned,bonus,receipt,stamp,slot:this.customers.indexOf(c),age:0};
   if(!this.tutorial&&!this.rush){this.money+=earned;rewardService(this.profile,earned,accepted);}
   else if(this.tutorial&&accepted)this.profile.tutorial=true;
@@ -673,7 +680,13 @@ export class Game {
  get flipperActive(){return !this.tutorial&&this.profile.flipperOwned&&this.profile.flipperOn;}
  get swatterActive(){return !this.tutorial&&this.profile.kitchenOwned.includes('swatter')&&this.profile.kitchenEnabled.includes('swatter');}
  slap(){if(this.paused||this.ended||!this.theft||this.theft.slapped)return false;this.theft.reach=theftReach(this.theft.remaining);this.theft.slapped=true;this.theft.remaining=.65;this.message=this.swatterActive?'啪！苍蝇拍护住了食材':'叮！夹子收回去，想吃得先点单！';return true;}
- tick(dt:number){if(!this.started||this.ended||this.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);if(this.reaction&&(this.reaction.age+=dt)>(this.rush?1.65:2.8))this.reaction=null;if(this.tutorial){
+ tick(dt:number){
+  if(!this.started||this.ended||this.paused||!Number.isFinite(dt)||dt<=0)return;
+  // Charge the full visible frame to the rush clock, never more than the
+  // remaining shift. Other modes retain their original frame cap.
+  dt=Math.min(dt,this.rush?this.time:.1);
+  if(this.reaction&&(this.reaction.age+=dt)>(this.rush?1.65:2.8))this.reaction=null;
+  if(this.tutorial){
   this.inventory.tick(dt);this.cooking.tick(dt);
   // Leave time to read every instruction. Heat still rises during the initial cook.
   this.cooking.heat=Math.min(this.cooking.heat,12);
@@ -681,7 +694,11 @@ export class Game {
  }
  if(this.rush){
   if(!this.rushLive)return;
-  this.cooking.tick(dt);this.inventory.tick(dt);
+  const steps=Math.max(1,Math.ceil(dt/.1)),step=Math.min(.1,dt/steps);
+  for(let i=0;i<steps;i++){
+   this.cooking.tick(step);
+   this.inventory.tick(step);
+  }
   this.orderTime+=dt;this.time=Math.max(0,this.time-dt);
   if(this.time<1e-7){this.time=0;this.ended=true;}
   return;

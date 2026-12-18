@@ -5,7 +5,7 @@ import {freshProfile} from '../dist/js/systems/progress.js';
 import {receiptLine} from '../dist/js/systems/receipt.js';
 import {completeFold,spreadEgg} from './helpers.mjs';
 
-// Run the service clock, including its per-frame cap, through every delivery.
+// Drive the service clock in tenths through every delivery.
 function ticks(g,count){
  for(let i=0;i<count;i++)g.tick(.1);
 }
@@ -93,6 +93,71 @@ function pack(g,{actual=g.target.recipe,paint=paintAll,spread=spreadEgg,wait=0}=
  assert.ok(p.bag());
  assert.deepEqual(p.ingredients,actual);
 }
+
+test('a 90-second rush lasts 90 visible seconds at 5 fps and at 60 fps',()=>{
+ for(const fps of [5,60]){
+  const g=startRush('classic');
+  g.addFood('batter');
+  for(let i=1;i<90*fps;i++)g.tick(1/fps);
+  assert.equal(g.ended,false);
+  assert.ok(Math.abs(g.time-1/fps)<1e-7);
+  g.tick(1/fps);
+  assert.equal(g.ended,true);
+  assert.equal(g.time,0);
+  assert.ok(Math.abs(g.cooking.heat-90)<1e-7);
+ }
+});
+
+test('speed points, the saved split and the review use all elapsed time even on a long frame',()=>{
+ for(const frames of [1,15,180]){
+  const g=startRush('tianjin');
+  pack(g);
+  for(let i=0;i<frames;i++)g.tick(3/frames);
+  assert.equal(g.rushSpeed,20);
+  assert.ok(g.serve());
+  assert.equal(g.rush.score,170);
+  assert.equal(g.reaction.points,170);
+  g.tick(1.7);
+  assert.equal(g.reaction,null);
+  g.tick(100);
+  assert.ok(g.ended);
+  assert.deepEqual(JSON.parse(g.pace.finish(false)).splits,[[80,170]]);
+ }
+});
+
+test('a long frame steps heat and supplies in tenths at most, stopping at the remaining rush time',()=>{
+ const g=startRush('classic');
+ g.tick(Number.MAX_VALUE);
+ g.addFood('batter');
+ for(const dt of [0,-1,Infinity,-Infinity,NaN])g.tick(dt);
+ g.paused=true;g.tick(5);g.paused=false;
+ assert.equal(g.time,90);assert.equal(g.cooking.heat,0);
+ g.tick(88.74);
+ const calls=[[],[]];
+ for(const [i,actor] of [g.cooking,g.inventory].entries()){
+  const tick=actor.tick.bind(actor);
+  actor.tick=step=>{calls[i].push(step);tick(step);};
+ }
+ g.tick(Number.MAX_VALUE);g.tick(20);
+ assert.ok(g.ended);
+ assert.equal(g.time,0);
+ assert.ok(Math.abs(g.cooking.heat-90)<1e-7);
+ for(const steps of calls){
+  assert.ok(steps.every(n=>n>0&&n<=.1));
+  assert.ok(Math.abs(steps.reduce((a,b)=>a+b,0)-1.26)<1e-7);
+ }
+});
+
+test('an ordinary shift and untimed practice retain the short frame cap',()=>{
+ for(const tutorial of [false,true]){
+  const g=new Game(()=>.5,freshProfile(),tutorial);
+  g.started=true;g.newCustomer();g.addFood('batter');
+  const before=g.time;
+  g.tick(3);
+  assert.equal(g.cooking.heat,.1);
+  assert.equal(g.time,tutorial?before:before-.1);
+ }
+});
 
 for(const mode of ['classic','tianjin']){
  test(mode+' rush starts on batter, excludes pauses and counts the wait after a new arrival',()=>{

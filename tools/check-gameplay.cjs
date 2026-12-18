@@ -10,7 +10,7 @@ const output=path.resolve('output/playwright');
 fs.mkdirSync(output,{recursive:true});
 const gameURL=pathToFileURL(path.resolve('play.html')).href;
 const tracks={
- batter:[94,400],sweet:[218,414],chili:[312,410],egg:[273,527],crisp:[277,604],
+ scrape:[417,657],batter:[94,400],sweet:[218,414],chili:[312,410],egg:[273,527],crisp:[277,604],
  scallion:[92,506],cilantro:[91,571],sesame:[91,650],pork:[272,659],
  chicken:[1075,365],ham:[1080,435],sausage:[1080,511],lettuce:[1080,579],youtiao:[1080,645],
  flip:[526,657],fold:[639,654],bag:[751,659],discard:[861,655],guest:[445,209]
@@ -101,6 +101,19 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   if(phone)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
   await page.waitForTimeout(40);
  }
+ async function startFromTitle(segment,release=true){
+  const rect=await page.locator('#first-pan').boundingBox();
+  assert.ok(rect&&rect.width>0);
+  for(const [i,[x,y]] of segment.entries()){
+   const pt={x:rect.x+(x-340)*rect.width/600,y:rect.y+(y-360)*rect.height/284};
+   if(phone)await touch(i?'touchMove':'touchStart',[pt]);
+   else{await page.mouse.move(pt.x,pt.y);if(!i)await page.mouse.down();}
+  }
+  if(release){
+   if(phone)await touch('touchEnd',[]);else await page.mouse.up();
+  }
+  started=Date.now();await page.waitForTimeout(80);
+ }
  const audio=async yes=>{
   await page.waitForFunction(on=>on?window.level()>.0001:window.level()<.000001,yes,{timeout:2300});
  };
@@ -145,6 +158,11 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   for(const stroke of brushLines.slice(mixed?2:1))await drag(...points(...stroke,7));
   await expectLabel(/刷酱 100%/);
  }
+ async function sweep(early=false){
+  if(!early)await page.waitForTimeout(Math.max(0,4350-(Date.now()-started)));
+  await drag('bag',[708,592],[668,555],[650,522],[638,493],[616,463],[595,420],'guest');
+  await expectLabel(/一笔出餐/,early?4700:1700);
+ }
  async function deliver(fast=true,miss=false){
   await page.waitForTimeout(Math.max(0,4150-(Date.now()-started)));
   await drag(...foldPath);
@@ -159,7 +177,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   await page.waitForTimeout(240);
  }
  const close=async()=>{assert.deepEqual(errors,[]);await ctx.close();};
- return {ctx,page,load,label,click,tap,size,drag,shot,expectLabel,audio,rows,store,batter,egg,flip,sauce,deliver,close};
+ return {ctx,page,load,startFromTitle,label,click,tap,size,drag,shot,expectLabel,audio,rows,store,batter,egg,flip,sauce,deliver,sweep,close};
 }
 async function rushRun(browser,phone=false,full=false){
  const kit=await setup(browser,phone);
@@ -204,20 +222,31 @@ async function rushRun(browser,phone=false,full=false){
     await tap('crisp');await expectLabel(/夹走多放的料/);await shot('extra');
     await tap('ticketCrisp2');await expectLabel(/已夹走一份/);
    }
-   await deliver(i%3!==2,i===1);
+   if(i===3||i===6)await kit.sweep(i===3);
+   else await deliver(i%3!==2,i===1);
    await expectLabel(new RegExp('^×'+(i+1)+'$'));
    await expectLabel(/涂满 \+50/);
    if(i===0)await shot('served');
    console.log(kit.label,'PASS ticket',i+1,cart.join('+'),(await rows()).find(t=>t.includes('涂满 +50')&&t.startsWith('+')));
   }
-  if(!full){await click('pause');await click('end-day');}
+  if(!full){
+   await click('pause');await page.locator('#pause-menu').waitFor();
+   await click('end-day');
+  }
   await page.locator('#day-receipt').waitFor({timeout:105000});
   await shot('results');
   const result=await page.locator('#day-receipt').innerText();
+  assert.match(await page.locator('#pace-recap').innerText(),new RegExp('一笔出餐 '+(full?2:1)+' 次'));
   assert.match(result,new RegExp('满涂\\s*'+runs.length+'\\b'));
   assert.match(result,new RegExp('最高连单\\s*'+runs.length+'\\b'));
   for(const key of ['progress','last-day'])assert.equal(await store(key),null);
   const record=await store('rush:classic');
+  const savedPace=await store('pace:classic');
+  if(full){
+   const splits=JSON.parse(savedPace);
+   assert.equal(splits.mode,'classic');assert.equal(splits.splits.length,runs.length);
+   assert.equal(splits.splits.at(-1)[1],Number(record));
+  }else assert.equal(savedPace,null);
   if(full){
    assert.ok(Number(record)>=150*runs.length);
    assert.ok((await page.locator('#lobby-summary').innerText()).includes(record));
@@ -244,7 +273,13 @@ async function rushRun(browser,phone=false,full=false){
   }
   await click('replay');await page.waitForTimeout(240);await audio(false);
   await click('rush-start');await expectLabel(/倒糊开表/);
-  await expectLabel(/^×0$/);await click('pause');await click('end-day');
+  await expectLabel(/^×0$/);
+  if(full){
+   await batter();await flip();await sauce();await tap('crisp');await deliver();
+   await expectLabel(/同单/);await shot('compare');
+  }
+  await click('pause');await click('end-day');
+  assert.equal(await store('pace:classic'),savedPace);
   await click('home-open');await click('open-day');await expectLabel(/今日收入|第一笔生意/);
   assert.equal(await store('rush:classic'),record);
   console.log('PASS: '+kit.label+' offline rush, coverage, timing, settings, replay, retry and isolated score',record);
@@ -328,8 +363,57 @@ async function tianjinRun(browser){
  finally{await kit.close();}
 }
 
+async function freshStart(browser,phone){
+ const kit=await setup(browser,phone);
+ const {page,click,startFromTitle,store,size,drag,tap,expectLabel,egg,flip,sauce,deliver,shot}=kit;
+ try{
+  await page.addInitScript(()=>{
+   const voice={lang:'zh-CN',localService:true};
+   window.heard=[];
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(s){this.text=s;}}});
+   Object.defineProperty(window,'speechSynthesis',{value:{
+    getVoices:()=>[voice],speak(line){window.heard.push(line.text);queueMicrotask(()=>line.onend?.());},cancel(){}
+   }});
+  });
+  await kit.load();
+  await page.locator('#first-serve').waitFor();
+  for(const [width,height] of phone?[[320,568],[390,844]]:[[568,320],[1280,720]]){
+   await page.setViewportSize({width,height});await page.waitForTimeout(125);
+   const unobstructed=await page.evaluate(()=>['first-pan','rush-start','open-day','settings-open'].every(id=>{
+    const el=document.getElementById(id),r=el.getBoundingClientRect();
+    return r.width&&r.height&&r.top>=-1&&r.bottom<=innerHeight+1&&document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.5)===el;
+   }));
+   assert.ok(unobstructed,'title controls at '+width);await shot('title-'+width);
+  }
+  const path=ring(143,62,36);
+  if(phone){
+   await startFromTitle(path.slice(0,17));
+   assert.match(await page.locator('#first-tip').innerText(),/补齐亮点/);
+   await shot('title-half');assert.equal(await store('progress'),null);
+   await startFromTitle(path.slice(14));
+  }else await startFromTitle(path);
+  await page.locator('#toolbar').waitFor();await size();
+  await expectLabel(/一摊！/);await shot('fresh-egg');
+  assert.equal(await store('progress'),null);
+  await egg();await flip();await expectLabel(/二翻！/);
+  await sauce();await tap('crisp');await deliver();
+  await expectLabel(/手艺\+1/);await shot('fresh-serve');
+  const profile=JSON.parse(await store('progress'));
+  assert.equal(profile.wallet,13);assert.equal(profile.story.served,1);
+  assert.deepEqual(await page.evaluate(()=>window.heard),['一摊！','二翻！','三开饭！']);
+  await tap('batter');await drag('scrape',...ring(144,63,26));
+  await expectLabel(/按订单加蛋/);
+  await click('pause');await page.locator('#end-day').waitFor();await click('end-day');
+  await click('home-open');assert.equal(await page.locator('#first-pan').isVisible(),false);
+  await kit.load();assert.equal(await page.locator('#first-pan').isVisible(),false);
+  console.log('PASS: '+kit.label+' playable title, opening voice, earned ¥13, scraper drag and returning save');
+ }catch(e){await shot('fresh-failure');console.error(await kit.rows());throw e;}
+ finally{await kit.close();}
+}
+
 module.exports=async (browser,test='all')=>{
- if(!['all','wide','full','phone','opening','tianjin'].includes(test))throw new Error('Unknown gameplay check '+test);
+ if(!['all','wide','full','phone','opening','tianjin','first'].includes(test))throw new Error('Unknown gameplay check '+test);
+ if(test==='first'||test==='all')for(const phone of [false,true])await freshStart(browser,phone);
  if(test==='wide'||test==='full'||test==='all')await rushRun(browser,false,test!=='wide');
  if(test==='phone'||test==='all')await rushRun(browser,true);
  if(test==='opening'||test==='all')await opening(browser);

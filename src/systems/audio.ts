@@ -3,7 +3,8 @@ import {rushCall} from './rush.js';
 
 export type Cue='egg'|'eggDrop'|'crisp'|'pour'|'spread'|'brush'|'sprinkle'|'flip'|'fold'|'bag'|'coin'|'error'|'slap';
 type SoundLayer='cue'|'music'|'call'|'replay';
-type MarketInstrument='lute'|'bass'|'block'|'drum'|'shaker';
+type MarketInstrument='lute'|'bass'|'block'|'drum'|'shaker'|'rim';
+type Reward='batter'|'egg'|'sauce'|'serve';
 
 // 《趁热来一张》 — 24 original bars in D major pentatonic, 4/4 at 108 BPM.
 // Each row pairs a bass root (MIDI) with eight lightly swung eighth notes.
@@ -22,7 +23,7 @@ const marketStep=30/108;
 const marketOffset=(i:number)=>(i+(i%2?.075:0))*marketStep;
 const marketInstruments:Record<MarketInstrument,[number,number]>={
  // Reference note and buffer length. One reusable attack per instrument.
- lute:[69,1.12],bass:[50,.94],block:[78,.15],drum:[38,.32],shaker:[69,.098]
+ lute:[69,1.12],bass:[50,.94],block:[78,.15],drum:[38,.32],shaker:[69,.098],rim:[74,.31]
 };
 const kitchenAccent:Partial<Record<Cue,number>>={egg:66,flip:69,crisp:71,bag:69,coin:74};
 
@@ -68,6 +69,12 @@ function marketWave(kind:MarketInstrument,rate:number,data:Float32Array=new Floa
     break;
    case 'block':
     sample=.78*Math.exp(-34*t)*(Math.sin(w)+.38*Math.sin(1.61*w));
+    break;
+   case 'rim':
+    // A spatula hitting the iron lip. The short inharmonic clink dies away
+    // before the two slightly detuned, quieter modes of the griddle.
+    sample=.59*Math.exp(-15*t)*(Math.sin(w)+.23*Math.sin(1.009*w))+
+     .235*Math.exp(-43*t)*Math.sin(2.39*w)+.116*Math.exp(-72*t)*Math.sin(4.21*w);
     break;
    case 'drum':
     sample=.91*Math.exp(-14*t)*Math.sin(w+tau*2.55*(1-Math.exp(-44*t)));
@@ -189,6 +196,7 @@ export class Sound {
  private replayUntil=0;
  private callUntil=0;private lastAccent=-1;
  private lastCue=new Map<Cue,number>();
+ private lastReward=new Map<Reward,number>();
  private motor:OscillatorNode|null=null;private motorGain:GainNode|null=null;
  private noise:AudioBuffer|null=null;private sizzle:AudioBufferSourceNode|null=null;private heatGain:GainNode|null=null;private heatFilter:BiquadFilterNode|null=null;
  private currentLine?:SpeechSynthesisUtterance;private requestedVoices=false;
@@ -203,7 +211,9 @@ export class Sound {
   if(!value){if(this.calling)this.stopReview();this.cancelLayer('call');this.callUntil=0;}
  }
 
- start(){
+ // Create or resume inside the user gesture. Replay can wait for audio to
+ // become available while ordinary cooking input continues synchronously.
+ async start():Promise<void>{
   if(this.muted)return;
   try{
    if(!this.requestedVoices&&typeof speechSynthesis!=='undefined'){
@@ -213,7 +223,8 @@ export class Sound {
   try{
    const Context=globalThis.AudioContext||(globalThis as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
    if((!this.ctx||this.ctx.state==='closed')&&Context)this.ctx=new Context();
-   if(this.ctx?.state==='suspended')void this.ctx.resume().catch(()=>{});
+   const ctx=this.ctx;
+   if(ctx&&ctx.state!=='running'&&ctx.state!=='closed')await ctx.resume();
   }catch{/* Cooking remains playable without audio support. */}
  }
 
@@ -221,7 +232,7 @@ export class Sound {
  // sources already scheduled ahead of the current animation frame.
  hush(){
   this.replayUntil=0;this.stopReview();this.stopMusic();this.cancelLayer();
-  this.activity(false);this.motorActivity(false);this.lastCue.clear();this.lastAccent=-1;
+  this.activity(false);this.motorActivity(false);this.lastCue.clear();this.lastReward.clear();this.lastAccent=-1;
  }
  private stopMusic(){
   if(this.ctx&&this.origin!==undefined&&this.beat>0&&this.origin+marketOffset(this.beat-1)>this.ctx.currentTime)this.beat--;
@@ -274,11 +285,11 @@ export class Sound {
   if(this.muted||!text.trim())return;
   this.stopReview();this.say(text,lang,false);
  }
- callout(text:string,lang:string){
+ callout(text:string,lang:string,instrumental=true){
   if(this.muted||!this.callsOn||!text.trim()||this.currentLine||this.callUntil>(this.ctx?.currentTime??0))return;
-  if(!this.say(text,lang,true))this.callTune();
+  if(!this.say(text,lang,true,instrumental)&&instrumental)this.callTune();
  }
- private say(text:string,lang:string,call:boolean){
+ private say(text:string,lang:string,call:boolean,instrumental=false){
   if(typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined')return false;
   try{
    const language=lang.toLowerCase().split(/[-_]/)[0];
@@ -291,7 +302,7 @@ export class Sound {
    const finish=(failed:boolean)=>{
     if(this.currentLine!==line)return;
     this.currentLine=undefined;this.calling=false;
-    if(failed&&call)this.callTune();
+    if(failed&&call&&instrumental)this.callTune();
    };
    line.onend=()=>finish(false);line.onerror=()=>finish(true);
    this.currentLine=line;this.calling=call;speechSynthesis.speak(line);return true;
@@ -407,6 +418,32 @@ export class Sound {
   gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
   src.connect(filter).connect(gain).connect(ctx.destination);
   this.schedule(src,[filter,gain],at,at+duration+.015);
+ }
+ // Each finished surface earns one more tap, starting immediately even with
+ // music disabled. Keep these marks off the player's recorded action track.
+ reward(kind:Reward,streak=0):void{
+  const ctx=this.ctx;
+  if(!ctx||this.muted||ctx.state!=='running'||ctx.currentTime<this.replayUntil)return;
+  const now=ctx.currentTime;
+  if(now-(this.lastReward.get(kind)??-1)<.15)return;
+  this.lastReward.set(kind,now);
+  const level=(this.currentLine||now<this.callUntil) ? .60 : 1;
+  const strike=(note:number,slot:number,gain:number)=>
+   this.instrument('rim',note,now+slot*marketStep/4,gain*level,'cue');
+  if(kind==='batter'){
+   strike(74,0,.057);
+  }else if(kind==='egg'){
+   strike(78,0,.043);strike(81,1,.051);
+  }else if(kind==='sauce'){
+   strike(81,0,.042);strike(83,1,.032);strike(86,3,.049);
+  }else{
+   // Double the coin jingle one octave below it. Extend the answer at
+   // streak milestones, keeping the last accent within half a beat.
+   strike(69,0,.041);strike(74,1,.044);
+   if(streak>=3)strike(78,2,.035);
+   if(streak>=5)strike(81,3,.031);
+   if(streak>=10)strike(86,4,.044);
+  }
  }
  play(cue:Cue){
  if(this.muted||!this.ctx||this.ctx.state!=='running')return;

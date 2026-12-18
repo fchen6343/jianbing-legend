@@ -23,6 +23,7 @@ const english: Record<string,string> = {
  "点甜酱碗换刷，不会多加酱":"Tap sweet sauce to switch. No extra portion.",
  "点辣酱碗换刷，不会多加酱":"Tap chili to switch. No extra portion.",
  "从面糊壶拖到铁板，顺势绕圈":"Drag the jug to the griddle and circle",
+ "也可从纸袋起手，划过饼心递给客人":"Or swipe from the bag across the pancake to the guest",
  "两种酱各刷一笔就能拿满涂奖励":"Brush with both sauces for a bonus",
  "上中下横刷，刷满整张饼":"Sweep the top, middle and bottom to cover it",
  "横刷补空白，刷满有奖，随时可收手":"Brush across the gaps. Full coverage earns a bonus.",
@@ -100,7 +101,7 @@ const english: Record<string,string> = {
 
 "库存充足":"Stock full", "新鲜食材":"FRESH FOOD", "补满":"Full!", "夹子收好啦":"Claw retracted!", "有人用夹子偷吃！快点夹子！":"A sneaky claw! Tap it!", "叮！夹子收回去，想吃得先点单！":"Clink! Retract that claw and order first!", "请先交餐或清空铁板，再切换模式":"Serve or clear the griddle before changing mode", "模式已切换，顾客已重新点单":"Mode changed. Customers have reordered.",
 
-"点击加一份":"Tap to add one portion","请先完成箭头指向的步骤":"Follow the arrow to finish this step first","练习不限时，可丢弃重来":"Untimed practice. Discard to start again.","跳过教程":"Skip tutorial","点击面糊壶，开始制作":"Tap the batter pitcher to begin","加入双蛋":"Add two eggs","点击鸡蛋两次，订单需要两个蛋":"Tap eggs twice: this order needs two","撒上葱花":"Add scallions","点击葱花桶，加一份葱花":"Tap scallions to add one portion","加入甜面酱":"Add sweet sauce","点击甜面酱桶，加一份酱":"Tap sweet sauce to add one portion","放入果篦儿":"Add guobier crisp","点击脆片托盘，加一片果篦儿":"Tap the crisp tray to add one sheet",
+"点击加一份":"Tap to add one portion","请先完成箭头指向的步骤":"Follow the arrow to finish this step first","练习不限时，可丢弃重来":"Untimed practice. Discard to start again.","跳过教程":"Skip tutorial","点击面糊壶，开始制作":"Tap the batter pitcher to begin","加入双蛋":"Add two eggs","点击鸡蛋两次，订单需要两个蛋":"Tap eggs twice: this order needs two","撒上葱花":"Add scallions","点击葱花桶，加一份葱花":"Tap scallions to add one portion","加入甜面酱":"Add sweet sauce","点击甜面酱桶，加一份酱":"Tap sweet sauce to add one portion","放入薄脆":"Add the crisp","点击薄脆托盘，加一片薄脆":"Tap the crisp tray to add one cracker","放入果篦儿":"Add guobier crisp","点击脆片托盘，加一片果篦儿":"Tap the crisp tray to add one sheet",
  "配料不对哦……请清空铁板重试":"Wrong recipe. Try another pancake.", "果篦儿，加好了":"Guobier crisp added", "装饰与经营":"Decorate & grow", "新手教程":"Tutorial", "退出教程":"Exit tutorial", "游戏控制":"Game controls", "每种最多五份":"Up to five portions of each ingredient", "天津模式不提供这种配料":"This ingredient is unavailable in Tianjin mode", "纯血天津人模式":"Tianjin Purist Mode", "街角小店":"Neighborhood shop", "街角煎饼摊":"Street stall", "手作热煎饼":"Fresh Jianbing", "实操新手教程":"HANDS-ON TUTORIAL", "抹匀鸡蛋":"Spread the egg", "按住饼面来回拖动，把蛋液抹匀再翻面":"Drag over the pancake to spread the egg before flipping", "先加鸡蛋，并拖动抹匀蛋液":"Add egg, then drag to spread it evenly", "浏览器无法保存，进度仅在本次打开期间保留":"Storage unavailable: progress lasts only while this page is open", "教程完成":"Tutorial complete", "完成练习，准备正式开摊！":"Practice complete. Ready for business!", "练习不计收入，也不消耗顾客耐心":"Practice has no income or patience loss", "进入正式营业":"Start real service", "福":"FU",
 
   "煎饼摊传奇": "JIANBING LEGEND",
@@ -224,8 +225,8 @@ const english: Record<string,string> = {
   "煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客": "Jianbing Legend: select ingredients, drag to spread, and click tools or customers",
   "鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。": "Use a mouse or touchscreen. Circle to spread the batter. Pick up an egg, tap the pancake to crack it, and pull the shell left or right. Start at the yolk and spread it. Tap the egg tray again to return an unopened egg. Then flip, fill and brush. Drag up once from the lower edge. Tap Fold again to unwrap. Bag and serve. Click the boss to restock and tap sneaky claws."
 };
-const foodEnglish: Record<string,string> = {batter:'Batter',egg:'Egg',scallion:'Scallions',cilantro:'Cilantro',sesame:'Sesame',sweet:'Sweet sauce',chili:'Chili sauce',crisp:'Guobier crisp',ham:'Ham',pork:'Pork',sausage:'Sausage',lettuce:'Lettuce',chicken:'Chicken',youtiao:'Youtiao'};
-const foodChinese: Record<string,string> = {batter:'面糊',egg:'鸡蛋',scallion:'葱花',cilantro:'香菜',sesame:'芝麻',sweet:'甜面酱',chili:'辣椒酱',crisp:'果篦儿',ham:'火腿',pork:'里脊',sausage:'烤肠',lettuce:'生菜',chicken:'鸡柳',youtiao:'果子'};
+const foodEnglish: Record<string,string> = {batter:'Batter',egg:'Egg',scallion:'Scallions',cilantro:'Cilantro',sesame:'Sesame',sweet:'Sweet sauce',chili:'Chili sauce',crisp:'Crisp',ham:'Ham',pork:'Pork',sausage:'Sausage',lettuce:'Lettuce',chicken:'Chicken',youtiao:'Youtiao'};
+const foodChinese: Record<string,string> = {batter:'面糊',egg:'鸡蛋',scallion:'葱花',cilantro:'香菜',sesame:'芝麻',sweet:'甜面酱',chili:'辣椒酱',crisp:'薄脆',ham:'火腿',pork:'里脊',sausage:'烤肠',lettuce:'生菜',chicken:'鸡柳',youtiao:'果子'};
 export function foodLabel(id: string,tianjin=false){if(tianjin&&id==='crisp')return language==='en'?'Guobier':'果篦儿'; return (language==='en'?foodEnglish:foodChinese)[id] || id; }
 export function t(text: string): string {
  if(language==='zh')return text;

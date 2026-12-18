@@ -180,8 +180,8 @@ async function cook(browser,scenario){
    if(scorched)assert.ok(lines.some(s=>s.startsWith('火候 · 快焦了 ')));
    const receipt=scorched?'原价 ¥12 焦边−4 = ¥8':'原价 ¥12 手艺+1 = ¥13';
    assert.ok(lines.includes(receipt),'Missing receipt '+receipt+' in '+JSON.stringify(lines));
-   const line=scorched?'边烤糊了点，给我便宜些吧。':'一摊，二翻，三开饭！';
-   assert.deepEqual(spoken,[{text:line,lang:'zh-CN',local:true}]);
+   const last=scorched?'边烤糊了点，给我便宜些吧。':'三开饭！';
+   assert.deepEqual(spoken,['一摊！','二翻！',last].map(text=>({text,lang:'zh-CN',local:true})));
   }else{
    assert.equal(save.tutorial,true);assert.equal(save.wallet,0);
    await page.locator('#lobby-title').filter({hasText:'练习完成'}).waitFor();
@@ -258,22 +258,22 @@ async function checkReview(browser){
  try{
   await page.goto(origin+'/docs/review.html');await entries.first().waitFor();
   assert.equal(await entries.count(),68);
-  assert.equal(await page.locator('article.shipped').count(),6);
+  assert.equal(await page.locator('article.shipped').count(),19);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.locator('#status').selectOption('待评审');
-  assert.equal(await entries.count(),62);
-  await page.locator('#query').fill('b03');
+  assert.equal(await entries.count(),49);
+  await page.locator('#query').fill('b01');
   assert.equal(await entries.count(),1);
-  await page.getByRole('button',{name:'B03 想做'}).click();
+  await page.getByRole('button',{name:'B01 想做'}).click();
   await page.reload();await entries.first().waitFor();
   await page.locator('#status').selectOption('想做');
   assert.equal(await entries.count(),1);
-  assert.equal(await entries.first().getAttribute('id'),'B03');
+  assert.equal(await entries.first().getAttribute('id'),'B01');
   const download=page.waitForEvent('download');
   await page.locator('#save').click();
   const file=await download;
   const contents=require('node:fs').readFileSync(await file.path(),'utf8');
-  assert.ok(contents.includes('B03 ')&&!contents.includes('B04 '));
+  assert.ok(contents.includes('B01 ')&&!contents.includes('B05 '));
   assert.equal(await page.evaluate(()=>localStorage.getItem('jianbing-legend:progress')),null);
   assert.deepEqual(errors,[]);
   console.log('PASS: all 68 review entries, mobile width, search, local choice and isolated export');

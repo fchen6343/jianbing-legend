@@ -329,8 +329,28 @@ dialog.stall-room{
  #game-shell[data-screen=summary] #day-receipt{padding:.4em 0;margin:.2em 0;gap:.2em 1em}
  #game-shell[data-screen=summary] #festival-goal{margin:.2em 0 .5em;font-size:clamp(11px,1.7cqw,16px)}
 }
+#first-serve{position:absolute;z-index:1;top:32%;right:1.5%;width:45%;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#first-pan{width:100%;height:auto;cursor:grab;filter:drop-shadow(0 10px 9px #28180953);touch-action:none}
+#first-pan:active{cursor:grabbing}
+#first-pan:focus-visible{outline:3px solid #ffcf6b;outline-offset:1px;border-radius:42%}
+#first-tip{display:inline-flex;align-items:center;gap:.58em;max-width:98%;padding:.55em 1.18em;color:#fff0ba;background:#49281ced;border:1px solid #dfad62;border-radius:2em;font:700 clamp(12px,1.5cqw,23px)/1.2 system-ui;box-shadow:0 4px 14px #34160748;pointer-events:none}
+#first-tip::before{content:"↻";font:700 1.33em/1 system-ui;color:#ffd166}
+#pace-recap{font-size:clamp(12px,1.4cqw,18px);line-height:1.35;color:#ffe2ac;margin:.25em 0 .8em}
+#game-shell[data-first=true] #lobby-summary{color:#ffd78c;font-weight:650;letter-spacing:.045em}
+@media(orientation:portrait){
+ #first-serve{top:12%;right:1%;width:98%;z-index:2}
+ #first-tip{font-size:clamp(12px,3.9cqw,19px);padding:.53em 1.15em}
+ #game-shell[data-first=true] #lobby{top:42%;height:57%}
+ #pace-recap{font-size:3.7cqw}
+}
+@media(orientation:landscape) and (max-width:800px){
+ #first-serve{top:35%;width:43%;right:.4%}
+ #first-tip{font-size:2.07cqw}
+ #pace-recap{font-size:2cqw}
+}
 </style>
 <main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>
+<div id="first-serve" hidden><canvas id="first-pan" width="600" height="284" role="button" tabindex="0" aria-describedby="first-tip"></canvas><span id="first-tip"></span></div>
 <nav id="toolbar"><button id="pause" type="button">Ⅱ</button></nav>
 <section id="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
  <div class="pause-paper">
@@ -342,7 +362,7 @@ dialog.stall-room{
 <button id="finish-intro" hidden></button>
 <nav id="pans" aria-label="煎锅" hidden></nav>
 <button id="home-open" type="button" hidden aria-label="返回主菜单"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h5v-6h3v6h5V9"/></svg></button>
-<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="festival-goal" hidden></p>
+<section id="lobby" aria-labelledby="lobby-title"><p id="lobby-day"></p><h1 id="lobby-title"></h1><p id="lobby-summary"></p><div id="day-receipt" hidden></div><p id="pace-recap" hidden></p><p id="festival-goal" hidden></p>
 <aside id="street-card" hidden aria-labelledby="street-title">
  <div class="street-heading"><span id="street-day"></span><strong id="street-title"></strong></div>
  <p id="street-intro"></p><p id="stamps" hidden></p>

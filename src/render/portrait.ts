@@ -2,7 +2,7 @@ import {stampName} from '../systems/receipt.js';
 import {storyProgress} from '../systems/neighborhood.js';
 import {Cooking,Game,Food,foods,cookTimes,customerComment} from '../systems/game.js';
 import {getLanguage,foodLabel,t} from '../i18n.js';
-import {coatingReview,coatingStatus,serviceLine,serviceStats,Rect,stationRect,toolRect,toolIds,tutorialStepCount,nextAction,ticketHeader,ticketMark,ingredientStatus,clawGeometry} from '../ui.js';
+import {coatingReview,coatingStatus,serviceLine,serviceStats,rushGoalText,Rect,stationRect,toolRect,toolIds,tutorialStepCount,nextAction,ticketHeader,ticketMark,ingredientStatus,clawGeometry} from '../ui.js';
 import type {Scene} from './scene.js';
 
 // Render the same working griddle and guests in a taller arrangement. The inverse
@@ -79,7 +79,8 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  };
  c.fillStyle='#4c3022';c.fillRect(0,0,720,1360);
  const stats=serviceStats(g,action.step,zh);
- if(g.story)stats[0][0]=storyProgress(g.profile.story,zh);
+ if(g.rush)stats[0][0]=rushGoalText(g,zh);
+ else if(g.story)stats[0][0]=storyProgress(g.profile.story,zh);
  stats.forEach(([title,value],i)=>{
   label(title,107+202*i,29,20,185,'#f5c885');
   label(value,107+202*i,65,32,186,i===1&&!g.tutorial&&g.time<15?'#ffa080':'#fff2d2');
@@ -90,13 +91,33 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   label(g.theft.slapped?'夹子收好啦':'快点夹子！ '+g.theft.remaining.toFixed(1),360,212,27,299);
  }else if(g.reaction){
   const r=g.reaction;
-  box(8,119,704,68,'#fff1d9f7');
   const title=r.shout||customerComment(r.customer,r.actual,r.taste);
-  label([title,coatingReview(r,zh)].filter(Boolean).join(' · '),23,146,22,r.stamp||r.bonus?500:662,'#733d25','left');
-  label(serviceLine(g,r,zh),23,176,22,662,'#285c44','left');
-  if(r.stamp||r.bonus){
-   const reward=r.stamp?'★ '+stampName(r.stamp,zh):'+'+r.bonus+(zh?' 连单分':' combo pts');
-   label(reward,615,146,20,160,'#993a1d');
+  const review=[title,coatingReview(r,zh)].filter(Boolean).join(' · ');
+  if(g.rush){
+   // The next ticket ends at y=199. Briefly use the speed tag's row
+   // for the last handoff, leaving both faces and the preview in sight.
+   const split=!r.points?407:r.craft.full?248:339;
+   box(0,201,720,44,r.points?'#1e4d40':'#763925',0);
+   label(review,14,231,22,split-26,'#ffdf98','left');
+   box(split,210,2,26,'#ffefc577',0);
+   label(serviceLine(g,r,zh),706,231,22,694-split,'#fffaee','right');
+  }else if(g.customers.length<=1){
+   // During the first orders the street between the guest and the stall
+   // owner is empty. Keep their faces, order and restock status visible.
+   const badge=r.stamp?'★ '+stampName(r.stamp,zh):r.bonus?'+'+r.bonus+(zh?' 连单分':' combo pts'):'';
+   const y=badge?110:125;
+   box(195,y,342,badge?103:73,'#fff1d9f7');
+   label(review,366,y+29,22,322,'#733d25');
+   label(serviceLine(g,r,zh),366,y+59,22,322,'#285c44');
+   if(badge)label(badge,366,y+88,21,322,'#993a1d');
+  }else{
+   box(8,119,704,68,'#fff1d9f7');
+   label(review,23,146,22,r.stamp||r.bonus?500:662,'#733d25','left');
+   label(serviceLine(g,r,zh),23,176,22,662,'#285c44','left');
+   if(r.stamp||r.bonus){
+    const reward=r.stamp?'★ '+stampName(r.stamp,zh):'+'+r.bonus+(zh?' 连单分':' combo pts');
+    label(reward,615,146,20,160,'#993a1d');
+   }
   }
  }
  // Leave the order strip visible as a customer reacts and the next order arrives.
@@ -124,9 +145,12 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  const status=phoneHeat(p,zh),coat=coatingStatus(p,zh),sauce=coat?.text;
  const warning=p.heat>=p.scorchAt-8;
  const width=g.tutorial?518:684;
- const detail=view.toastAge>0&&view.toast&&(!g.tutorial||view.toastAge>1.2)?view.toast:action.detail;
+ const firstPour=g.rush&&!g.rushLive&&p.stage==='empty';
+ const detail=firstPour?(zh?'按下面糊壶开表，拖到锅里绕一圈':'Press the jug to start, then circle the griddle'):
+  view.toastAge>0&&view.toast&&(!g.tutorial||view.toastAge>1.2)?view.toast:action.detail;
  label(detail,18,362,24,width,'#fff1d2','left');
- const prompt=t(action.key);
+ const prompt=firstPour?(view.toastAge>0&&view.toast===g.message?view.toast:
+  zh?'做对 +100 · 涂满 +50 · 连单加分':'Correct +100 · Full +50 · Chain bonus'):t(action.key);
  label([prompt,status,sauce].filter(Boolean).join('  ·  '),18,396,22,width,warning?'#ffab75':'#f4c581','left');
  if(g.tutorial){box(554,338,153,62,'#7c4f36');label('跳过教程',630,378,21,137);}
  if(coat&&coat.value>0){

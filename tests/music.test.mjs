@@ -183,6 +183,55 @@ test('missing or failed speech plays a single local hook even with backing music
  s.muted=true;assert.ok(ctx.sources.every(n=>n.disconnected));
 });
 
+test('a failed short opening call leaves the next gesture free to speak',t=>{
+ const spoken=[];
+ replaceGlobals(t,{SpeechSynthesisUtterance:Line,speechSynthesis:{
+  getVoices:()=>[{lang:'zh-CN',localService:true}],speak:line=>spoken.push(line),cancel(){}
+ }});
+ const {s,ctx}=setup();
+ s.callout('一摊！','zh',false);
+ spoken[0].onerror();
+ assert.equal(ctx.sources.length,0);
+ ctx.advance(1.55);s.callout('二翻！','zh',false);
+ assert.deepEqual(spoken.map(line=>line.text),['一摊！','二翻！']);
+ spoken[1].onerror();
+ assert.equal(ctx.sources.length,0);
+ s.callout('三开饭！','zh');
+ spoken[2].onerror();assert.equal(ctx.sources.length,5);
+});
+
+test('one replay click can await a suspended audio device, including the first context creation',async t=>{
+ let release;
+ class Sleeping extends Context {
+  state='suspended';
+  resume(){return new Promise(resolve=>{release=()=>{this.state='running';resolve();};});}
+ }
+ replaceGlobals(t,{AudioContext:Sleeping});
+ const s=new Sound();
+ let done=false;
+ const pending=s.start().then(()=>{done=true;});
+ assert.ok(s.ctx instanceof Sleeping);
+ await Promise.resolve();assert.equal(done,false);
+ release();await pending;
+ assert.ok(s.replay(['pour','flip','coin'],'zh')>0);
+ s.hush();assert.ok(s.ctx.sources.every(n=>n.disconnected));
+});
+
+test('audio initialization tolerates constructor errors and rejected resumes and can retry later',async t=>{
+ replaceGlobals(t,{AudioContext:class {constructor(){throw new Error('blocked');}}});
+ const s=new Sound();
+ await s.start();assert.equal(s.ctx,null);
+ const ctx=s.ctx=new Context();ctx.state='suspended';
+ ctx.resume=()=>{throw new Error('not ready');};
+ await s.start();assert.equal(s.replay(['pour'],'zh'),0);
+ ctx.resume=()=>Promise.reject(new Error('denied'));
+ await s.start();assert.equal(s.replay(['pour'],'zh'),0);
+ ctx.resume=async()=>{ctx.state='running';};
+ s.muted=true;await s.start();assert.equal(ctx.state,'suspended');
+ s.muted=false;await s.start();assert.equal(ctx.state,'running');
+ s.play('coin');assert.ok(ctx.sources.length>0);
+});
+
 test('speech and Web Audio are optional independent capabilities',t=>{
  replaceGlobals(t,{AudioContext:undefined,webkitAudioContext:undefined,speechSynthesis:undefined});
  const s=new Sound();
