@@ -12,6 +12,7 @@ test('pause freezes the whole service, including patience, cooking, refill and t
 
 test('coaching follows a real double-egg order through spread, flip, sauce, bag and service',()=>{
  const g=new Game(()=>.2);g.newCustomer();
+ g.target.recipe={batter:1,egg:2,scallion:1,sesame:1,cilantro:1,sweet:1,ham:1,crisp:1};g.target.noCilantro=false;
  assert.deepEqual(nextAction(g).focus,['food:batter']);
  g.cooking.add('batter',g.inventory);assert.deepEqual(nextAction(g).focus,['scrape']);
  spreadBatter(g.cooking);assert.ok(nextAction(g).focus.includes('food:egg'));

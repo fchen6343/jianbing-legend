@@ -57,8 +57,8 @@ export function upgradeItems(g:Game,room:Room):Upgrade[]{
    description:say('再添一个独立锅位。三口锅同时加热，注意每张饼的火候。','Cook on three griddles. Watch the heat on each one.')},
   {id:'supplyCart',name:say('备料推车','Supply cart'),label:say('补货车','Cart'),...installed('supplyCart'),
    description:say('点老板补货，推车 3 秒送到。每趟省下 2 秒。','Tap the owner to restock in 3s. Saves 2s on every trip.')},
-  {id:'meteredBrush',name:say('定量酱刷','Metered brush'),label:say('定量刷','Brush'),...installed('meteredBrush'),
-   description:say('刷够一份就停出酱，继续拖动只把湿酱推匀。','Stops adding sauce at your chosen dose. Keep brushing to spread it.')},
+  {id:'meteredBrush',name:say('宽头酱刷','Wide brush'),label:say('宽头刷','Brush'),...installed('meteredBrush'),
+   description:say('刷头更宽，更快涂满整张饼。可调刷痕长短。','A wider stroke covers more pancake per pass. Adjust the trail length.')},
  ];
 }
 

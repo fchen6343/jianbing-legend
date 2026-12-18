@@ -1,5 +1,18 @@
 # 更新记录 / Changelog
 
+## 0.21.0 · 一摊，二翻，三开饭！ / Spread, flip, dig in!
+
+- 首页就能摊第一张饼。停在敲蛋、拉壳、抹蛋、涂酱或折饼时，锅上会演示手势。普通营业和练习都保留分步操作。
+- 蛋液和酱料按实际覆盖计进度，刷回同一处不再有咸度扣款。热饼配方正确，订单所需的蛋、酱全部涂满多赚 1 元。双酱各需真正刷过，换碗保留旧颜色。
+- 纸袋可从饼底一路划到顾客。折起前可在小票上夹走多放的整片馅料。首日四单后可收摊看保温台，也可以继续做无蛋白饼。
+- 「早市快手」用固定菜单挑战 90 秒。预看下一单，追赶同一张票的历史用时，普通、天津分别记分。重做不重置计时。
+- 新增原创配乐《趁热来一张》、动作音效和摊主叫卖。结算可以回放或导出这局的器乐节拍。叫卖使用设备自带的本地语音，语音不可用时仍有文字与乐器提示。
+- 新增连对 3、5、10 单贴纸和逐单明细。沿用现有经营存档。早市挑战不消耗经营库存，不改钱包和营业天数。
+
+Start on the title griddle or try Morning Rush. Real coating coverage rewards careful work, and an upward sweep lets skilled players fold, bag and serve in one motion. The soundtrack responds to each step. Save your run as a short instrumental beat. Existing campaign saves remain compatible.
+
+[玩法与试单](docs/MECHANICS_PLAYTEST.md) · [验收范围](docs/QUALITY_GATES.md)
+
 ## 0.20.0 · 街坊五日 / The neighborhood
 
 - **A02** 拉开蛋壳后可直接划回蛋黄。落蛋时接住第一划，松手或切锅会取消。

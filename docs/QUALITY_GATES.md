@@ -13,12 +13,12 @@ This changes implementation priority without cancelling scope. The linked Chines
 | Area / 项目 | Actual state / 实际状态 | Gate still pending / 待验收 |
 |---|---|---|
 | Batter / 摊糊 | v0.10.0 introduces angular coverage, local spreading and circular guidance / 改为旋转覆盖、局部铺开、环形引导 | Representative mouse and touch play; user enjoyment / 鼠标触屏代表性试玩、趣味性反馈 |
-| Seasoning and heat / 刷酱与火候 | Free brushing or three metered doses. Heat continues until bagging. Refused and discounted meals show actual payment. | Human review of brush control, browning pace and local voice |
+| Seasoning and heat / 刷酱与火候 | Both brushes reward actual coverage. Heat continues until bagging. Refused and discounted meals show actual payment. | Human review of brush control, browning pace and local voice |
 | Eggs / 鸡蛋 | v0.11.0: pick, tap, pull shell, settle and spatially spread each egg / 手动拿蛋、敲壳、拉开、落液和逐蛋空间涂抹 | Double egg logic tested. Human ten-order review pending / 一张双蛋浏览器整单通过，十单/真人/触屏待验收 |
 | Folding / 折叠 | v0.14.6: one upward drag tucks the sides and folds the pancake in half, with rollback and unwrap / 上拖下沿，收边后对折包馅，保留回落和展开 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
 | Automation / 设备 | Independent griddles, optional rotor, instant flipper, metered brush, heavy plate, supply cart and swatter / 多锅、摊糊机、即时翻面铲、定量刷、厚底锅、备料推车和自动苍蝇拍 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
 | Saves / 存档 | One local profile, recovery copy and conflict checks / 一份本机档案、备份与冲突检测 | Three isolated slots and file transfers / 三槽隔离及导入导出 |
-| Screens / 场景 | Title offers practice and settings. Management offers the shop, decor, modes and a home icon. / 首页进入练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
+| Screens / 场景 | The title offers a playable griddle, a timed rush, practice and settings. Management offers the shop, decor, modes and a home icon. / 首页可摊饼、挑战、练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
 | Long-term / 长线 | Five neighborhood goals, wallet, storefront, nine decorations and three festivals / 街坊五日、钱包、开店、九件装饰与三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
 | Characters / 角色 | Three neighbor looks and owner / 三个街坊形象与老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
 | Completion / 完整版 | Playable prototype / 可玩原型 | Full specification acceptance / 总需求全部验收 |
@@ -49,6 +49,22 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
   设备要真实改变操作，有过程、可关闭；验证手动/自动/关闭、钱不足、暂停、刷新及重复输入。
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
+
+## v0.21.0 · 验收范围 / Acceptance
+
+[本版玩法与真机试单](MECHANICS_PLAYTEST.md) · [复现方法](../CONTRIBUTING.md) · [开发日志](../DEVLOG.md)
+
+| 项目 | 已自动验证 | 仍需玩家试玩 |
+| --- | --- | --- |
+| 首张饼 | 横竖屏开场手势可接续，分段请求语音，首单实收 13 元，已完成进度重载后保留 | 玩家是否能自己发现首页的锅可以操作 |
+| 涂匀 | 对同一区域反复刷、双酱切换、蛋液与酱料的饼边覆盖、刷满加钱、部分涂抹 | 拇指遮挡、补最后一处的难度、双蛋手感 |
+| 引导 | 轨迹能实际开壳、涂满和折起，示范本身不修改进度。首日四单后可结算 | 提示时机是否足够清楚 |
+| 交餐 | 纸袋划过饼心、松手回退、重抓、夹走多余大料、正确交付 | 手快时是否容易误折或误送 |
+| 挑战 | 13 张横屏订单、竖屏 4 单、英文天津单、重试与计分隔离、5 和 60 帧下的计时 | 首局难度、连续重玩的动机 |
+| 音乐 | 浏览器音频输出、静音、暂停、恢复、回放、导出。用模拟语音服务核对调用 | 真机音色、外放平衡、设备是否有本地语音 |
+| 经营 | 明细、贴纸、首购确认、旧档、补货、夹子、换锅、切换菜单与刷新 | 第一次升级能否改变后续选择 |
+
+Automated browser checks use mouse input and emulated touch. Local speech requests were observed through a test voice. No claim of physical-device acceptance or player enjoyment is implied. The historical records below describe the behavior of older releases.
 
 ## v0.20.0 · 验收范围 / Acceptance
 

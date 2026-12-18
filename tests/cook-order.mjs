@@ -5,8 +5,9 @@ import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers
 export function cookOrder(g,recipe=g.target.recipe){
  const p=g.cooking;
  g.addFood('batter');spreadBatter(p);
- for(let i=0;i<recipe.egg;i++)crackEgg(p,g.inventory,610+i*47,492);
- spreadEgg(p);assert.ok(p.flip(recipe.egg));
+ for(let i=0;i<(recipe.egg||0);i++)crackEgg(p,g.inventory,610+i*47,492);
+ if(recipe.egg)spreadEgg(p);
+ assert.ok(p.flip(recipe.egg??0));
  for(const [id] of foods){
   if(id==='egg'||id==='batter')continue;
   for(let i=0;i<(recipe[id]||0);i++)g.addFood(id);

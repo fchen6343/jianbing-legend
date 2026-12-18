@@ -2,31 +2,33 @@
 
 # 煎饼摊传奇 · Jianbing Legend
 
-**从第一张薄脆，到街坊都记得的招牌饼。**
+**一摊，二翻，三开饭！**
 
-Run a Chinese breakfast stall. Crack the eggs, brush the sauce and fold every jianbing by hand.
+Trace a circle to open your breakfast stall. Every crack, flip and fold adds a note to your own breakfast beat.
 
-[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/)　·　[**玩家指南 · Wiki**](https://github.com/fchen6343/jianbing-legend/wiki)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
+[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
 
 [![从铺料、折饼到装袋的三步插画 · Fill, fold and bag a jianbing](docs/cooking-preview.webp)](https://fchen6343.github.io/jianbing-legend/)
 
-[**v0.20.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
+[**v0.21.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
 
 </div>
 
 ## 今天卖什么？ · Your first shift
 
-先按住面糊绕圈摊开，敲开鸡蛋，手指拉开蛋壳再划回蛋黄。翻面刷酱后看一眼小票，补齐再从饼底向上拖一次。装袋，点橙色名牌的客人交餐。想慢慢练，可以从首页进入不限时的「新手练习」。
+第一次来，直接在首页锅上绕一圈。这张饼会接着做。拿蛋、敲开、横拉蛋壳，顺势划回蛋黄摊开。翻面后从甜面酱碗起手，横刷到饼边，加薄脆。把饼底往上折，装袋递给客人。**蛋和酱都涂满，第一张热饼能卖 13 元。**
 
-Start with an untimed practice order or open the stall straight away. Pull the shell apart and sweep back over the yolk in one motion. Flip, brush and check the ticket. Drag up from the bottom edge, bag the pancake and tap the guest with the orange nameplate.
+想快一点，开一局「早市快手」。倒糊才开始计时。配料齐了，从纸袋划过饼心直接递给客人。收摊后点「听听这局」，把刚才的动作变成一段可以保存的节拍。
+
+Circle the title griddle to begin your first real order. Sweep the yolk out to the edge and brush sauce across the full pancake. In Morning Rush, the first pour starts a 90-second run. With the order ready, sweep the bag up across the pancake to its guest. Play your beat at the end or save an instrumental WAV.
 
 | 玩法 | What to try |
 | --- | --- |
 | [街坊五日](https://github.com/fchen6343/jianbing-legend/wiki/Five-days) | Remember Mr Li’s order, handle the morning rush and choose between double egg and double crisp. Your choice returns in the group order. |
-| [手作与火候](https://github.com/fchen6343/jianbing-legend/wiki/Cooking) | Watch the batter brown. Use short brush strokes and look for the salt warning before adding more sauce. |
+| [手作与火候](docs/PROJECT_GUIDE.md) | Spread over new ground. Repeated strokes cost nothing. Cover the requested egg and sauce for a skill bonus. |
 | [设备与装饰](https://github.com/fchen6343/jianbing-legend/wiki/Equipment) | Tap the equipment on the counter. Try the spreader, add a griddle or turn on the flipper. You still choose fillings, fold and serve. |
 
-进度保存在当前浏览器。完成的街坊订单会保留，刷新会丢失锅里正在做的饼。横竖屏都能玩，首页和暂停菜单可切换语言与声音。
+首日完成四张引导单就能收摊，也能继续接白饼。进度保存在当前浏览器。完成的街坊订单会保留，刷新会丢失锅里正在做的饼。横竖屏都能玩，首页和暂停菜单可切换语言与声音。
 
 Progress stays in one browser profile. Completed neighborhood tickets persist. The current pancake does not survive a reload. For offline play, [download the standalone HTML](https://github.com/fchen6343/jianbing-legend/raw/refs/heads/main/play.html) and open it locally.
 
@@ -45,7 +47,7 @@ Open [localhost:5173](http://localhost:5173/). Tests compile the TypeScript and 
 | 入口 · Link | 内容 · Contents |
 | --- | --- |
 | [版本记录](CHANGELOG.md) · [开发日志](DEVLOG.md) | Player-facing changes and release evidence |
-| [68 项表格](docs/BACKLOG.md) · [路线图](docs/ROADMAP.md) | Six implemented improvements and 62 proposals under review |
+| [68 项表格](docs/BACKLOG.md) · [路线图](docs/ROADMAP.md) | 19 improvements implemented and 49 proposals under review |
 | [操作与架构](docs/PROJECT_GUIDE.md) · [存档](docs/SAVE_FORMAT.md) | Controls, source layout and compatibility |
 | [参与测试](CONTRIBUTING.md) · [验收标准](docs/QUALITY_GATES.md) | How to report issues and reproduce browser checks |
 | [GamePix 测试包](docs/GAMEPIX.md) | Separate portal build and mock checks. The public game runs without an ad SDK. |

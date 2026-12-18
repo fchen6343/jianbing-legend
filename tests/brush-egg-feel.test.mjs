@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Game,Inventory,saltyDose} from '../dist/js/systems/game.js';
+import {Cooking,Game,Inventory} from '../dist/js/systems/game.js';
 import {Scene} from '../dist/js/render/scene.js';
 import {getLanguage,setLanguage} from '../dist/js/i18n.js';
 import {spreadBatter,spreadEgg} from './helpers.mjs';
@@ -30,18 +30,76 @@ test('ten immediate yolk swipes follow the exact same manual coating as settled 
  }
 });
 
-test('an early tap, empty swipe, lift, jump or cancelled stroke never paints a settling egg',()=>{
+test('early taps, tremors, missed yolks, jumps and cancellations never paint a settling egg',()=>{
  for(const gesture of [
   p=>p.beginBrush(555,502),
+  p=>{p.beginBrush(555,502);p.finishStroke();},
+  p=>{p.beginBrush(555,502);for(let i=0;i<32;i++)p.drag(555+(i%2)*8,502,8);p.finishStroke();},
   p=>{p.beginBrush(712,502);p.drag(770,502,58);},
   p=>{p.beginBrush(555,502);p.drag(601,502,46);p.endStroke();},
-  p=>{p.beginBrush(555,502);p.drag(585,502,30);p.drag(779,502,194);},
+  p=>{p.beginBrush(555,502);p.drag(585,502,30);p.drag(779,502,500);p.finishStroke();},
+  p=>{p.beginBrush(555,502);p.drag(585,502,30);p.drag(856,502,271);p.drag(779,502,77);p.finishStroke();},
+  p=>{p.beginBrush(555,502);p.drag(630,502,75);p.finishStroke();p.endStroke();},
   p=>{p.beginBrush(555,502);p.drag(585,502,30);p.drag(NaN,502,0);}
  ]){
   const p=new Cooking();drop(p,new Inventory(),555);gesture(p);p.tick(.32);
   assert.equal(p.eggSpread,0);assert.equal(p.eggLayers[0].broken,false);
   assert.deepEqual(p.eggLayers[0].strokes,[]);
  }
+});
+
+test('a normal early release applies a completed swipe once on landing, including a full fast loop',()=>{
+ for(const duration of [.1,.20,.27,.29,.4]){
+  const p=new Cooking();drop(p,new Inventory());p.beginBrush(640,502);
+  for(let i=0;i<=28;i++){
+   const a=i*Math.PI/14;
+   p.drag(640+102*Math.cos(a),502+44*Math.sin(a),24);p.tick(duration/29);
+  }
+  p.finishStroke();
+  if(duration<.28){assert.equal(p.eggSpread,0);assert.equal(p.eggLayers[0].broken,false);}
+  p.tick(.3);
+  assert.equal(p.eggSpread,1);assert.ok(p.canFlip(1,true));
+  const yolk=p.eggLayers[0],strokes=structuredClone(yolk.strokes);
+  assert.equal(yolk.loaded,false);assert.equal(p.eggLast,null);
+  p.finishStroke();p.tick(.3);assert.deepEqual(yolk.strokes,strokes);
+ }
+});
+
+test('separate swipes before landing keep both paths, ignore later taps, and leave the gap untouched',()=>{
+ const p=new Cooking();drop(p,new Inventory(),510);
+ p.beginBrush(510,502);p.drag(556,502,46);p.finishStroke();
+ p.beginBrush(727,502);p.drag(770,502,43);p.finishStroke();
+ p.beginBrush(640,502);p.drag(642,502,2);p.finishStroke();
+ p.tick(.31);
+ const {strokes}=p.eggLayers[0];
+ assert.ok(strokes.some(s=>s.x===510&&s.move));
+ assert.ok(strokes.some(s=>s.x===727&&s.move));
+ assert.ok(strokes.every(s=>s.x<=556||s.x>=727));
+ assert.equal(p.eggLayers[0].covered[0],false);
+});
+
+test('one sparse in-pan move can cross a falling yolk between samples without painting before pickup',()=>{
+ for(const [from,to] of [[510,770],[770,510]]){
+  const p=new Cooking();drop(p,new Inventory(),640);
+  p.beginBrush(from,502);p.drag(to,502,260);p.finishStroke();p.tick(.3);
+  const egg=p.eggLayers[0];
+  assert.ok(egg.broken&&egg.spread>0);
+  assert.ok(Math.abs(egg.strokes[0].x-640)<42);
+  assert.equal(egg.strokes.at(-1).x,to);
+  assert.ok(egg.strokes.every(s=>from<to?s.x>598:s.x<682));
+ }
+});
+
+test('switching pans cancels even an already lifted early swipe, without touching the next egg',()=>{
+ const g=new Game(()=>.8);g.profile.panCount=2;g.pans.push(g.newPan());g.started=true;
+ g.newCustomer();g.newCustomer();const original=g.cooking;
+ drop(original,g.inventory);original.beginBrush(640,502);original.drag(740,502,100);original.finishStroke();
+ assert.ok(g.switchPan(1));
+ const next=g.cooking;drop(next,g.inventory);next.beginBrush(640,502);next.drag(520,502,120);next.finishStroke();
+ for(let i=0;i<4;i++)g.tick(.1);
+ assert.equal(original.eggSpread,0);assert.deepEqual(original.eggLayers[0].strokes,[]);
+ assert.ok(next.eggSpread>0);assert.ok(next.eggLayers[0].strokes.every(s=>s.x<=640));
+ assert.equal(g.inventory.stock.egg,10);assert.ok(g.switchPan(0));assert.equal(g.cooking.eggSpread,0);
 });
 
 test('a second egg keeps its own first stroke and a griddle change cancels it',()=>{
@@ -57,6 +115,16 @@ test('a second egg keeps its own first stroke and a griddle change cancels it',(
   assert.deepEqual(p.eggLayers[0].strokes,original);
   assert.equal(g.pans[1].eggLayers.length,0);assert.equal(g.inventory.stock.egg,10);
  }
+ // Picking up another egg is not a cancellation. The first swipe still
+ // lands at its original position if the player is already opening egg two.
+ for(const delay of [0,.12,.27,.3]){
+  const p=new Cooking(),stock=new Inventory();
+  drop(p,stock,530);p.beginBrush(530,502);p.drag(615,502,85);p.finishStroke();
+  p.tick(delay);drop(p,stock,725);p.beginBrush(725,502);p.drag(650,502,75);p.finishStroke();
+  p.tick(.3);
+  assert.deepEqual(p.eggLayers.map(e=>e.strokes[0].x),[530,725]);
+  assert.ok(p.eggLayers.every(e=>e.broken&&!e.loaded));assert.equal(stock.stock.egg,10);
+ }
 });
 
 function sauce(limit){
@@ -65,23 +133,23 @@ function sauce(limit){
 function sweep(p){
  p.endStroke();p.beginBrush(500,502);p.drag(780,502,280);
 }
-test('normal bristles keep earlier runs, darken on repeated coats and warn before the original penalty',()=>{
+test('brushing a stripe repeatedly can deepen its color but cannot add servings or cover the rest',()=>{
  const p=sauce();sweep(p);
- const first=structuredClone(p.strokes);
+ const first=structuredClone(p.strokes),coverage=p.sauce;
  assert.ok(first.every(mark=>mark.coat===1));
  sweep(p);assert.ok(p.strokes.some(mark=>mark.run!==first[0].run&&mark.coat===2));
- sweep(p);assert.equal(p.nearSalty,false);
- sweep(p);assert.equal(p.nearSalty,true);assert.equal(p.salty,false);
- sweep(p);assert.ok(p.nearSalty&&p.sauceDose<=saltyDose);
- sweep(p);assert.ok(!p.nearSalty&&p.salty);
+ for(let i=0;i<40;i++)sweep(p);
+ assert.equal(p.sauce,coverage);assert.ok(coverage>0&&coverage<.65);
+ assert.equal(p.ingredients.sweet,1);
  assert.deepEqual(p.strokes.slice(0,first.length),first);assert.equal(p.brushTail.length,0);
  for(const cap of [.62,1,1.32]){
   const metered=sauce(cap);for(let i=0;i<10;i++)sweep(metered);
-  assert.ok(!metered.nearSalty&&!metered.salty&&metered.brushTail.length);
-  assert.equal(metered.sauceDose,cap);assert.ok(metered.strokes.every(mark=>mark.coat===1));
+  assert.ok(metered.brushTail.length&&metered.brushTail.every(m=>metered.brushTravel-m.travel<metered.brushReach));
+  assert.equal(metered.brushLimit,cap);assert.equal(metered.ingredients.sweet,1);
+  assert.ok(metered.strokes.every(mark=>mark.coat===1));
  }
 });
-test('salt prompts appear on the brush in both languages inside the shared mobile crop',()=>{
+test('long strokes do not display seasoning warnings in either language',()=>{
  const p=sauce(),scene=Object.create(Scene.prototype),seen=[],language=getLanguage();
  scene.ctx=new Proxy({},{get:()=>()=>{}});
  scene.panel=(x,y,w,h)=>assert.ok(x>=364&&x+w<=916&&y>=376&&y+h<=627);
@@ -89,10 +157,10 @@ test('salt prompts appear on the brush in both languages inside the shared mobil
  try{
   for(const lang of ['zh','en']){
    setLanguage(lang);
-   for(const amount of [.1,saltyDose-.2,saltyDose+.01]){
-    p.sauceDose=amount;scene.drawSauceBrush(457,421,-.5,'#704928',p);
+   for(let i=0;i<12;i++){
+    sweep(p);scene.drawSauceBrush(457,421,-.5,'#704928',p);
    }
   }
-  assert.deepEqual(seen,['快咸了','偏咸','Nearly salty','Salty']);
+  assert.ok(!seen.some(s=>/咸|salty/i.test(s)));
  }finally{setLanguage(language);}
 });

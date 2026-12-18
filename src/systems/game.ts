@@ -1,9 +1,13 @@
 import {Mode,Profile,freshProfile,patienceMultiplier,rewardService} from './progress.js';
+import {RushRun,rushCall} from './rush.js';
+import {Pace} from './pace.js';
+import {OrderDeck} from './orders.js';
 import {StoryShift,storyCount} from './neighborhood.js';
 import {tickRotor} from './equipment.js';
+import {OrderReceipt,StampLevel,priceOrder,streakStamp} from './receipt.js';
 import {foodLabel,getLanguage} from '../i18n.js';
 export const foods = [
- ['batter','面糊','#efcf84'],['egg','鸡蛋','#ffca46'],['scallion','葱花','#74a638'],['cilantro','香菜','#397842'],['sesame','芝麻','#f6dd9c'],['sweet','甜面酱','#814127'],['chili','辣椒酱','#ce472c'],['crisp','果篦儿','#e5a243'],['ham','火腿','#d97d70'],['pork','里脊','#b97945'],['sausage','烤肠','#a94d30'],['lettuce','生菜','#83ad43'],['chicken','鸡柳','#dca154'],['youtiao','果子','#dba751']
+ ['batter','面糊','#efcf84'],['egg','鸡蛋','#ffca46'],['scallion','葱花','#74a638'],['cilantro','香菜','#397842'],['sesame','芝麻','#f6dd9c'],['sweet','甜面酱','#814127'],['chili','辣椒酱','#ce472c'],['crisp','薄脆','#e5a243'],['ham','火腿','#d97d70'],['pork','里脊','#b97945'],['sausage','烤肠','#a94d30'],['lettuce','生菜','#83ad43'],['chicken','鸡柳','#dca154'],['youtiao','果子','#dba751']
 ] as const;
 export type Food = typeof foods[number][0];
 export type Recipe = Partial<Record<Food,number>>;
@@ -20,48 +24,140 @@ export class Inventory {
 export interface EggLayer {
  x:number;y:number;age:number;spread:number;broken:boolean;loaded:boolean;
  covered:boolean[];strokes:{x:number;y:number;move:boolean}[];
+ painted:Set<number>;
 }
-export interface HeldEgg {phase:'held'|'cracked';x:number;y:number;open:number;}
-// Twenty-five sample areas describe the real coating, independent of input distance.
-export const eggAreas=[{x:640,y:502},...Array.from({length:8},(_,i)=>({x:640+Math.cos(i/8*Math.PI*2)*73,y:502+Math.sin(i/8*Math.PI*2)*32})),...Array.from({length:16},(_,i)=>({x:640+Math.cos(i/16*Math.PI*2)*145,y:502+Math.sin(i/16*Math.PI*2)*63}))];
+export interface HeldEgg {
+ phase:'held'|'cracked';x:number;y:number;open:number;side:number;
+ recoil?:{from:number;age:number};
+}
+// Work in the plane of the pancake. The renderer uses these exact footprints
+// too, so the progress never depends on time spent rubbing one spot.
+export const pancakeFace={x:640,y:502,rx:202,ry:88} as const;
+const faceRatio=pancakeFace.ry/pancakeFace.rx;
+const rows=8;
+export const eggAreas=[{x:640,y:502},...Array.from({length:rows},(_,i)=>{
+ const n=(i+1)*6,r=(i+1)/(rows+.22);
+ return Array.from({length:n},(_,j)=>{
+  const angle=(j+(i%2)*.5)/n*Math.PI*2;
+  return {x:640+Math.cos(angle)*202*r,y:502+Math.sin(angle)*88*r};
+ });
+}).flat()];
+// A surface is append-only. Until the measured area changes, the same gap
+// remains the best hint. The key is local to one egg or one pan's sauce.
+export const eggNeighbors=eggAreas.map(a=>eggAreas.map((b,index)=>{
+ const distance=Math.hypot(b.x-a.x,(b.y-a.y)/faceRatio);
+ return {index,distance};
+}).filter(n=>n.distance>0&&n.distance<36).sort((a,b)=>a.distance-b.distance));
+const gapCache=new WeakMap<boolean[],{progress:number;target:{x:number;y:number}}>();
+function coatingGap(covered:boolean[],progress:number){
+ if(progress<.7||progress>=1)return null;
+ const old=gapCache.get(covered);
+ if(old?.progress===progress)return old.target;
+ const seen=covered.slice();
+ let largest:number[]=[];
+ for(let i=0;i<seen.length;i++){
+  if(seen[i])continue;
+  const group=[i];seen[i]=true;
+  for(const index of group){
+   for(const neighbor of eggNeighbors[index]){
+    if(seen[neighbor.index])continue;
+    seen[neighbor.index]=true;group.push(neighbor.index);
+   }
+  }
+  if(group.length>largest.length)largest=group;
+ }
+ if(!largest.length)return null;
+ // An arc's centroid can be on already-painted dough. Snap it to a real gap.
+ let x=0,y=0;
+ for(const i of largest){x+=eggAreas[i].x;y+=eggAreas[i].y;}
+ x/=largest.length;y/=largest.length;
+ const distance=(i:number)=>(eggAreas[i].x-x)**2+((eggAreas[i].y-y)/faceRatio)**2;
+ const nearest=largest.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+ const target={...eggAreas[nearest]};
+ gapCache.set(covered,{progress,target});
+ return target;
+}
+// The raised rim fans the outer half of the coating out to the edge. Keep
+// the inner side in contact with the same spot as the finger.
+export function coatingStamp(x:number,y:number,kind:'egg'|'free'|'metered'){
+ const dx=x-640,dy=y-502,r=Math.hypot(dx,dy/faceRatio);
+ const radius=kind==='egg'?61:kind==='metered'?63:56;
+ const fan=Math.max(0,Math.min(25,(r-42)*.48,(206-r-radius)*.5));
+ const shift=r?fan/r:0;
+ return {x:x+dx*shift,y:y+dy*shift,rx:radius+fan,ry:(radius+fan)*faceRatio};
+}
+function paintCoverage(covered:boolean[],x:number,y:number,kind:'egg'|'free'|'metered'){
+ const stamp=coatingStamp(x,y,kind);
+ let gaps=0;
+ for(let i=0;i<eggAreas.length;i++){
+  if(covered[i])continue;
+  const spot=eggAreas[i];
+  if(((spot.x-stamp.x)/stamp.rx)**2+((spot.y-stamp.y)/stamp.ry)**2<=1)covered[i]=true;
+  else gaps++;
+ }
+ return coatingProgress(covered,gaps);
+}
+function coatingProgress(covered:boolean[],gaps:number){
+ // Let a thin seam flow closed; the painter fills only the remaining holes.
+ if(gaps<=5){covered.fill(true);return 1;}
+ return 1-gaps/covered.length;
+}
+// A finger can be on the iron just beyond the dough. Project that short
+// overshoot back to the edge. Going off the iron always ends the stroke.
+function coatingPoint(x:number,y:number){
+ if(!Number.isFinite(x+y)||((x-640)/205)**2+((y-505)/94)**2>1)return null;
+ const r=Math.max(1,Math.hypot((x-640)/202,(y-502)/88));
+ return {x:640+(x-640)/r,y:502+(y-502)/r};
+}
 export const swatAt=3-.42;
 export function theftReach(remaining:number){return remaining<.8?Math.max(0,remaining/.8):Math.min(1,(3-remaining)/1.1);}
-type BrushMark={x:number;y:number;angle:number;thin:boolean;coat:number;run:number};
+type Sauce='sweet'|'chili';
+type BrushMark={x:number;y:number;angle:number;thin:boolean;coat:number;run:number;sauce:Sauce;complete:boolean};
 const eggSettleTime=.28;
 export type Doneness='raw'|'ready'|'scorched'|'charred';
 export const cookTimes={ready:4,scorch:48,char:78} as const;
-export const saltyDose=1.55;
-export interface Taste {doneness:Doneness;salty:boolean;}
-const sauceAreas=Array.from({length:21*15},(_,i)=>({x:640+(i%21-10)*19,y:502+(Math.floor(i/21)-7)*12}))
- .filter(({x,y})=>((x-640)/196)**2+((y-502)/84)**2<=1);
-const sauceGoal=Math.ceil(sauceAreas.length*.65);
+export interface Taste {doneness:Doneness;}
 export class Cooking {
  flippedFor=1;
  stage:Stage='empty'; ingredients:Recipe={}; underside:Recipe={}; eggLayers:EggLayer[]=[]; heldEgg:HeldEgg|null=null; eggGrabX:number|null=null; eggLast:{x:number;y:number}|null=null; eggStrokeBreak=true; spread=0; batterSectors=Array<boolean>(16).fill(false); batterAngle:number|null=null; sauce=0; strokes:BrushMark[]=[];
  constructor(readonly meteredBrush=false,readonly heavyPlate=false,readonly brushLimit=1){}
- sauceDose=0;brushTravel=0;
- brushTail:{x:number;y:number;angle:number;travel:number}[]=[];
- // Limit stored paint by spatial cells. Accepted brush travel still adds seasoning after a cell is opaque.
- private sauceVisits=new Map<number,{travel:number;coats:number}>();
+ brushTravel=0;
+ brushTail:{x:number;y:number;angle:number;travel:number;sauce:Sauce}[]=[];
+ private loadedSauce?:Sauce;
+ private sauceTravel:Record<Sauce,number>={sweet:0,chili:0};
+ // A saturated cell can still take a different glaze. Brushing never adds a portion.
+ private sauceVisits=new Map<number,{travel:number;coats:number;sauce:Sauce}>();
  private brushRun=0;
- // While the yolk is falling, keep only the current drag's bounded preview, separate for each egg.
+ // A quick swipe may begin and end before the yolk touches the dough. Keep
+ // completed swipes separate so a second tap cannot overwrite the first.
  private settlingStrokes=new Map<EggLayer,EggLayer>();
+ private releasedStrokes=new Map<EggLayer,EggLayer>();
  get scorchAt(){return cookTimes.scorch+(this.heavyPlate?20:0);}
  get charAt(){return cookTimes.char+(this.heavyPlate?25:0);}
  get doneness():Doneness{return this.heat<cookTimes.ready?'raw':this.heat<this.scorchAt?'ready':this.heat<this.charAt?'scorched':'charred';}
  get brushReach(){return Math.max(100,(this.brushLimit-.08)*1000);}
- get salty(){return this.sauceDose>saltyDose;}
- // Allow a little more than a full-width pass before the existing salt penalty.
- get nearSalty(){return !this.meteredBrush&&!this.salty&&this.sauceDose>=saltyDose-.42;}
+ get activeSauce(){return this.loadedSauce??(this.ingredients.sweet?'sweet':this.ingredients.chili?'chili':undefined);}
+ saucePool(id:Sauce){return this.ingredients[id]?Math.max(0,1-this.sauceTravel[id]/310):0;}
+ // Selecting an existing portion on the ticket reloads the brush without buying another scoop.
+ selectSauce(id:Sauce){
+  if(this.stage!=='flipped'||!this.ingredients[id])return false;
+  this.loadedSauce=id;
+  this.brushTip=null;
+  return true;
+ }
  get browning(){return Math.min(1,this.heat/12);}
  get charring(){return Math.max(0,Math.min(1,(this.heat-(this.scorchAt-10))/(this.charAt-this.scorchAt+10)));}
- private addSauceDose(amount:number){this.sauceDose=this.meteredBrush?Math.min(this.brushLimit,this.sauceDose+amount):this.sauceDose+amount;}
-
- private sauceCovered=new Set<number>();
+ private sauceCovered=eggAreas.map(()=>false);
  private brushTip:{x:number;y:number}|null=null;
  batterTrail:{x:number;y:number;dx:number;dy:number;time:number;start:boolean}[]=[];
  private batterTip:{x:number;y:number}|null=null; heat=0; foldTime=0; foldProgress=0; foldDragging=false; foldGrab:{x:number;y:number}|null=null; rotorAngle=0; rotorDeploy=0;
  get eggSpread(){return this.eggLayers.length?Math.min(...this.eggLayers.map(e=>e.spread)):0;}
+ get gapTarget(){
+  if(this.stage==='flipped'&&this.activeSauce)return coatingGap(this.sauceCovered,this.sauce);
+  if(this.stage!=='egg'||this.heldEgg||!this.eggLayers.length)return null;
+  const least=this.eggLayers.reduce((a,b)=>a.spread<=b.spread?a:b);
+  return coatingGap(least.covered,least.spread);
+ }
  add(id:Food,inventory:Inventory,autoFlip=false):string {
   if(id==='egg')return this.pickEgg(inventory);
   if(this.heldEgg)return '先打开手中的蛋，或再点蛋盘放回';
@@ -72,7 +168,10 @@ export class Cooking {
   if(!inventory.take(id))return '用完了，叫右侧老板补货';
   this.ingredients[id]=(this.ingredients[id]||0)+1;
   if(id==='batter')this.stage='batter';
-  if(id==='sweet'||id==='chili')this.addSauceDose(.08);
+  if(id==='sweet'||id==='chili'){
+   this.selectSauce(id);
+   this.sauceTravel[id]=0;
+  }
   if(this.stage==='egg')this.underside[id]=(this.underside[id]||0)+1;
   return `${foods.find(f=>f[0]===id)![1]}，加好了`;
  }
@@ -81,7 +180,7 @@ export class Cooking {
   if(this.stage!=='egg')return '先倒面糊，拖动刮板摊匀';
   if((this.ingredients.egg||0)>=5)return '每种最多五份';
   if(inventory.stock.egg<1)return '用完了，叫右侧老板补货';
-  this.heldEgg={phase:'held',x:640,y:490,open:0};this.endStroke();
+  this.heldEgg={phase:'held',x:640,y:490,open:0,side:0};this.finishStroke();
   return '拿好鸡蛋了，点饼面敲一下';
  }
  beginEgg(x:number,y:number){
@@ -90,96 +189,157 @@ export class Cooking {
    if(((x-640)/172)**2+((y-502)/72)**2>1)return false;
    egg.phase='cracked';egg.x=x;egg.y=y;egg.open=0;
   }else if(Math.abs(x-egg.x)>85||Math.abs(y-(egg.y-20))>65)return false;
+  egg.recoil=undefined;egg.open=0;egg.side=0;
   this.eggGrabX=x;
   return true;
  }
  pullEgg(x:number,y:number,inventory:Inventory){
   const held=this.heldEgg;if(!held||held.phase!=='cracked'||this.eggGrabX===null||!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(y-held.y)>85)return false;
+  held.side=Math.sign(x-this.eggGrabX);
   held.open=Math.min(1,Math.abs(x-this.eggGrabX)/42);
   if(held.open<1)return false;
   // Stock and recipe change together only after a complete manual opening.
   if(!inventory.take('egg')){this.heldEgg=null;this.releaseEgg();return false;}
   this.ingredients.egg=(this.ingredients.egg||0)+1;this.underside.egg=(this.underside.egg||0)+1;
-  this.eggLayers.push({x:held.x,y:held.y,age:0,spread:0,broken:false,loaded:false,covered:eggAreas.map(()=>false),strokes:[]});
-  this.heldEgg=null;this.releaseEgg();this.endStroke();return true;
+  this.eggLayers.push({x:held.x,y:held.y,age:0,spread:0,broken:false,loaded:false,covered:eggAreas.map(()=>false),strokes:[],painted:new Set()});
+  this.heldEgg=null;this.releaseEgg();this.finishStroke();return true;
  }
- releaseEgg(){this.eggGrabX=null;if(this.heldEgg)this.heldEgg.open=0;}
- endStroke(){this.settlingStrokes.clear();this.brushTip=null;this.batterTip=null;this.eggStrokeBreak=true;this.eggLast=null;this.batterAngle=null;for(const egg of this.eggLayers)egg.loaded=false;}
+ releaseEgg(){
+  this.eggGrabX=null;
+  const egg=this.heldEgg;
+  if(egg&&egg.open>0){
+   // A partial pull springs shut visually, but is never carried into the next grab.
+   egg.recoil={from:egg.open,age:0};egg.open=0;
+  }
+ }
+ private releaseStroke(){
+  this.settlingStrokes.clear();this.brushTip=null;this.batterTip=null;
+  this.eggStrokeBreak=true;this.eggLast=null;this.batterAngle=null;
+  for(const egg of this.eggLayers)egg.loaded=false;
+ }
+ finishStroke(){
+  for(const [egg,preview] of this.settlingStrokes){
+   const start=this.releasedStrokes.get(egg)?.strokes.length??0;
+   const first=preview.strokes[start];
+   // Ignore taps and tiny wobbles. Measure the actual path away from the
+   // first picked-up point, never a reported distance or the shell pull.
+   if(!first||!preview.strokes.some((s,i)=>i>start&&
+      (s.x-first.x)**2+((s.y-first.y)/faceRatio)**2>=18**2))continue;
+   preview.loaded=false;
+   this.releasedStrokes.set(egg,preview);
+  }
+  this.releaseStroke();
+ }
+ // Interrupted input, leaving the iron and switching pans cancel any
+ // uncommitted motion. Only a normal pointer release uses finishStroke.
+ endStroke(){this.releasedStrokes.clear();this.releaseStroke();}
  drag(x:number,y:number,distance:number){
   if(this.heldEgg)return;
   if(this.stage==='batter')this.spreadBatter(x,y,distance);
   else if(this.stage==='egg'&&this.ingredients.egg)this.spreadEgg(x,y,distance);
   else if(this.stage==='flipped'&&(this.ingredients.sweet||this.ingredients.chili))this.brushSauce(x,y,distance);
  }
- private rememberYolkContact(x:number,y:number){
+ private prepareFallingEggs(){
   this.settlingStrokes.clear();
   for(const egg of this.eggLayers){
-   if(egg.age>=eggSettleTime||Math.hypot(x-egg.x,(y-egg.y)*2.2)>=42)continue;
-   this.settlingStrokes.set(egg,{...egg,covered:egg.covered.slice(),strokes:[]});
+   if(egg.age>=eggSettleTime)continue;
+   // The path may reach this yolk between pointer samples, including when
+   // the stroke began on the other egg. Pickup still requires real contact.
+   const source=this.releasedStrokes.get(egg)??egg;
+   this.settlingStrokes.set(egg,{...source,loaded:false,covered:source.covered.slice(),
+    strokes:source.strokes.slice(),painted:new Set(source.painted)});
   }
  }
  beginBrush(x:number,y:number){
-  if(!Number.isFinite(x+y)||this.heldEgg)return;
+  if(this.heldEgg)return;
+  const point=coatingPoint(x,y);
+  if(!point){this.endStroke();return;}
   // The pointer can already be past the yolk by the first move event.
-  if(this.stage==='egg'&&((x-640)/202)**2+((y-502)/88)**2<=1&&this.eggLayers.some(egg=>egg.spread<1)){
-   this.eggLast={x,y};this.eggStrokeBreak=false;this.rememberYolkContact(x,y);
+  if(this.stage==='egg'&&this.eggLayers.length){
+   this.eggLast=point;this.eggStrokeBreak=false;this.prepareFallingEggs();
   }
-  if(this.stage==='flipped'&&((x-640)/199)**2+((y-502)/85)**2<=1){
-   this.brushRun++;this.brushTip={x,y};
+  if(this.stage==='flipped'){
+   this.brushRun++;this.brushTip=point;
   }
  }
  brushSauce(x:number,y:number,distance:number){
-  if(!Number.isFinite(x+y+distance)||distance<=0||((x-640)/199)**2+((y-502)/85)**2>1){this.brushTip=null;return;}
+  const sauce=this.activeSauce,point=coatingPoint(x,y);
+  if(!sauce||!point||!Number.isFinite(distance)){this.brushTip=null;return;}
+  if(distance<=0)return;
   const last=this.brushTip;
-  if(!last){this.brushRun++;this.brushTip={x,y};return;}
-  const dx=x-last.x,dy=y-last.y,length=Math.hypot(dx,dy);
+  if(!last){this.brushRun++;this.brushTip=point;return;}
+  const dx=point.x-last.x,dy=point.y-last.y,length=Math.hypot(dx,dy);
   if(length<3)return;
-  this.brushTip={x,y};
+  this.brushTip=point;
   const count=Math.ceil(length/7),angle=Math.atan2(dy,dx);
-  this.addSauceDose(length/1000);
+  this.sauceTravel[sauce]+=length;
+  // A neighboring stroke of another color may cover a saturated cell.
+  // Start tracking coats again on the first actual stroke of the new color.
+  if(this.strokes.length&&this.strokes[this.strokes.length-1].sauce!==sauce)this.sauceVisits.clear();
   for(let i=1;i<=count;i++){
    const px=last.x+dx*i/count,py=last.y+dy*i/count;
    this.brushTravel+=length/count;
-   if(this.meteredBrush)this.brushTail.push({x:px,y:py,angle,travel:this.brushTravel});
-   const key=Math.floor((py-410)/7)*64+Math.floor((px-435)/8),lastCoat=this.sauceVisits.get(key);
+   if(this.meteredBrush)this.brushTail.push({x:px,y:py,angle,travel:this.brushTravel,sauce});
+   const key=Math.floor((py-410)/7)*64+Math.floor((px-435)/8),top=this.sauceVisits.get(key);
+   const lastCoat=top?.sauce===sauce?top:undefined;
    if(lastCoat&&(lastCoat.coats>=(this.meteredBrush?1:4)||this.brushTravel-lastCoat.travel<32))continue;
    const coat=(lastCoat?.coats||0)+1,thin=this.meteredBrush;
-   this.sauceVisits.set(key,{travel:this.brushTravel,coats:coat});
-   this.strokes.push({x:px,y:py,angle,thin,coat,run:this.brushRun});
-   if(this.sauce>=1)continue;
-   sauceAreas.forEach((area,index)=>{
-    if(((px-area.x)/(thin?31:27))**2+((py-area.y)/(thin?18:15))**2<=1)this.sauceCovered.add(index);
-   });
-   this.sauce=Math.min(1,this.sauceCovered.size/sauceGoal);
+   this.sauceVisits.set(key,{travel:this.brushTravel,coats:coat,sauce});
+   const incomplete=this.sauce<1;
+   if(incomplete)this.sauce=paintCoverage(this.sauceCovered,px,py,thin?'metered':'free');
+   this.strokes.push({x:px,y:py,angle,thin,coat,run:this.brushRun,sauce,complete:incomplete&&this.sauce===1});
   }
   if(this.meteredBrush)this.brushTail=this.brushTail.filter(mark=>this.brushTravel-mark.travel<this.brushReach);
  }
  spreadEgg(x:number,y:number,distance:number){
-  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(distance)||distance<=0||((x-640)/202)**2+((y-502)/88)**2>1){this.endStroke();return;}
+  const point=coatingPoint(x,y);
+  // Both samples must be on this iron. Even a sparse event can cross its
+  // entire diameter, but larger reported jumps cannot be an in-pan stroke.
+  if(!point||!Number.isFinite(distance)||distance>410){this.endStroke();return;}
+  if(distance<=0)return;
+  x=point.x;y=point.y;
   const last=this.eggStrokeBreak?null:this.eggLast;
-  const length=last?Math.hypot(x-last.x,(y-last.y)*2.2):0;
+  const length=last?Math.hypot(x-last.x,(y-last.y)/faceRatio):0;
   if(last&&length<.5)return;
-  // Lifting or jumping never draws a line across untouched food.
-  const connected=!!last&&length<=180,steps=connected?Math.max(1,Math.ceil(length/10)):1;
-  if(!last)this.rememberYolkContact(x,y);
-  else if(!connected)this.settlingStrokes.clear();
+  const connected=!!last;
+  const steps=connected?Math.max(1,Math.ceil(length/9)):1;
+  if(!last)this.prepareFallingEggs();
+  const finished=this.eggSpread===1,joined:EggLayer[]=[];
   for(const layer of this.eggLayers){
    const egg=layer.age>=eggSettleTime?layer:connected?this.settlingStrokes.get(layer):undefined;
-   if(!egg||egg.spread>=1)continue;
+   if(!egg||egg.spread>=1&&(!finished||layer!==this.eggLayers[this.eggLayers.length-1]))continue;
    if(!connected)egg.loaded=false;
    let move=!connected||!egg.loaded;
    for(let n=connected&&!egg.loaded?0:1;n<=steps;n++){
     const px=connected?last!.x+(x-last!.x)*n/steps:x,py=connected?last!.y+(y-last!.y)*n/steps:y;
-    const near=(ax:number,ay:number)=>Math.hypot(px-ax,(py-ay)*2.2)<42;
-    if(!egg.loaded&&(near(egg.x,egg.y)||eggAreas.some((a,i)=>egg.covered[i]&&near(a.x,a.y)))){egg.loaded=true;egg.broken=true;move=true;}
+    const near=(ax:number,ay:number)=>(px-ax)**2+((py-ay)/faceRatio)**2<42**2;
+    // After a yolk is broken the tool carries enough egg to restart in a
+    // bare patch. An isolated sample after a lift still draws no bridge.
+    if(!egg.loaded&&(near(egg.x,egg.y)||egg.broken&&connected)){egg.loaded=true;egg.broken=true;move=true;}
     if(!egg.loaded)continue;
-    eggAreas.forEach((area,i)=>{if(Math.hypot(px-area.x,(py-area.y)*2.2)<47)egg.covered[i]=true;});
+    // Store a stable, spatially bounded layer. Scrubbing a small patch can
+    // never push the first stroke out of a length-limited history.
+    const cell=Math.floor((py-410)/4)*64+Math.floor((px-435)/7);
+    if(egg.painted.has(cell)){move=true;continue;}
+    egg.painted.add(cell);
+    if(egg.spread<1)egg.spread=paintCoverage(egg.covered,px,py,'egg');
     egg.strokes.push({x:px,y:py,move});move=false;
-    if(egg.strokes.length>320)egg.strokes.shift();
    }
-   egg.spread=Math.min(1,egg.covered.filter(Boolean).length/23);
+   if(egg===layer&&egg.loaded&&!finished)joined.push(egg);
   }
+  if(joined.length>1)this.mixEggs(joined);
   this.eggLast={x,y};this.eggStrokeBreak=false;
+ }
+ private mixEggs(joined:EggLayer[]){
+  // Two yolks picked up by the same sweep flow together. A completed
+  // earlier egg cannot give a newly cracked egg its finished mask.
+  const covered=joined[0].covered;
+  for(const egg of joined){
+   if(egg.covered===covered)continue;
+   for(let i=0;i<covered.length;i++)if(egg.covered[i])covered[i]=true;
+  }
+  const spread=coatingProgress(covered,covered.reduce((sum,painted)=>sum+Number(!painted),0));
+  for(const egg of joined){egg.covered=covered;egg.spread=spread;}
  }
  spreadBatter(x:number,y:number,distance:number){const dx=(x-640)/205,dy=(y-505)/94,r=Math.hypot(dx,dy);if(!Number.isFinite(r)||!Number.isFinite(distance)||distance<=0||r<.18||r>1){this.batterAngle=null;this.batterTip=null;return;}
   const tip=this.batterTip;
@@ -190,11 +350,15 @@ export class Cooking {
    this.batterTip={x,y};
   }
   const angle=Math.atan2(dy,dx);const mark=(a:number)=>{const positive=(a+Math.PI*2)%(Math.PI*2);this.batterSectors[Math.floor(positive/(Math.PI*2)*16)%16]=true;};mark(angle);if(this.batterAngle!==null){let delta=angle-this.batterAngle;delta=Math.atan2(Math.sin(delta),Math.cos(delta));if(Math.abs(delta)<=Math.PI/2){const steps=Math.ceil(Math.abs(delta)/(Math.PI/32));for(let i=1;i<=steps;i++)mark(this.batterAngle+delta*i/steps);}}this.batterAngle=angle;this.spread=this.batterSectors.filter(Boolean).length/16;if(this.spread===1)this.stage='egg';}
- canFlip(requiredEggs=1){
-  return this.stage==='egg'&&this.spread>=1&&!this.heldEgg&&
-   (this.ingredients.egg||0)>=Math.max(1,requiredEggs)&&this.eggSpread>=1;
+ canFlip(requiredEggs=1,complete=false){
+  if(this.stage!=='egg'||this.spread<1||this.heldEgg)return false;
+  const count=this.ingredients.egg||0;
+  // A zero-egg ticket still needs a complete base. Any egg actually
+  // cracked on it has to be spread before the pan can turn.
+  return count===0?requiredEggs===0:count>=requiredEggs&&this.eggLayers.length===count&&
+   this.eggLayers.every(egg=>egg.broken&&egg.spread>=(complete?1:.65));
  }
- flip(requiredEggs=1){if(!this.canFlip(requiredEggs))return false;this.endStroke();this.stage='flipped';this.flippedFor=0;return true;}
+ flip(requiredEggs=1,complete=false){if(!this.canFlip(requiredEggs,complete))return false;this.endStroke();this.stage='flipped';this.flippedFor=0;return true;}
  canFold(){return this.stage==='flipped'&&!this.heldEgg;}
  fold(){
   if(!this.canFold())return false;
@@ -227,18 +391,24 @@ export class Cooking {
  tick(dt:number){
   if(!Number.isFinite(dt)||dt<=0)return;
   this.flippedFor+=dt;
+  const held=this.heldEgg;
+  if(held?.recoil&&(held.recoil.age+=dt)>=.2)held.recoil=undefined;
   if(this.stage==='folding'&&this.rollingBack){
    this.foldProgress=Math.max(0,this.foldProgress-dt*5);
    if(!this.foldProgress){this.rollingBack=false;this.stage='flipped';this.flippedFor=1;}
   }
   for(const egg of this.eggLayers){
    egg.age+=dt;
-   if(egg.age<eggSettleTime||!this.settlingStrokes.size)continue;
-   const preview=this.settlingStrokes.get(egg);
+   if(egg.age<eggSettleTime||(!this.settlingStrokes.size&&!this.releasedStrokes.size))continue;
+   const preview=this.settlingStrokes.get(egg)??this.releasedStrokes.get(egg);
    if(!preview)continue;
-   this.settlingStrokes.delete(egg);
-   // Commit a continuous gesture exactly once. A tap, lift or pan change cannot paint.
-   if(preview.broken)Object.assign(egg,preview,{age:egg.age});
+   this.settlingStrokes.delete(egg);this.releasedStrokes.delete(egg);
+   // Commit once, whether the pointer is still held or has just lifted.
+   if(preview.broken){
+    Object.assign(egg,preview,{age:egg.age});
+    const joined=this.eggLayers.filter(other=>other===egg||other.broken&&other.spread<1);
+    if(joined.length>1)this.mixEggs(joined);
+   }
   }
   if(this.stage!=='empty'&&this.stage!=='bagged')this.heat+=dt;
   if(this.stage==='folded'||this.stage==='bagged')this.foldTime+=dt;
@@ -246,6 +416,9 @@ export class Cooking {
 }
 // One drag folds the two wings and then the lower flap. The input stays on the lower edge.
 export const foldTarget={x:640,y:572,tx:640,ty:470,w:252,h:58} as const;
+export function isPlain(recipe:Recipe){
+ return !foods.some(([id])=>id!=='batter'&&recipe[id]);
+}
 export interface Customer {storySlot?:number;id:number;look:number;recipe:Recipe;patience:number;max:number;noCilantro:boolean;}
 function recipeFeedback(expected:Recipe,actual:Recipe){
  const differences=foods.flatMap(([id])=>{
@@ -263,9 +436,8 @@ export function customerComment(customer:Customer,actual:Recipe,taste?:Taste){
  const zh=getLanguage()==='zh',expected=customer.recipe;
  if(taste?.doneness==='raw')return zh?'饼心还是生的，这张我就不要了。':'The middle is raw. I can’t take this one.';
  if(taste?.doneness==='charred')return zh?'都糊透了，这张吃不了呀。':'This one is burnt through. I can’t eat it.';
- if(taste?.doneness==='scorched')return taste.salty?(zh?'边有点糊，酱也咸了些。':'Scorched edges and a little too salty.'):(zh?'边烤糊了点，给我便宜些吧。':'The edges are burnt. How about a discount?');
- if(taste?.salty)return zh?'酱刷多了，有点咸。下次薄一点呀。':'A little too salty. A lighter brush next time, please.';
-
+ if(taste?.doneness==='scorched')return zh?'边烤糊了点，给我便宜些吧。':'The edges are burnt. How about a discount?';
+ if(!expected.egg&&actual.egg)return zh?'我这份不加鸡蛋呀。':'I asked for no egg.';
  if(customer.noCilantro&&actual.cilantro)return zh?'我这份不要香菜呀。':'I asked for no cilantro.';
  if(expected.egg===2&&actual.egg!==2)return zh?'我点的是两个蛋呀。':'I ordered two eggs.';
  const error=foods.find(([id])=>(actual[id]||0)!==(expected[id]||0));
@@ -274,6 +446,8 @@ export function customerComment(customer:Customer,actual:Recipe,taste?:Taste){
   if(missing>0)return zh?`我的${name}还少${missing}份呢。`:`Mine is missing ${missing} × ${name}.`;
   return zh?`我的${name}多放了${-missing}份呀。`:`Mine has ${-missing} extra serving(s) of ${name}.`;
  }
+ if(isPlain(expected))return zh?'就喜欢这股麦香！':'Just the way I like it. Toasty and simple!';
+ if(!expected.egg)return zh?'没加蛋，记得真清楚！':'You remembered to skip the egg!';
  if(expected.egg===2)return zh?'两个蛋，正好！':'Two eggs, just right!';
  if(customer.noCilantro)return zh?'没放香菜，记得真清楚！':'You remembered, no cilantro!';
  const special=foods.find(([id])=>id!=='batter'&&id!=='egg'&&(expected[id]||0)>1);
@@ -283,8 +457,40 @@ export function customerComment(customer:Customer,actual:Recipe,taste?:Taste){
  const item=foods.find(([id])=>id!=='batter'&&id!=='egg'&&expected[id]);
  return item?(zh?`${foodLabel(item[0])}，就是我点的！`:`Yes, the ${foodLabel(item[0])} I ordered!`):(zh?'这张蛋饼正合我意！':'Just the egg pancake I wanted!');
 }
+// Only a real brush stroke counts. On a mixed order both colors must touch
+// the pancake, but the player can split the area between them in any ratio.
+export function missingBrush(p:Cooking){
+ return (['sweet','chili'] as const).find(id=>p.ingredients[id]&&!p.strokes.some(mark=>mark.sauce===id));
+}
+export function craftResult(p:Cooking,recipe:Recipe){
+ const egg=recipe.egg?p.eggSpread:null;
+ const sauce=recipe.sweet||recipe.chili?p.sauce:null;
+ const allSauces=(['sweet','chili'] as const).every(id=>!recipe[id]||
+  ((p.ingredients[id]||0)>=recipe[id]!&&p.strokes.some(mark=>mark.sauce===id)));
+ const full=(egg!==null||sauce!==null)&&(egg===null||(egg===1&&p.eggLayers.length>=recipe.egg!))&&
+  (sauce===null||(sauce===1&&allSauces));
+ return {egg,sauce,full};
+}
+// A loose filling can be lifted before the pancake is sealed. Loose herbs,
+// a cracked egg and a coat of sauce cannot be picked back out reliably.
+const removableFillings:readonly Food[]=['crisp','youtiao','ham','sausage','pork','chicken','lettuce'];
 export class Game {
- reaction:{customer:Customer;actual:Recipe;taste:Taste;earned:number;bonus:number;slot:number;age:number}|null=null;
+ rush?:RushRun;
+ pace?:Pace;
+ rushLive=false;
+ private orderTime=0;
+ get rushSpeed(){return this.rush?.speedBonus(this.orderTime)??0;}
+ crafted=0;
+ swept=0;
+ static rushHour(mode:Mode,best=0,trail:string|null=null){
+  // Keep the challenge identical for new players and owners of three griddles.
+  const guest=freshProfile();guest.mode=mode;
+  const run=new Game(Math.random,guest);
+  run.rush=new RushRun(mode);run.time=run.rush.duration;
+  run.pace=new Pace(mode,best,trail);
+  return run;
+ }
+ reaction:{craft:ReturnType<typeof craftResult>;shout:string;points:number;customer:Customer;actual:Recipe;taste:Taste;earned:number;bonus:number;receipt:OrderReceipt;stamp:StampLevel;slot:number;age:number}|null=null;
  inventory:Inventory;
  cleanServed=0;
  closedEarly=false;
@@ -303,11 +509,14 @@ export class Game {
   return true;
  }
  customers:Customer[]=[]; time=150; money=0; served=0; streak=0; bonusPoints=0; bestStreak=0; lost=0; ratings:number[]=[]; ended=false; started=false; paused=false; next=0; serial=0; spawn=0; theftIn=15; openingCompleted=0; theft:{customer:number;food:Food;remaining:number;slapped:boolean;reach?:number}|null=null; message='开摊啦！点击顾客接单，照着订单做一张热煎饼。';
+ private readonly deck:OrderDeck;
+ private introServedAt=-1;
  readonly story?:StoryShift;
  static openStall(profile:Profile,random=Math.random){
   return new Game(random,profile,false,profile.story.step===1,true);
  }
  constructor(public random=Math.random,public profile:Profile=freshProfile(),public tutorial=false,private openingService=false,storyMode=false){
+ this.deck=new OrderDeck(random);
  if(storyMode&&!tutorial&&profile.story.step<=5){
   this.story=new StoryShift(profile.story);
   if(openingService)this.openingCompleted=storyCount(profile.story);
@@ -322,13 +531,62 @@ export class Game {
   this.closedEarly=true;this.paused=false;this.time=0;this.ended=true;return true;
  }
 
- get needsEgg(){return (this.target?.recipe.egg||1)>(this.cooking.ingredients.egg||0);}
+ get requiredEggs(){const ticket=this.target;return ticket?(ticket.recipe.egg??0):1;}
+ // A second touch can reload an existing brush. It must not silently
+ // order another scoop or spend the last portion of an ingredient.
+ reloadSauce(food:Food){
+  if(this.ended||this.paused||(food!=='sweet'&&food!=='chili'))return false;
+  if((this.cooking.ingredients[food]||0)<(this.target?.recipe[food]||1))return false;
+  return this.cooking.selectSauce(food);
+ }
+ canLiftExtra(id:Food){
+  const p=this.cooking,c=this.target;
+  return !!c&&this.started&&!this.paused&&!this.ended&&!this.tutorial&&p.stage==='flipped'&&
+   removableFillings.includes(id)&&(p.ingredients[id]||0)>(c.recipe[id]||0);
+ }
+ get extraFilling(){
+  return removableFillings.find(id=>this.canLiftExtra(id));
+ }
+ liftExtra(id:Food){
+  if(!this.canLiftExtra(id))return false;
+  const parts=this.cooking.ingredients,left=parts[id]!-1;
+  if(left)parts[id]=left;else delete parts[id];
+  // Anything that has touched the griddle stays out of the fresh tray.
+  return true;
+ }
+ discard(){
+  if(!this.started||this.paused||this.ended||this.cooking.stage==='empty')return false;
+  this.cooking=this.newPan();
+  // Rush has no supply button. A retry never resets the clock or the ticket.
+  if(this.rush)this.inventory=new Inventory();
+  return true;
+ }
+ get needsEgg(){return this.requiredEggs>(this.cooking.ingredients.egg||0);}
+ get shortShiftAvailable(){
+  return this.started&&!this.tutorial&&!this.ended&&!this.paused&&this.story?.step===1&&
+   this.story.complete&&this.pans.every(pan=>pan.stage==='empty')&&this.introServedAt===this.served;
+ }
+ finishIntro(){
+  if(!this.shortShiftAvailable)return false;
+  this.time=0;this.ended=true;this.closedEarly=true;return true;
+ }
  get guidedOrder(){return this.openingService&&this.openingCompleted<4;}
  get availableFoods(){return foods.filter(([id])=>this.profile.mode!=='tianjin'||['batter','egg','scallion','cilantro','sweet','chili','crisp','youtiao'].includes(id));}
+ get protectRaw(){return this.tutorial||!!this.rush||this.guidedOrder||
+  (this.story?.step===1&&this.target&&isPlain(this.target.recipe));}
  addFood(id:Food){
+ if(this.ended||this.paused)return '请先继续营业';
  if(id==='egg'&&!this.cooking.heldEgg&&this.pans.filter(p=>p.heldEgg).length>=this.inventory.stock.egg)return '用完了，叫右侧老板补货';
- if(!this.availableFoods.some(f=>f[0]===id))return '天津模式不提供这种配料';const message=this.cooking.add(id,this.inventory,this.flipperActive&&!!this.target);return this.profile.mode==='tianjin'?message.replace('薄脆','果篦儿'):message;}
+ if(this.target&&!this.requiredEggs&&this.cooking.stage==='egg'&&
+   !this.cooking.heldEgg&&['sweet','chili','youtiao','crisp','chicken','sausage','ham','pork','lettuce'].includes(id))
+  return '这单不加蛋，先翻面';
+ if(!this.availableFoods.some(f=>f[0]===id))return '天津模式不提供这种配料';
+ const message=this.cooking.add(id,this.inventory,this.flipperActive&&!!this.target);
+ if(this.rush&&id==='batter'&&this.cooking.stage==='batter')this.rushLive=true;
+ return this.profile.mode==='tianjin'?message.replace('薄脆','果篦儿'):message;
+ }
  makeRecipe():Recipe{
+ if(this.rush)return this.rush.nextRecipe();
  if(this.tutorial)return {batter:1,egg:1,sweet:1,crisp:1};
  if(this.guidedOrder){
   const recipe:Recipe={batter:1,egg:this.openingCompleted===3?2:1,sweet:1,crisp:1};
@@ -336,19 +594,23 @@ export class Game {
   if(this.openingCompleted===1)recipe.cilantro=1;
   return recipe;
  }
- const egg=this.random()<.3?2:1;const recipe:Recipe={batter:1,egg,sweet:1};
- if(this.profile.mode==='tianjin'){recipe[this.random()<.5?'youtiao':'crisp']=this.random()<.3?2:1;for(const id of ['scallion','cilantro','chili'] as Food[])if(this.random()<.4)recipe[id]=1;}
- else{const protein=(['ham','pork','sausage','chicken'] as Food[])[Math.floor(this.random()*4)];recipe[protein]=this.random()<.2?2:1;for(const id of ['scallion','sesame','crisp','lettuce','chili','cilantro'] as Food[])if(this.random()<.35)recipe[id]=this.random()<.15?3:1;}
- return recipe;}
+ return this.deck.next(this.profile.days,this.profile.mode);
+ }
  newCustomer(){
+ if(this.rush&&(this.customers.length||this.ended))return;
  // Schedule every arrival here, including the interval after the first guest.
  this.spawn=this.story?.rush?3:this.profile.shop?5:9;
  if(this.guidedOrder&&this.customers.length)return;
  const slot=this.story?.nextSlot(this.customers);
  const special=slot!==undefined&&!this.guidedOrder?this.story?.ticket(slot):undefined;
- const recipe=special?.recipe??this.makeRecipe();
+ // A quiet fifth order teaches the egg-free path without replacing the
+ // double egg or cilantro requests in the four introductory tickets.
+ const firstPlain=this.openingService&&!this.guidedOrder&&this.introServedAt<0;
+ if(firstPlain)this.introServedAt=this.served;
+ const recipe:Recipe=firstPlain?{batter:1}:special?.recipe??this.makeRecipe();
+ if(firstPlain||special||this.guidedOrder)this.deck.remember(recipe);
  const look=special?.look??(this.guidedOrder?[1,0,2,1][this.openingCompleted]:(this.serial+1)%3);
- const max=100*patienceMultiplier(this.profile);const c:Customer={id:++this.serial,look,storySlot:slot,recipe,patience:max,max,noCilantro:(!this.guidedOrder||this.openingCompleted>=2)&&!recipe.cilantro};if(this.tutorial)c.noCilantro=true;this.customers.push(c);if(!this.next||(this.cooking.stage==='empty'&&this.panOrders.some((id,i)=>i!==this.activePan&&id===this.next)))this.next=c.id;}
+ const max=100*patienceMultiplier(this.profile);const c:Customer={id:++this.serial,look,storySlot:slot,recipe,patience:max,max,noCilantro:!recipe.cilantro&&!isPlain(recipe)&&(this.rush?!!recipe.egg&&!!recipe.scallion&&this.rush.orders>1:!this.guidedOrder||this.openingCompleted>=2)};if(this.tutorial)c.noCilantro=true;this.customers.push(c);if(!this.next||(this.cooking.stage==='empty'&&this.panOrders.some((id,i)=>i!==this.activePan&&id===this.next)))this.next=c.id;}
 
  canSwitchMode(){return !this.started||this.ended;}
  switchMode(mode:Mode){if(mode===this.profile.mode)return true;if(!this.canSwitchMode()){this.message='收摊后可以切换模式';return false;}this.profile.mode=mode;for(const c of this.customers){c.recipe=this.makeRecipe();c.noCilantro=(!this.guidedOrder||this.openingCompleted>=2)&&!c.recipe.cilantro;}this.message='模式已切换，顾客已重新点单';return true;}
@@ -363,58 +625,89 @@ export class Game {
   if(reserved!==-1)return this.switchPan(reserved);
   this.next=id;return true;
  }
- serve(){
+ serve(oneStroke=false){
   const p=this.cooking,c=this.target;
   if(p.stage!=='bagged'||!c||this.ended||this.paused){this.message='先折叠装袋，再点顾客交餐';return false;}
-  const actual={...p.ingredients},taste:Taste={doneness:p.doneness,salty:p.salty};
+  const actual={...p.ingredients},taste:Taste={doneness:p.doneness};
   const correct=foods.every(([id])=>(c.recipe[id]||0)===(actual[id]||0));
   const refused=taste.doneness==='raw'||taste.doneness==='charred',accepted=correct&&!refused;
-  const cleanOrder=accepted&&taste.doneness==='ready'&&!taste.salty;
+  const cleanOrder=accepted&&taste.doneness==='ready';
+  const craft=craftResult(p,c.recipe);
+  const points=this.rush?.deliver(cleanOrder,craft.full,this.orderTime)??0;
+  if(this.rush)this.pace?.record(this.rush.orders,this.rush.score,this.rush.duration-this.time);
+  this.orderTime=0;
   const base=8+Object.values(c.recipe).reduce((sum,n)=>sum+(n||0),0);
-  const normalPrice=correct?Math.round(base*(.8+.2*this.servingWarmth/100)):3;
-  const toastedPrice=taste.doneness==='scorched'?Math.max(1,Math.round(normalPrice*(.78-.35*p.charring))):normalPrice;
-  const mealPrice=refused?0:Math.max(1,toastedPrice-(taste.salty?Math.max(1,Math.round(normalPrice*.1)):0));
-  const rating=refused?0:Math.max(5,(correct?Math.round(65+25*c.patience/c.max+10*this.servingWarmth/100):20)-(taste.salty?7:0)-(taste.doneness==='scorched'?19:0));
+  const rating=refused?0:Math.max(5,(correct?Math.round(65+25*c.patience/c.max+10*this.servingWarmth/100):20)-(taste.doneness==='scorched'?19:0));
   this.streak=cleanOrder&&!this.tutorial?this.streak+1:0;
   this.bestStreak=Math.max(this.bestStreak,this.streak);
+  const stamp=this.rush?0:streakStamp(this.streak,this.profile.recordStreak);
   if(cleanOrder&&!this.tutorial){
    this.cleanServed++;
-   this.profile.recordStreak=Math.max(this.profile.recordStreak,this.streak);
+   if(oneStroke)this.swept++;
+   if(craft.full)this.crafted++;
+   if(!this.rush)this.profile.recordStreak=Math.max(this.profile.recordStreak,this.streak);
   }
-  const chain=Math.max(0,this.streak-1),bonus=Math.min(4,chain)*10;
-  const earned=this.tutorial?0:mealPrice+Math.min(5,chain);
+  const chain=Math.max(0,this.streak-1),bonus=this.rush?0:Math.min(4,chain)*10;
+  const receipt=priceOrder({base,correct,taste,warmth:this.servingWarmth,charring:p.charring,streak:this.streak,full:craft.full,practice:this.tutorial||!!this.rush});
+  const earned=receipt.earned;
   this.bonusPoints+=bonus;
-  this.reaction={customer:c,actual,taste,earned,bonus,slot:this.customers.indexOf(c),age:0};
-  if(!this.tutorial){this.money+=earned;rewardService(this.profile,earned,accepted);}
-  else if(accepted)this.profile.tutorial=true;
+  const zh=getLanguage()==='zh';
+  const shout=this.streak&&oneStroke?(zh?'一笔出餐，趁热拿！':'One sweep, served hot!'):
+   this.streak&&(this.rush||this.streak===1||this.streak%3===0||stamp)?rushCall(this.streak,zh):'';
+  this.reaction={craft,shout,points,customer:c,actual,taste,earned,bonus,receipt,stamp,slot:this.customers.indexOf(c),age:0};
+  if(!this.tutorial&&!this.rush){this.money+=earned;rewardService(this.profile,earned,accepted);}
+  else if(this.tutorial&&accepted)this.profile.tutorial=true;
   if(accepted)this.story?.record(c);
   if(accepted&&this.guidedOrder)this.openingCompleted++;
   this.served++;this.ratings.push(rating);
-  const remark=customerComment(c,actual,taste),zh=getLanguage()==='zh';
-  if(this.tutorial)this.message=accepted?(zh?'完成练习，准备正式开摊！':'Practice complete!'):remark;
+  const remark=customerComment(c,actual,taste);
+  if(this.rush)this.message=points?(zh?'+'+points+' 分 · '+shout:'+'+points+' pts · '+shout):remark;
+  else if(this.tutorial)this.message=accepted?(zh?'完成练习，准备正式开摊！':'Practice complete!'):remark;
   else{
-   const receipt=zh?`实收 ¥${earned} · 满意度 ${rating}`:`Earned ¥${earned} · Rating ${rating}`;
-   this.message=receipt+(!correct?' · '+recipeFeedback(c.recipe,actual):'')+(bonus?(zh?` · 连单 +${bonus} 分`:` · Combo +${bonus} pts`):'');
+   const summary=zh?`实收 ¥${earned} · 满意度 ${rating}`:`Earned ¥${earned} · Rating ${rating}`;
+   this.message=summary+(!correct?' · '+recipeFeedback(c.recipe,actual):'')+(bonus?(zh?` · 连单 +${bonus} 分`:` · Combo +${bonus} pts`):'');
   }
   this.customers=this.customers.filter(v=>v.id!==c.id);this.panOrders[this.activePan]=0;
   this.next=this.freeCustomer()?.id||0;this.cooking=this.newPan();
   if(this.theft?.customer===c.id)this.theft=null;
-  if((this.openingService||(this.story&&!this.story.complete))&&!this.tutorial&&!this.customers.length)this.newCustomer();
+  if(this.rush){
+   // A fresh mise en place per ticket. No dead time, no inherited stock.
+   this.inventory=new Inventory();
+   this.newCustomer();
+  }else if((this.openingService||(this.story&&!this.story.complete))&&!this.tutorial&&!this.customers.length)this.newCustomer();
   return accepted;
  }
  get flipperActive(){return !this.tutorial&&this.profile.flipperOwned&&this.profile.flipperOn;}
  get swatterActive(){return !this.tutorial&&this.profile.kitchenOwned.includes('swatter')&&this.profile.kitchenEnabled.includes('swatter');}
  slap(){if(this.paused||this.ended||!this.theft||this.theft.slapped)return false;this.theft.reach=theftReach(this.theft.remaining);this.theft.slapped=true;this.theft.remaining=.65;this.message=this.swatterActive?'啪！苍蝇拍护住了食材':'叮！夹子收回去，想吃得先点单！';return true;}
- tick(dt:number){if(!this.started||this.ended||this.paused||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);if(this.reaction&&(this.reaction.age+=dt)>2.8)this.reaction=null;if(this.tutorial){
+ tick(dt:number){
+  if(!this.started||this.ended||this.paused||!Number.isFinite(dt)||dt<=0)return;
+  // Charge the full visible frame to the rush clock, never more than the
+  // remaining shift. Other modes retain their original frame cap.
+  dt=Math.min(dt,this.rush?this.time:.1);
+  if(this.reaction&&(this.reaction.age+=dt)>(this.rush?1.65:2.8))this.reaction=null;
+  if(this.tutorial){
   this.inventory.tick(dt);this.cooking.tick(dt);
   // Leave time to read every instruction. Heat still rises during the initial cook.
   this.cooking.heat=Math.min(this.cooking.heat,12);
   if(!this.customers.length)this.newCustomer();return;
- }this.time=Math.max(0,this.time-dt);this.inventory.tick(dt);
+ }
+ if(this.rush){
+  if(!this.rushLive)return;
+  const steps=Math.max(1,Math.ceil(dt/.1)),step=Math.min(.1,dt/steps);
+  for(let i=0;i<steps;i++){
+   this.cooking.tick(step);
+   this.inventory.tick(step);
+  }
+  this.orderTime+=dt;this.time=Math.max(0,this.time-dt);
+  if(this.time<1e-7){this.time=0;this.ended=true;}
+  return;
+ }
+ this.time=Math.max(0,this.time-dt);this.inventory.tick(dt);
  for(const [index,pan] of this.pans.entries()){
   tickRotor(this,dt,pan);pan.tick(dt);
   const order=index===this.activePan?this.target:this.customers.find(c=>c.id===this.panOrders[index]);
-  if(this.flipperActive&&order)pan.flip(order.recipe.egg);
+  if(this.flipperActive&&order)pan.flip(order.recipe.egg??0,true);
  }
  this.spawn-=dt;if(this.customers.length<(this.profile.shop?5:3)&&this.spawn<=0){this.newCustomer();}
  for(const c of this.customers)c.patience-=dt*(c.id===this.next?.valueOf()? .72:.38);
@@ -435,7 +728,9 @@ export class Game {
  if(!this.time)this.ended=true;
  }
  get warmingActive(){return !this.tutorial&&this.profile.warmerOwned&&this.profile.warmerOn;}
- get servingWarmth(){const grace=this.warmingActive?15:3;return Math.max(35,100-Math.max(0,this.cooking.foldTime-grace)*5);}
+ get warmthSeconds(){return this.warmingActive?15:3;}
+ get warmRemaining(){return this.cooking.stage==='bagged'?Math.max(0,Math.ceil(this.warmthSeconds-this.cooking.foldTime)):0;}
+ get servingWarmth(){const grace=this.warmthSeconds;return Math.max(35,100-Math.max(0,this.cooking.foldTime-grace)*5);}
  get satisfaction(){return this.ratings.length?Math.round(this.ratings.reduce((a,b)=>a+b,0)/this.ratings.length):100;}
 }
 export function recipeText(c:Customer){return foods.filter(([id])=>id!=='batter'&&c.recipe[id]).map(([id,label])=>`${foodLabel(id)} ×${c.recipe[id]}`).join(' · ');}

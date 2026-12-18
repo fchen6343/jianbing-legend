@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.20.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
-v0.20.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
+v0.21.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.21.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 
@@ -53,7 +53,7 @@ Existing saves remain valid. A preview or trial never creates a purchase. If an 
 | warmerOwned / warmerOn | 保温台购买与启用 / Warmer purchase and switch |
 | flipperOwned / flipperOn | 自动翻面器购买与启用 / Flipper purchase and switch |
 | kitchenOwned / kitchenEnabled | 定量刷、厚底锅、推车与苍蝇拍（`swatter`）的购买与启用 / Metered brush, heavy plate, cart and swatter purchases and switches |
-| brushSetting | 1 薄、2 标准、3 浓 / Light, regular or rich |
+| brushSetting | 1 短、2 标准、3 长，控制刷痕长度 / Short, regular or long wet trail |
 
 旧档若无 `story`，街坊任务从 1 开始。营业天数、钱包、厨具和装饰保持原样。五段分别需要 4、1、3、2、3 张任务单。第一段按顺序记录，其余可以乱序交餐。任务单在配方正确、顾客愿意付款时记入，收摊时仅完整的一组才会推进。未完成目标时会保留已交的单。第 4 段第一张试吃单交出前可以更换招牌。
 
@@ -65,3 +65,16 @@ The swatter starts unowned on older profiles. Enabled IDs are restricted to owne
 
 其他键 / Other keys: `jianbing-legend:language`, `jianbing-legend:muted`, `jianbing-legend:last-day`. 最近一天成绩不是完整经营档案。数据只存本浏览器，不跨设备同步。
 The last-day record is not a full game save. Data stays in this browser without cross-device synchronization.
+
+
+## v0.21.0 · 声音与挑战 / Sound and rush records
+
+| 本机键 | 内容 |
+| --- | --- |
+| `jianbing-legend:music` · `jianbing-legend:calls` | 背景音乐和叫卖独立开关。默认开启，受总静音开关控制。 |
+| `jianbing-legend:rush:classic` · `jianbing-legend:rush:tianjin` | 各自菜单正常跑满 90 秒的本机最高分。提前退出不写入。 |
+| `jianbing-legend:pace:classic` · `jianbing-legend:pace:tianjin` | 版本 1 的分段成绩。每行存从首份面糊起经过的十分之一秒数和累计分数。分段损坏、菜单错误或总分不符时忽略分段。 |
+
+浏览器写入受限时，新纪录在本次页面打开期间有效，下一次跑满时间会重试。练习和早市挑战不会改动经营收入、厨具、营业天数或街坊任务。贴纸按经营存档里的 `recordStreak` 恢复。
+
+The action log stays in memory for the current round. It stores up to 300 cooking cues. A WAV export uses up to 24 of these cues to create an instrumental arrangement, without recording microphone input, speech or personal data. Rush records are separate from the campaign. Failed score writes are shown as session-only records and retried on the next timed finish.

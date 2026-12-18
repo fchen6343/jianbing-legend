@@ -31,6 +31,8 @@ python3 -m http.server 8123 --bind 127.0.0.1
 
 In a second terminal, run `node tools/check-service.cjs`. The suite uses isolated browser profiles. The portal test builds a ZIP and uses a mock SDK.
 
+Run `node tools/check-gameplay.cjs all` for a complete offline round with real browser input and isolated storage. The suite checks the playable title, recipe and completion feedback, time limits, early exits, English and Chinese menus, music, and WAV export. Screenshots go to `output/playwright/`. Select `first`, `wide`, `phone`, `opening` or `tianjin` for a shorter check. The complete round takes several minutes.
+
 ## 提交前 · Before a change
 
 - 将规则放在 `src/systems`，把绘制放在 `src/render`。横竖屏共用订单、手势和存档规则。

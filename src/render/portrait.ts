@@ -1,7 +1,8 @@
+import {stampName} from '../systems/receipt.js';
 import {storyProgress} from '../systems/neighborhood.js';
-import {Cooking,Game,Food,foods,customerComment} from '../systems/game.js';
+import {Cooking,Game,Food,foods,cookTimes,customerComment} from '../systems/game.js';
 import {getLanguage,foodLabel,t} from '../i18n.js';
-import {Rect,stationRect,toolRect,toolIds,tutorialStepCount,nextAction,ticketHeader,ticketMark,ingredientStatus,clawGeometry} from '../ui.js';
+import {coatingReview,coatingStatus,serviceLine,serviceStats,rushGoalText,Rect,stationRect,toolRect,toolIds,tutorialStepCount,nextAction,ticketHeader,ticketMark,ingredientStatus,clawGeometry} from '../ui.js';
 import type {Scene} from './scene.js';
 
 // Render the same working griddle and guests in a taller arrangement. The inverse
@@ -29,6 +30,19 @@ function trayCells(g:Game){
  });
 }
 const centerOf=(r:Rect)=>({x:r.x+r.w/2,y:r.y+r.h/2});
+// The order strip is not a crop of the wide canvas. Share exact cell bounds
+// between painting and taps, including the second row on large tickets.
+export function portraitTicketCells(g:Game){
+ const target=g.target,p=g.cooking;
+ if(!target)return [];
+ const items=foods.filter(([id])=>id!=='batter'&&(target.recipe[id]||p.ingredients[id]));
+ const one=items.length<=7,columns=Math.ceil(items.length/(one?1:2)),cell=Math.min(85,550/Math.max(columns,1));
+ return items.map(([id],i)=>({id,one,cell,x:151+i%columns*cell,y:249+Math.floor(i/columns)*39,w:cell-4,h:one?74:36}));
+}
+export function portraitTicketFood(g:Game,x:number,y:number){
+ if(y<245||y>=328)return;
+ return portraitTicketCells(g).find(r=>contains(r,x,y))?.id;
+}
 export function portraitPoint(g:Game,x:number,y:number){
  if(g.tutorial&&contains(skipBox,x,y))return {x:172,y:259};
  if(g.theft&&!g.swatterActive&&!g.theft.slapped&&contains(clawBox,x,y)){
@@ -46,7 +60,7 @@ export function portraitPoint(g:Game,x:number,y:number){
 function phoneHeat(p:Cooking,zh:boolean){
  if(p.stage==='empty')return '';
  if(p.stage==='bagged')return zh?'已装袋':'Packed';
- if(p.doneness==='raw')return zh?'生饼':'Raw';
+ if(p.doneness==='raw')return (zh?'再烙 ':'Cook ')+Math.max(.1,cookTimes.ready-p.heat).toFixed(1)+'s';
  if(p.doneness==='charred')return zh?'已糊透':'Burnt';
  if(p.doneness==='scorched')return zh?'焦边':'Scorched';
  if(p.scorchAt-p.heat<8)return zh?'快焦了':'Nearly burnt';
@@ -64,10 +78,12 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   c.font='600 '+size+'px system-ui,sans-serif';c.textAlign=align;c.fillStyle=ink;c.fillText(t(s),x,y,w);
  };
  c.fillStyle='#4c3022';c.fillRect(0,0,720,1360);
- const stats=[[g.story?storyProgress(g.profile.story,zh):'今日收入','¥'+g.money],[g.tutorial?'新手练习':'剩余时间',g.tutorial?action.step+' / '+tutorialStepCount:Math.floor(Math.ceil(g.time)/60)+':'+String(Math.ceil(g.time)%60).padStart(2,'0')],['顾客满意',g.ratings.length?g.satisfaction+'%':'—']];
+ const stats=serviceStats(g,action.step,zh);
+ if(g.rush)stats[0][0]=rushGoalText(g,zh);
+ else if(g.story)stats[0][0]=storyProgress(g.profile.story,zh);
  stats.forEach(([title,value],i)=>{
   label(title,107+202*i,29,20,185,'#f5c885');
-  label(value,107+202*i,65,32,186);
+  label(value,107+202*i,65,32,186,i===1&&!g.tutorial&&g.time<15?'#ffa080':'#fff2d2');
  });
  patch(streetCrop,guests);
  if(g.theft&&!g.swatterActive){
@@ -75,24 +91,50 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   label(g.theft.slapped?'夹子收好啦':'快点夹子！ '+g.theft.remaining.toFixed(1),360,212,27,299);
  }else if(g.reaction){
   const r=g.reaction;
-  box(8,119,704,59,'#fff1d9f7');
-  label(customerComment(r.customer,r.actual,r.taste),21,156,23,482,'#733d25','left');
-  label('¥'+r.earned+(r.bonus?'  +'+r.bonus+(zh?'分':' pts'):''),605,157,25,182,'#416642');
+  const title=r.shout||customerComment(r.customer,r.actual,r.taste);
+  const review=[title,coatingReview(r,zh)].filter(Boolean).join(' · ');
+  if(g.rush){
+   // The next ticket ends at y=199. Briefly use the speed tag's row
+   // for the last handoff, leaving both faces and the preview in sight.
+   const split=!r.points?407:r.craft.full?248:339;
+   box(0,201,720,44,r.points?'#1e4d40':'#763925',0);
+   label(review,14,231,22,split-26,'#ffdf98','left');
+   box(split,210,2,26,'#ffefc577',0);
+   label(serviceLine(g,r,zh),706,231,22,694-split,'#fffaee','right');
+  }else if(g.customers.length<=1){
+   // During the first orders the street between the guest and the stall
+   // owner is empty. Keep their faces, order and restock status visible.
+   const badge=r.stamp?'★ '+stampName(r.stamp,zh):r.bonus?'+'+r.bonus+(zh?' 连单分':' combo pts'):'';
+   const y=badge?110:125;
+   box(195,y,342,badge?103:73,'#fff1d9f7');
+   label(review,366,y+29,22,322,'#733d25');
+   label(serviceLine(g,r,zh),366,y+59,22,322,'#285c44');
+   if(badge)label(badge,366,y+88,21,322,'#993a1d');
+  }else{
+   box(8,119,704,68,'#fff1d9f7');
+   label(review,23,146,22,r.stamp||r.bonus?500:662,'#733d25','left');
+   label(serviceLine(g,r,zh),23,176,22,662,'#285c44','left');
+   if(r.stamp||r.bonus){
+    const reward=r.stamp?'★ '+stampName(r.stamp,zh):'+'+r.bonus+(zh?' 连单分':' combo pts');
+    label(reward,615,146,20,160,'#993a1d');
+   }
+  }
  }
  // Leave the order strip visible as a customer reacts and the next order arrives.
  box(0,245,720,83,'#fff1d5',0);
  if(g.target){
-  const target=g.target,items=foods.filter(([id])=>id!=='batter'&&(target.recipe[id]||p.ingredients[id]));
-  const columns=Math.ceil(items.length/(items.length>7?2:1)),cell=Math.min(85,550/Math.max(columns,1));
+  const cells=portraitTicketCells(g);
+  if(!cells.length)label(zh?'摊匀  ›  翻面  ›  烤熟后折饼':'Spread  ›  Flip  ›  Cook and fold',428,296,26,524,'#876134');
   const header=ticketHeader(g,zh);
   label(header.top,76,278,24,137,'#65422e');
   label(header.bottom,76,310,22,137,header.alert?'#a23823':'#365d3c');
   const saved=view.ctx;view.ctx=c;
   try{
-   items.forEach(([id],i)=>{
-    const x=151+i%columns*cell,one=items.length<=7,y=249+Math.floor(i/columns)*39;
+   cells.forEach(({id,x,y,cell,one})=>{
     const state=ingredientStatus(g,id);
     box(x,y,cell-4,one?74:36,state==='extra'?'#ffc8b1':state==='done'?'#cce3b2':'#efdfbb');
+    if(state==='extra'&&g.canLiftExtra(id))view.focusRing({x:x+3,y:y+3,w:cell-10,h:one?68:30},'#c95128');
+    if(p.stage==='flipped'&&p.activeSauce===id)box(x+6,y+2,cell-16,5,id==='chili'?'#c1391c':'#6b3820',2);
     if(state==='needed')box(x+4,y+4,7,7,'#bd6018',3);
     if(one)view.foodArt(id,x+cell/2-24,y+1,44,45);
     else view.foodArt(id,x+2,y+1,cell*.42,33);
@@ -100,15 +142,21 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
    });
   }finally{view.ctx=saved;}
  }
- const status=phoneHeat(p,zh),sauced=p.ingredients.sweet||p.ingredients.chili;
- const sauce=sauced&&p.stage!=='bagged'?(p.salty?(zh?'偏咸':'Salty'):p.nearSalty?(zh?'快咸了':'Nearly salty'):p.sauceDose<.48?(zh?'薄酱':'Light'):(zh?'适口':'Balanced')):'';
- const warning=p.salty||p.nearSalty||p.heat>=p.scorchAt-8;
+ const status=phoneHeat(p,zh),coat=coatingStatus(p,zh),sauce=coat?.text;
+ const warning=p.heat>=p.scorchAt-8;
  const width=g.tutorial?518:684;
- const detail=view.toastAge>0&&view.toast&&(!g.tutorial||view.toastAge>1.2)?view.toast:action.detail;
+ const firstPour=g.rush&&!g.rushLive&&p.stage==='empty';
+ const detail=firstPour?(zh?'按下面糊壶开表，拖到锅里绕一圈':'Press the jug to start, then circle the griddle'):
+  view.toastAge>0&&view.toast&&(!g.tutorial||view.toastAge>1.2)?view.toast:action.detail;
  label(detail,18,362,24,width,'#fff1d2','left');
- const prompt=t(action.key);
+ const prompt=firstPour?(view.toastAge>0&&view.toast===g.message?view.toast:
+  zh?'做对 +100 · 涂满 +50 · 连单加分':'Correct +100 · Full +50 · Chain bonus'):t(action.key);
  label([prompt,status,sauce].filter(Boolean).join('  ·  '),18,396,22,width,warning?'#ffab75':'#f4c581','left');
  if(g.tutorial){box(554,338,153,62,'#7c4f36');label('跳过教程',630,378,21,137);}
+ if(coat&&coat.value>0){
+  box(18,405,width-8,5,'#866146',2);
+  box(18,405,(width-8)*coat.value,5,coat.value===1?'#a9e39f':'#f4c581',2);
+ }
  patch(panCrop,phoneGriddle(g));
  box(0,744,720,106,'#452b1d',0);
  const desktop=view.ctx;view.ctx=c;

@@ -7,6 +7,7 @@ import {Game,foods,recipeText} from '../dist/js/systems/game.js';
 
 test('switching language translates active messages, all ingredients and a full double-egg order',()=>{
  const game=new Game(()=>.2);game.newCustomer();
+ game.target.recipe={batter:1,egg:2,scallion:1,sweet:1,crisp:1};
  const message=game.message;
  setLanguage('en');
  try{
