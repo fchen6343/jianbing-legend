@@ -1,3 +1,4 @@
+import {inHerbTray,serviceBadge,showReview} from '../ui.js';
 import {stampName} from '../systems/receipt.js';
 import {storyProgress} from '../systems/neighborhood.js';
 import {Cooking,Game,Food,foods,cookTimes,customerComment} from '../systems/game.js';
@@ -29,6 +30,10 @@ function trayCells(g:Game){
   return {id,x:10+(i%columns)*w,y:852+Math.floor(i/columns)*123,w,h:122};
  });
 }
+export function phoneHerbHit(g:Game,id:Food,x:number,y:number){
+ const cell=trayCells(g).find(box=>box.id===id);
+ return !!cell&&inHerbTray(id,x,y,cell);
+}
 const centerOf=(r:Rect)=>({x:r.x+r.w/2,y:r.y+r.h/2});
 // The order strip is not a crop of the wide canvas. Share exact cell bounds
 // between painting and taps, including the second row on large tickets.
@@ -42,6 +47,11 @@ export function portraitTicketCells(g:Game){
 export function portraitTicketFood(g:Game,x:number,y:number){
  if(y<245||y>=328)return;
  return portraitTicketCells(g).find(r=>contains(r,x,y))?.id;
+}
+// The ticket separates the iron from the street. Extend the iron only for
+// the direction and length of the pull. Never use this for a delivery hit.
+export function portraitPull(g:Game,x:number,y:number){
+ return mapPoint(phoneGriddle(g),panCrop,x,y);
 }
 export function portraitPoint(g:Game,x:number,y:number){
  if(g.tutorial&&contains(skipBox,x,y))return {x:172,y:259};
@@ -89,7 +99,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  if(g.theft&&!g.swatterActive){
   box(clawBox.x,clawBox.y,clawBox.w,clawBox.h,g.theft.slapped?'#44673e':'#ae4225');
   label(g.theft.slapped?'夹子收好啦':'快点夹子！ '+g.theft.remaining.toFixed(1),360,212,27,299);
- }else if(g.reaction){
+ }else if(g.reaction&&showReview(g)){
   const r=g.reaction;
   const title=r.shout||customerComment(r.customer,r.actual,r.taste);
   const review=[title,coatingReview(r,zh)].filter(Boolean).join(' · ');
@@ -104,7 +114,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   }else if(g.customers.length<=1){
    // During the first orders the street between the guest and the stall
    // owner is empty. Keep their faces, order and restock status visible.
-   const badge=r.stamp?'★ '+stampName(r.stamp,zh):r.bonus?'+'+r.bonus+(zh?' 连单分':' combo pts'):'';
+   const badge=serviceBadge(g,r,zh);
    const y=badge?110:125;
    box(195,y,342,badge?103:73,'#fff1d9f7');
    label(review,366,y+29,22,322,'#733d25');
@@ -144,7 +154,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  }
  const status=phoneHeat(p,zh),coat=coatingStatus(p,zh),sauce=coat?.text;
  const warning=p.heat>=p.scorchAt-8;
- const width=g.tutorial?518:684;
+ const width=g.tutorial?518:g.shortShiftAvailable?465:684;
  const firstPour=g.rush&&!g.rushLive&&p.stage==='empty';
  const detail=firstPour?(zh?'按下面糊壶开表，拖到锅里绕一圈':'Press the jug to start, then circle the griddle'):
   view.toastAge>0&&view.toast&&(!g.tutorial||view.toastAge>1.2)?view.toast:action.detail;
@@ -174,7 +184,8 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  const wood=view.background,seam=Math.round(wood.naturalHeight*.595);
  c.drawImage(wood,0,seam,wood.naturalWidth,wood.naturalHeight-seam,0,850,720,510);
  c.fillStyle='#50261147';c.fillRect(0,850,720,510);
- for(const cell of trayCells(g)){
+ const trays=trayCells(g);
+ for(const cell of trays){
   const {id,x,y,w}=cell,focus=action.focus.includes('food:'+id);
   const aspect=id==='batter'?1.14:id==='egg'?1.56:id==='sweet'||id==='chili'?1.12:3.3;
   const h=aspect<2?88:80,fw=Math.min(w-10,h*aspect);
@@ -185,4 +196,5 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   box(x+(w-plaque)/2,y+92,plaque,28,focus?'#ffde92':'#472719e5',12);
   label(empty?(zh?'补货':'Restock'):foodLabel(id,g.profile.mode==='tianjin'),x+w/2,y+114,21,plaque-10,focus?'#50311c':empty?'#ffc9ad':'#fff4da');
  }
+ if(action.key==='双料连撒'&&!g.paused)view.drawHerbLink(c,trays.filter(r=>r.id==='scallion'||r.id==='cilantro'));
 }

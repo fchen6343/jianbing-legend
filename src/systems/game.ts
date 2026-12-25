@@ -4,13 +4,14 @@ import {Pace} from './pace.js';
 import {OrderDeck} from './orders.js';
 import {StoryShift,storyCount} from './neighborhood.js';
 import {tickRotor} from './equipment.js';
-import {OrderReceipt,StampLevel,priceOrder,streakStamp} from './receipt.js';
+import {OrderReceipt,OpeningMove,StampLevel,priceOrder,streakStamp} from './receipt.js';
 import {foodLabel,getLanguage} from '../i18n.js';
 export const foods = [
  ['batter','面糊','#efcf84'],['egg','鸡蛋','#ffca46'],['scallion','葱花','#74a638'],['cilantro','香菜','#397842'],['sesame','芝麻','#f6dd9c'],['sweet','甜面酱','#814127'],['chili','辣椒酱','#ce472c'],['crisp','薄脆','#e5a243'],['ham','火腿','#d97d70'],['pork','里脊','#b97945'],['sausage','烤肠','#a94d30'],['lettuce','生菜','#83ad43'],['chicken','鸡柳','#dca154'],['youtiao','果子','#dba751']
 ] as const;
 export type Food = typeof foods[number][0];
 export type Recipe = Partial<Record<Food,number>>;
+const ticketPrice=(recipe:Recipe)=>8+Object.values(recipe).reduce((sum,n)=>sum+(n||0),0);
 export type Stage='empty'|'batter'|'egg'|'flipped'|'folding'|'folded'|'bagged';
 export function stockCapacity(id:Food){return id==='egg'?12:8;}
 export class Inventory {
@@ -118,6 +119,9 @@ export type Doneness='raw'|'ready'|'scorched'|'charred';
 export const cookTimes={ready:4,scorch:48,char:78} as const;
 export interface Taste {doneness:Doneness;}
 export class Cooking {
+ herbPairFor=0;
+ private twoFreshEggs=false;
+ get eggsTogether(){return this.twoFreshEggs&&this.eggLayers.length===2&&this.eggSpread===1;}
  flippedFor=1;
  stage:Stage='empty'; ingredients:Recipe={}; underside:Recipe={}; eggLayers:EggLayer[]=[]; heldEgg:HeldEgg|null=null; eggGrabX:number|null=null; eggLast:{x:number;y:number}|null=null; eggStrokeBreak=true; spread=0; batterSectors=Array<boolean>(16).fill(false); batterAngle:number|null=null; sauce=0; strokes:BrushMark[]=[];
  constructor(readonly meteredBrush=false,readonly heavyPlate=false,readonly brushLimit=1){}
@@ -200,6 +204,8 @@ export class Cooking {
   if(held.open<1)return false;
   // Stock and recipe change together only after a complete manual opening.
   if(!inventory.take('egg')){this.heldEgg=null;this.releaseEgg();return false;}
+  const first=this.eggLayers[0];
+  this.twoFreshEggs=this.eggLayers.length===1&&!first.broken&&!this.releasedStrokes.get(first)?.broken;
   this.ingredients.egg=(this.ingredients.egg||0)+1;this.underside.egg=(this.underside.egg||0)+1;
   this.eggLayers.push({x:held.x,y:held.y,age:0,spread:0,broken:false,loaded:false,covered:eggAreas.map(()=>false),strokes:[],painted:new Set()});
   this.heldEgg=null;this.releaseEgg();this.finishStroke();return true;
@@ -252,6 +258,13 @@ export class Cooking {
  }
  beginBrush(x:number,y:number){
   if(this.heldEgg)return;
+  // Remember contact, but don't paint a tap. A fast finger may move several
+  // sectors by the first pointermove, especially on the small title iron.
+  if(this.stage==='batter'){
+   const dx=(x-640)/205,dy=(y-505)/94,r=Math.hypot(dx,dy);
+   this.batterAngle=r>=.18&&r<=1?Math.atan2(dy,dx):null;
+   return;
+  }
   const point=coatingPoint(x,y);
   if(!point){this.endStroke();return;}
   // The pointer can already be past the yolk by the first move event.
@@ -349,7 +362,23 @@ export class Cooking {
    if(this.batterTrail.length>48)this.batterTrail.shift();
    this.batterTip={x,y};
   }
-  const angle=Math.atan2(dy,dx);const mark=(a:number)=>{const positive=(a+Math.PI*2)%(Math.PI*2);this.batterSectors[Math.floor(positive/(Math.PI*2)*16)%16]=true;};mark(angle);if(this.batterAngle!==null){let delta=angle-this.batterAngle;delta=Math.atan2(Math.sin(delta),Math.cos(delta));if(Math.abs(delta)<=Math.PI/2){const steps=Math.ceil(Math.abs(delta)/(Math.PI/32));for(let i=1;i<=steps;i++)mark(this.batterAngle+delta*i/steps);}}this.batterAngle=angle;this.spread=this.batterSectors.filter(Boolean).length/16;if(this.spread===1)this.stage='egg';}
+  const angle=Math.atan2(dy,dx);
+  const mark=(a:number)=>{
+   const positive=(a+Math.PI*2)%(Math.PI*2);
+   this.batterSectors[Math.floor(positive/(Math.PI*2)*16)%16]=true;
+  };
+  mark(angle);
+  if(this.batterAngle!==null){
+   const delta=angle-this.batterAngle,turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+   if(Math.abs(turn)<=Math.PI/2+.00001){
+    const steps=Math.ceil(Math.abs(turn)/(Math.PI/32));
+    for(let i=0;i<steps;i++)mark(this.batterAngle+turn*i/steps);
+   }
+  }
+  this.batterAngle=angle;
+  this.spread=this.batterSectors.filter(Boolean).length/16;
+  if(this.spread===1)this.stage='egg';
+ }
  canFlip(requiredEggs=1,complete=false){
   if(this.stage!=='egg'||this.spread<1||this.heldEgg)return false;
   const count=this.ingredients.egg||0;
@@ -493,6 +522,32 @@ export class Game {
  reaction:{craft:ReturnType<typeof craftResult>;shout:string;points:number;customer:Customer;actual:Recipe;taste:Taste;earned:number;bonus:number;receipt:OrderReceipt;stamp:StampLevel;slot:number;age:number}|null=null;
  inventory:Inventory;
  cleanServed=0;
+ movesEarned=0;
+ // Tie the invitation to the real story ticket, not total sales or streak.
+ // A mistake repeats this ticket, and a reload restores it from the story mask.
+ get openingMove():OpeningMove|null{
+  if(!this.guidedOrder||this.story?.step!==1||this.tutorial||this.rush)return null;
+  const c=this.target;
+  if(!c||c.storySlot!==this.openingCompleted)return null;
+  if(c.storySlot===1&&c.recipe.scallion&&c.recipe.cilantro)return 'herbs';
+  if(c.storySlot===2)return 'sweep';
+  if(c.storySlot===3&&c.recipe.egg===2)return 'eggs';
+  return null;
+ }
+ // The next ticket is already on the counter. Quote it using the same
+ // arithmetic as a real handoff, without advancing the streak or wallet.
+ get openingCeiling(){
+  const move=this.openingMove,c=this.target;
+  if(!move||!c)return null;
+  return priceOrder({base:ticketPrice(c.recipe),move,correct:true,taste:{doneness:'ready'},
+   warmth:100,charring:0,streak:this.streak+1,full:true,practice:false}).earned;
+ }
+ get achievedMove(){
+  const move=this.openingMove,p=this.cooking;
+  if(move==='herbs'&&p.herbPairFor===this.target?.id)return move;
+  if(move==='eggs'&&p.eggsTogether)return move;
+  return undefined;
+ }
  closedEarly=false;
 
  pans:Cooking[]=[];activePan=0;private panOrders:number[]=[];
@@ -531,6 +586,16 @@ export class Game {
   this.closedEarly=true;this.paused=false;this.time=0;this.ended=true;return true;
  }
 
+ // On the four starter orders, a player can tap a forgotten topping
+ // before packing. A real portion is still needed. Keep the same pan,
+ // coating, time on the iron and opportunity to earn the original price.
+ get foldOmissions():Food[]{
+  const p=this.cooking,c=this.target;
+  if(!this.started||this.paused||this.ended||!this.guidedOrder||!c||
+     (p.stage!=='folded'&&p.stage!=='folding'))return [];
+  return (['sweet','scallion','cilantro','crisp'] as Food[]).filter(id=>
+   (p.ingredients[id]||0)<(c.recipe[id]||0));
+ }
  get requiredEggs(){const ticket=this.target;return ticket?(ticket.recipe.egg??0):1;}
  // A second touch can reload an existing brush. It must not silently
  // order another scoop or spend the last portion of an ingredient.
@@ -581,6 +646,10 @@ export class Game {
    !this.cooking.heldEgg&&['sweet','chili','youtiao','crisp','chicken','sausage','ham','pork','lettuce'].includes(id))
   return '这单不加蛋，先翻面';
  if(!this.availableFoods.some(f=>f[0]===id))return '天津模式不提供这种配料';
+ if(this.foldOmissions.includes(id)){
+  if(this.inventory.stock[id]<1)return '用完了，叫右侧老板补货';
+  this.cooking.undoFold();
+ }
  const message=this.cooking.add(id,this.inventory,this.flipperActive&&!!this.target);
  if(this.rush&&id==='batter'&&this.cooking.stage==='batter')this.rushLive=true;
  return this.profile.mode==='tianjin'?message.replace('薄脆','果篦儿'):message;
@@ -636,7 +705,7 @@ export class Game {
   const points=this.rush?.deliver(cleanOrder,craft.full,this.orderTime)??0;
   if(this.rush)this.pace?.record(this.rush.orders,this.rush.score,this.rush.duration-this.time);
   this.orderTime=0;
-  const base=8+Object.values(c.recipe).reduce((sum,n)=>sum+(n||0),0);
+  const base=ticketPrice(c.recipe);
   const rating=refused?0:Math.max(5,(correct?Math.round(65+25*c.patience/c.max+10*this.servingWarmth/100):20)-(taste.doneness==='scorched'?19:0));
   this.streak=cleanOrder&&!this.tutorial?this.streak+1:0;
   this.bestStreak=Math.max(this.bestStreak,this.streak);
@@ -648,7 +717,9 @@ export class Game {
    if(!this.rush)this.profile.recordStreak=Math.max(this.profile.recordStreak,this.streak);
   }
   const chain=Math.max(0,this.streak-1),bonus=this.rush?0:Math.min(4,chain)*10;
-  const receipt=priceOrder({base,correct,taste,warmth:this.servingWarmth,charring:p.charring,streak:this.streak,full:craft.full,practice:this.tutorial||!!this.rush});
+  const move=oneStroke&&this.openingMove==='sweep'?'sweep':this.achievedMove;
+  const receipt=priceOrder({base,move,correct,taste,warmth:this.servingWarmth,charring:p.charring,streak:this.streak,full:craft.full,practice:this.tutorial||!!this.rush});
+  if(receipt.move)this.movesEarned++;
   const earned=receipt.earned;
   this.bonusPoints+=bonus;
   const zh=getLanguage()==='zh';

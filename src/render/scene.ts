@@ -1,6 +1,6 @@
-import {stampName} from '../systems/receipt.js';
-import {firstView} from '../systems/first.js';
-import {rushGoalText,canSweep,idleGesture,openingRequest,restockStatus} from '../ui.js';
+import {moveLabel} from '../systems/receipt.js';
+import {firstView,circleToPour} from '../systems/first.js';
+import {batterGaps,showReview,serviceBadge,brushBeforeFold,rushGoalText,canSweep,idleGesture,openingRequest,restockStatus} from '../ui.js';
 import {storyProgress,storyGuest} from '../systems/neighborhood.js';
 import {drawFixture} from './workshop.js';
 import {CounterStock,drawProp,drawIron} from './counter.js';
@@ -183,7 +183,7 @@ export class Scene {
  ctx:CanvasRenderingContext2D;
  market:HTMLImageElement;trayFood:HTMLImageElement;background:HTMLImageElement;
  neighbors:HTMLImageElement;foodAtlas:HTMLImageElement;hands:HTMLImageElement;kitchen:HTMLImageElement;
- carrying=false;sweeping=false;
+ carrying=false;sweeping=false;priming=false;reduced=false;ringGuide=true;
  idleSeconds=0;
  hits:Hit[]=[];clock=0;pointer={x:-100,y:-100};dragging=false;toolAngle=0;muted=false;tutorialDone=false;
  refillPrevious=0;refillFlash=0;flipAge=1;toast='';toastAge=0;touchFocus='';touchAge=0;effects:Effect[]=[];
@@ -310,7 +310,9 @@ export class Scene {
    }else if(g.guidedOrder&&selected){
     const width=g.profile.shop?133:portrait?181:162;
     this.panel(x-width/2,portrait?261:269,width,portrait?49:38,'#fff1d8f5',10);
-    this.text(openingRequest(g,isChinese),x,portrait?293:294,portrait?23:18,'#71381b','center',width-12,true);
+    const deliver=g.cooking.stage==='bagged'||this.carrying||g.openingMove==='sweep'&&canSweep(g);
+    const words=deliver?(isChinese?'递给我！':'Serve here'):openingRequest(g,isChinese);
+    this.text(words,x,portrait?293:294,portrait?23:18,'#71381b','center',width-12,true);
    }else if('recipe' in v){
     const entries=Object.entries(v.recipe as Record<string,number>).filter(([id])=>id!=='batter');
     this.panel(x-59,269,118,35,'#fff1d8eb',8);
@@ -349,6 +351,8 @@ export class Scene {
  }
  const p=g.cooking;
  if(!portrait&&g.started&&!g.ended&&p.stage!=='empty')this.drawCookingStatus(p);
+ if(circleToPour(g))this.drawPourGuide(g);
+ if(!portrait&&action.key==='双料连撒'&&!g.paused)this.drawHerbLink(c,['scallion','cilantro'].map(id=>stationRect(foods.findIndex(([f])=>f===id))));
  const goal=p.stage==='folded'?1:p.stage==='folding'?p.foldProgress:0;
  if(p.stage==='folded'||p.stage==='folding'){
   if(this.foldFaces?.dish!==p)this.visibleFold=p.stage==='folded'?Math.min(1,p.foldTime/.22):0;
@@ -369,7 +373,7 @@ export class Scene {
  else if(p.stage==='folding'||p.stage==='folded'){
   const spring=p.stage==='folded'&&p.foldTime<.22?Math.sin(p.foldTime/.22*Math.PI)*(1-p.foldTime/.22):0;
   c.translate(640,516);c.scale(1+.045*spring,1-.08*spring);c.translate(-640,-516);
-  this.drawWrapped(p,this.visibleFold);
+  if(!this.carrying)this.drawWrapped(p,this.visibleFold);
  }
  else this.drawPancake(p,p.stage==='egg'||turn<.5);c.restore();
  if(p.stage!=='bagged')this.drawVapour(p);
@@ -426,9 +430,13 @@ export class Scene {
  const labelX=Math.max(72,Math.min(1208,hx));this.panel(labelX-70,hy-56,140,23,th.slapped?'#e2ebc4':'#ffe3ab',7);this.text(th.slapped?'夹子收好啦':'快点夹子！ '+th.remaining.toFixed(1),labelX,hy-40,11,'#663b27','center',132);if(!th.slapped){this.hit('slap',hx-38,hy-29,76,70);this.hit('slap',sx-24,sy-19,49,51);}
  }
  }
- if(p.stage==='batter'){c.save();c.lineWidth=3;for(let i=0;i<16;i++){c.strokeStyle=p.batterSectors[i]?'#c7e5a0':'#ffe9b580';c.beginPath();c.ellipse(640,505,146,65,0,i/16*Math.PI*2+.035,(i+1)/16*Math.PI*2-.035);c.stroke();}const a=rotorWorking(g)?p.rotorAngle:((p.batterSectors.indexOf(false)+.5)/16)*Math.PI*2;c.fillStyle='#fff5c1';c.beginPath();c.arc(640+Math.cos(a)*146,505+Math.sin(a)*65,6,0,Math.PI*2);c.fill();c.strokeStyle='#795339';c.lineWidth=2;c.stroke();c.restore();}
+ if(p.stage==='batter'){
+  const auto=rotorWorking(g);
+  if(this.ringGuide||g.tutorial||auto)this.drawBatterRing(p,auto?p.rotorAngle:undefined);
+  if(!auto)this.drawWetEdge(p);
+ }
  this.drawRotor(g);
- if(!g.paused&&!this.dragging&&p.canFlip(g.requiredEggs,g.tutorial)&&!g.flipperActive&&(!p.ingredients.egg||p.eggSpread===1)){
+ if(!g.paused&&!this.dragging&&action.focus.includes('flip')&&p.canFlip(g.requiredEggs,g.tutorial)&&!g.flipperActive&&(!p.ingredients.egg||p.eggSpread===1)){
   c.save();c.lineCap='round';c.lineJoin='round';
   for(const direction of [-1,1]){
    const x=640+direction*(229+4*Math.cos(this.clock*5)),y=503;
@@ -443,12 +451,12 @@ export class Scene {
   c.save();c.lineWidth=2;c.strokeStyle='#773d19';c.fillStyle='#ffedaa';
   c.beginPath();c.arc(gap.x,gap.y,5+Math.sin(this.clock*4),0,2*Math.PI);c.fill();c.stroke();c.restore();
  }
- this.drawFoldGuide(g,action.focus.includes('fold:edge')||(!g.tutorial&&p.canFold()));
+ this.drawFoldGuide(g,!brushBeforeFold(g)&&(action.focus.includes('fold:edge')||(!g.tutorial&&p.canFold())));
  const brushing=p.stage==='flipped'&&!!(p.ingredients.sweet||p.ingredients.chili);
  if(brushing&&this.dragging&&insideGriddle(this.pointer.x,this.pointer.y)){
   this.drawSauceBrush(this.pointer.x,this.pointer.y,this.toolAngle,p.activeSauce==='chili'?'#ae321a':'#60301e',p);
  }
- const demo=idleGesture(g,this.idleSeconds,action);
+ const demo=!this.ringGuide&&!g.tutorial&&p.stage==='batter'?null:idleGesture(g,this.idleSeconds,action);
  if(demo)this.drawGesture(demo,brushing?p.activeSauce:undefined);
  if(this.dragging&&!p.heldEgg&&['batter','egg'].includes(p.stage)){
   c.save();c.beginPath();c.rect(335,405,610,210);c.clip();c.translate(this.pointer.x,this.pointer.y);
@@ -497,19 +505,16 @@ export class Scene {
   this.text('跳过教程',172,265,14,'#803b25');this.hit('skip',40,243,265,35);
  const focus=action.focus[0],h=focus==='egg:crack'?{x:585,y:464,w:110,h:65}:focus==='egg:open'&&p.heldEgg?{x:p.heldEgg.x-55,y:p.heldEgg.y-60,w:110,h:65}:focus==='scrape'?(p.stage==='batter'||brushing?undefined:{x:575,y:460,w:130,h:60}):this.hits.find(v=>v.id===focus);if(h){const x=h.x+h.w/2,y=h.y-12-Math.sin(this.clock*4)*4;this.path([[x-10,y-15],[x+10,y-15],[x,y]],'#fff1b5','#a8662f');if(!focus.startsWith('food:')&&(focus!=='fold:edge'||!p.foldDragging))this.focusRing(h);}}
 
- if(!portrait&&g.reaction&&!g.ended&&!g.paused){
+ if(!portrait&&g.reaction&&showReview(g)&&!g.ended&&!g.paused){
   const reaction=g.reaction,x=customerX(reaction.slot,g.profile.shop);
   c.save();c.globalAlpha=Math.min(1,(2.8-reaction.age)*3);
-  const zh=getLanguage()==='zh',hasBonus=!!(reaction.bonus||reaction.stamp);
+  const zh=getLanguage()==='zh',badge=serviceBadge(g,reaction,zh);
   const noteX=g.rush?631:g.customers.length<=1?741:Math.max(485,Math.min(965,x));
-  this.panel(noteX-157,149,314,hasBonus?77:55,'#fff5dff7',13);
+  this.panel(noteX-157,149,314,badge?77:55,'#fff5dff7',13);
   const title=reaction.shout||customerComment(reaction.customer,reaction.actual,reaction.taste);
   this.text([title,coatingReview(reaction,zh)].filter(Boolean).join(' · '),noteX,170,14,'#583b2d','center',294,true);
   this.text(serviceLine(g,reaction,zh),noteX,192,14,'#27543d','center',294,true);
-  if(hasBonus){
-   const star=reaction.stamp?'★ '+stampName(reaction.stamp,zh)+'  ·  ':'';
-   this.text(star+'+'+reaction.bonus+(zh?' 连单分':' combo pts'),noteX,215,14,'#a13c1a','center',294,true);
-  }
+  if(badge)this.text(badge,noteX,215,14,'#a13c1a','center',294,true);
   c.restore();
  }
 
@@ -579,7 +584,7 @@ export class Scene {
   c.clearRect(0,0,this.canvas.width,this.canvas.height);
   c.save();c.translate(-firstView.x,-firstView.y);
   drawIron(c,this.market);this.drawPancake(p);
-  if(p.stage==='batter'){
+  if(p.stage==='batter'&&this.ringGuide){
    const index=p.batterSectors.indexOf(false);
    const a=this.dragging||p.spread||reduced?(index+.5)*Math.PI/8:this.clock*2.7;
    c.lineCap='round';
@@ -593,7 +598,39 @@ export class Scene {
     c.strokeStyle='#ffcd63';c.lineWidth=7;c.stroke();
     this.handArt(0,x-34,y-25,124,112);
    }
-   this.ellipse(x,y,10,10,'#86431b');this.ellipse(x,y,7,7,'#fff8bf');
+   if(!batterGaps(p).length){this.ellipse(x,y,10,10,'#86431b');this.ellipse(x,y,7,7,'#fff8bf');}
+  }
+  this.drawWetEdge(p,reduced);
+  c.restore();
+ }
+ private drawWetEdge(p:Cooking,reduced=this.reduced){
+  const gaps=batterGaps(p);
+  if(!gaps.length)return;
+  // Glints sit on the exposed iron inside the actual indentation. They
+  // remain visible with the ring hidden, even on a small touch screen.
+  const c=this.ctx,light=reduced ? .82 : .76+.21*Math.sin(this.clock*6);
+  c.save();c.lineCap='round';
+  for(const sector of gaps){
+   const a=(sector+.5)*Math.PI/8;
+   c.beginPath();c.ellipse(640,502,173,75,0,a-.115,a+.115);
+   c.lineWidth=13;c.strokeStyle='#74390eac';c.stroke();
+   c.globalAlpha=light;c.lineWidth=8;c.strokeStyle='#ffce5a';c.stroke();
+   c.globalAlpha=1;
+   this.ellipse(640+Math.cos(a)*173,502+Math.sin(a)*75,5,4,'#fff8c3');
+  }
+  c.restore();
+ }
+ private drawBatterRing(p:Cooking,rotor?:number){
+  const c=this.ctx;
+  c.save();c.lineWidth=3;
+  for(let i=0;i<16;i++){
+   c.strokeStyle=p.batterSectors[i]?'#c7e5a0':'#ffe9b580';
+   c.beginPath();c.ellipse(640,505,146,65,0,i*Math.PI/8+.035,(i+1)*Math.PI/8-.035);c.stroke();
+  }
+  if(rotor!==undefined||!batterGaps(p).length){
+   const a=rotor??(p.batterSectors.indexOf(false)+.5)*Math.PI/8;
+   this.ellipse(640+Math.cos(a)*146,505+Math.sin(a)*65,6,6,'#fff5c1');
+   c.strokeStyle='#795339';c.lineWidth=2;c.stroke();
   }
   c.restore();
  }
@@ -797,6 +834,45 @@ export class Scene {
   }
   c.restore();
  }
+ private drawPourGuide(g:Game){
+  const c=this.ctx,move=g.openingMove,zh=getLanguage()==='zh',teach=g.guidedOrder;
+  const a=this.priming?Math.atan2((this.pointer.y-505)/94,(this.pointer.x-640)/205):
+   this.reduced?-.48:this.clock*2.8;
+  const x=640+Math.cos(a)*146,y=505+Math.sin(a)*65;
+  c.save();c.lineCap='round';
+  c.globalAlpha=teach||this.priming?1:.62;
+  if(this.ringGuide){
+   c.lineWidth=2.6;c.strokeStyle='#ffedb575';
+   for(let i=0;i<16;i++){
+    c.beginPath();c.ellipse(640,505,146,65,0,i*Math.PI/8+.038,(i+1)*Math.PI/8-.038);c.stroke();
+   }
+   c.shadowColor='#271303';c.shadowBlur=4;
+   c.lineWidth=4;c.strokeStyle='#ffde89';c.beginPath();c.ellipse(640,505,146,65,0,a-.84,a);c.stroke();
+   this.ellipse(x,y,this.priming?11:7,this.priming?8:6,'#fff1af');
+  }
+  if(teach||this.priming){
+   const start=zh?(g.openingCompleted?'绕圈再摊一张':'绕圈摊第一张'):'Circle to start';
+   this.text(this.priming?(zh?'顺着圈滑动':'Keep circling'):start,640,move?502:513,23,'#fff6de','center',240,true);
+   if(move)this.text(moveLabel(move,zh)+' +¥1',640,531,18,'#ffdc8b','center',220,true);
+  }
+  c.restore();
+ }
+ drawHerbLink(c:CanvasRenderingContext2D,boxes:Rect[]){
+  if(boxes.length!==2)return;
+  const [a,b]=boxes,down=b.y>a.y;
+  // Run the cue between the real tray centres on either layout, clear of labels.
+  const x=down?a.x+a.w*.48:(a.x+a.w+b.x)/2;
+  const y=down?(a.y+a.h+b.y)/2:a.y+a.h*.37;
+  const d=down?21:40;
+  c.save();c.translate(x,y);if(down)c.rotate(Math.PI/2);
+  c.lineCap='round';c.lineJoin='round';
+  c.beginPath();c.moveTo(-d,0);c.lineTo(d,0);c.moveTo(d-10,-9);c.lineTo(d,0);c.lineTo(d-10,9);
+  c.strokeStyle='#653819';c.lineWidth=10;c.stroke();
+  c.strokeStyle='#ffdd78';c.lineWidth=5;c.stroke();
+  const u=this.reduced?0:Math.min(1,(this.clock%1.4)*1.05);
+  c.beginPath();c.arc(-d+2*d*u,0,6,0,Math.PI*2);c.fillStyle='#fff6c8';c.fill();
+  c.strokeStyle='#9b521c';c.lineWidth=2;c.stroke();c.restore();
+ }
  private drawCookingStatus(p:Cooking){
   const zh=getLanguage()==='zh',state=p.doneness;
   const labels={raw:zh?'生饼':'Raw',ready:zh?'已熟':'Ready',scorched:zh?'焦边':'Scorched',charred:zh?'焦糊':'Burnt through'};
@@ -875,7 +951,7 @@ export class Scene {
   const c=this.ctx; c.save();c.beginPath();
   if(p.stage==='batter'){
    const points=Array.from({length:32},(_,i)=>{
-    const a=i*Math.PI/16,k=Math.floor(i/2),covered=Number(p.batterSectors[k])*.5+Number(p.batterSectors[(k+15)%16])*.25+Number(p.batterSectors[(k+1)%16])*.25,r=58+144*covered;
+    const a=(i+.5)*Math.PI/16,k=Math.floor(i/2),covered=Number(p.batterSectors[k])*.5+Number(p.batterSectors[(k+15)%16])*.25+Number(p.batterSectors[(k+1)%16])*.25,r=58+144*covered;
     return {x:640+Math.cos(a)*r,y:502+Math.sin(a)*r*.435};
    });
    c.moveTo((points[31].x+points[0].x)/2,(points[31].y+points[0].y)/2);

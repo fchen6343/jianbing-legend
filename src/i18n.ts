@@ -8,6 +8,27 @@ export function initialLanguage(saved:string|null,system:string):Language{
  return /^zh(-|$)/i.test(system)?'zh':'en';
 }
 const english: Record<string,string> = {
+ '还缺配料':'Missing topping',
+ '蛋拖到饼心，横拉开壳再划回来':'Drag an egg to the center, pull sideways, then back',
+ '补齐饼边':'Finish the edge',
+ '沿发亮的缺口补一划':'Swipe over the lit gap',
+ '直接在锅里绕圈，也能从壶起手':'Circle the iron or drag from the jug',
+ '面糊用完了':'Out of batter',
+ '点右侧老板补货':'Tap the vendor on the right',
+ '补货车正在路上':'Supplies on the way',
+ '双料连撒':'Herb swipe',
+ '第 2 张 · 双料连撒':'2 · Herb swipe',
+ '第 3 张 · 一笔出餐':'3 · Fold & serve',
+ '第 4 张 · 双蛋同摊':'4 · Twin eggs',
+ '摊好蛋，从葱花划到香菜':'After the egg, swipe across both herbs',
+ '别放香菜，饼底上划递给老李':'No cilantro. Fold up to Mr Li',
+ '从葱花划到香菜，也能分开点':'Swipe across both herbs or tap each',
+ '再来一颗蛋':'Add another egg',
+ '双蛋同摊':'Twin eggs',
+ '先打两颗蛋，再一起摊满':'Crack both eggs, then spread together',
+ '一笔出餐':'Fold & serve',
+ '从饼底向上划到老李，松手递出':'Pull the edge up to Mr Li and release',
+ '从饼底上划到客人，或用纸袋递出':'Pull up to the guest or use the bag',
  "夹走多放的料":"Remove extra filling",
  "点小票里的红色食材，可取下一份":"Tap a red filling on the ticket to lift one off",
 

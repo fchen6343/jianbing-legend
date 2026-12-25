@@ -1,6 +1,8 @@
+import {foodLabel,getLanguage} from './i18n.js';
 import {rotorWorking} from './systems/equipment.js';
 import {Game,Cooking,Food,foods,cookTimes,stockCapacity,isPlain,theftReach,foldTarget,missingBrush} from './systems/game.js';
-import {receiptLine} from './systems/receipt.js';
+import {receiptLine,stampName} from './systems/receipt.js';
+import {circleToPour,wantsHerbPair} from './systems/first.js';
 export {foldTarget};
 export function rushGoalText(g:Game,zh:boolean){
  const pace=g.pace;
@@ -52,6 +54,23 @@ export function serviceLine(g:Game,r:NonNullable<Game['reaction']>,zh:boolean){
  const combo=Math.min(5,g.rush.chain-1)*10,skill=r.craft.full?50:0,speed=r.points-100-combo-skill;
  return ['+'+r.points+(zh?' 分':' pts'),skill?(zh?'涂满 +50':'Full +50'):'',speed?(zh?'快手 +':'Speed +')+speed:'',combo?(zh?'连单 +':'Chain +')+combo:''].filter(Boolean).join(' · ');
 }
+export function showReview(g:Game){
+ // The next pan is playable immediately. Don't keep pitching it once the
+ // player has accepted it, or change the duration in the timed challenge.
+ return !g.guidedOrder||g.cooking.stage==='empty';
+}
+export function serviceBadge(g:Game,r:NonNullable<Game['reaction']>,zh:boolean){
+ if(g.rush||g.tutorial)return '';
+ if(r.stamp)return '★ '+stampName(r.stamp,zh)+(r.bonus?'  ·  +'+r.bonus+(zh?' 连单分':' combo pts'):'');
+ if(r.customer.storySlot===0&&g.openingMove==='herbs'&&g.streak===1){
+  return (zh?'下一张最高 ¥':'Next up to ¥')+g.openingCeiling+(zh?' · 连对有小费':' · Chain tip!');
+ }
+ const combo=r.bonus?'+'+r.bonus+(zh?' 连单分':' combo pts'):'';
+ if(combo&&g.streak===2&&g.profile.recordStreak<3&&g.openingMove==='sweep'){
+  return combo+(zh?' · 再对一张拿贴纸':' · 1 more for ★');
+ }
+ return combo;
+}
 export function serviceStats(g:Game,step:number,zh:boolean):[string,string][]{
  const seconds=Math.ceil(g.time);
  const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
@@ -76,6 +95,24 @@ export function rimGrab(p:Point){
 export function rimSweep(start:Point,end:Point){
  const inward=(end.x-start.x)*Math.sign(griddle.x-start.x);
  return rimGrab(start)&&inward>=74&&Math.abs(end.y-start.y)<65&&insideGriddle(end.x,end.y);
+}
+// Only a stroke which already touched the iron can use the small lip.
+// Leaving it completely still breaks contact and prevents a painted bridge.
+export function brushContact(p:Point){
+ const r=Math.hypot((p.x-640)/205,(p.y-505)/94);
+ if(!Number.isFinite(r)||r>1.12)return null;
+ if(r<=1)return p;
+ return {x:640+(p.x-640)*.998/r,y:505+(p.y-505)*.998/r};
+}
+// A swift tray-to-iron motion can pass through the centre between samples.
+// Project the contact onto that actual path. The player still has to pull
+// the shell apart and return to the yolk to start spreading the egg.
+export function carriedEggContact(start:Point,end:Point){
+ if(!insideGriddle(end.x,end.y))return null;
+ const dx=end.x-start.x,dy=(end.y-start.y)*1.45;
+ const k=Math.max(0,Math.min(1,((640-start.x)*dx+(502-start.y)*1.45*dy)/(dx*dx+dy*dy||1)));
+ const x=start.x+k*dx,y=start.y+k*(end.y-start.y);
+ return Math.hypot(x-640,(y-502)*1.45)<34?{x,y}:null;
 }
 export function yolkCrossing(start:Point,end:Point,yolk:Point){
  // A fast return through the yolk can fall between two pointer samples.
@@ -119,9 +156,39 @@ const stations:Record<Food,Rect>={
  lettuce:{x:944,y:543,w:314,h:67}, youtiao:{x:944,y:615,w:314,h:67},
 };
 export function stationRect(index:number):Rect{return stations[foods[index][0]];}
+// Require a deliberate entry into the other tray, not a tremor on its rim.
+export function inHerbTray(food:Food,x:number,y:number,box=stations[food]){
+ const u=(x-box.x)/box.w,v=(y-box.y)/box.h;
+ return u>=.12&&u<=.88&&v>=.14&&v<=.86;
+}
+// Swiping up a wet, unfinished order paints the bottom instead of sealing
+// the pancake with food still missing. The fold tool is always available.
+export function brushBeforeFold(g:Game){
+ const p=g.cooking;
+ return p.stage==='flipped'&&!!p.activeSauce&&p.sauce<1&&!canSweep(g);
+}
+export function pullToGuest(p:Cooking,from:Point,to:Point){
+ const grab=p.foldGrab;
+ if(!grab)return false;
+ const crease=grab.y-92;
+ if(from.y>crease&&to.y<crease){
+  const x=from.x+(to.x-from.x)*(from.y-crease)/(from.y-to.y);
+  return p.pullFold(x,crease);
+ }
+ return p.pullFold(to.x,to.y);
+}
 export const ticketSpace:Rect={x:386,y:329,w:508,h:59};
 export const toolIds=['scrape','flip','fold','bag','discard'] as const;
 export function toolRect(index:number):Rect{return {x:369+index*111,y:631,w:101,h:51};}
+
+// The last wet edges are the actual unpainted sectors. Never advance the
+// dough from the hint, or assume the remaining two sectors are adjacent.
+export function batterGaps(p:Cooking){
+ if(p.stage!=='batter'||p.spread<14/16)return [];
+ const gaps:number[]=[];
+ p.batterSectors.forEach((painted,i)=>{if(!painted)gaps.push(i);});
+ return gaps;
+}
 
 // A short, skippable demonstration in the same coordinate system as input.
 // These points are only drawn. They never enter the player's stroke history.
@@ -141,7 +208,15 @@ export function idleGesture(g:Game,seconds:number,action=nextAction(g)){
   point(foldTarget.x,foldTarget.y);point(foldTarget.x,foldTarget.y-110);
  }else if(action.focus.includes('scrape')){
   const gap=p.gapTarget;
-  if(gap){
+  if(p.stage==='batter'){
+   const first=Math.max(0,p.batterSectors.indexOf(false)),small=batterGaps(p).length>0;
+   const angle=(first+.5)*Math.PI/8;
+   const steps=small?6:32;
+   for(let i=0;i<=steps;i++){
+    const a=angle+(small?(i-3)*.115:i*Math.PI/16);
+    point(640+143*Math.cos(a),505+62*Math.sin(a));
+   }
+  }else if(gap){
    point(640+(gap.x-640)*.55,502+(gap.y-502)*.55);point(gap.x,gap.y);
   }else if(p.stage==='egg'&&p.eggLayers.length&&p.eggSpread<1){
    const egg=p.eggLayers.reduce((a,b)=>a.spread<=b.spread?a:b);
@@ -165,10 +240,24 @@ export function idleGesture(g:Game,seconds:number,action=nextAction(g)){
 export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
  const p=g.cooking,c=g.target;
  if(p.heldEgg)return eggAction(g,2);
- if(p.stage==='empty')return {step:1,key:'倒入面糊',detail:'从面糊壶拖到铁板，顺势绕圈',focus:['food:batter'],progress:0};
+ if(p.stage==='empty'){
+  if(!g.inventory.stock.batter&&!g.rush)return {step:1,key:'面糊用完了',detail:g.inventory.refill?'补货车正在路上':'点右侧老板补货',focus:['boss'],progress:0};
+  const move=g.openingMove;
+  const pour=circleToPour(g);
+  const [key,detail]=!pour?['倒入面糊','从面糊壶拖到铁板，顺势绕圈']:
+   move==='herbs'?['第 2 张 · 双料连撒','摊好蛋，从葱花划到香菜']:
+   move==='sweep'?['第 3 张 · 一笔出餐','别放香菜，饼底上划递给老李']:
+   move==='eggs'?['第 4 张 · 双蛋同摊','先打两颗蛋，再一起摊满']:
+   ['摊开煎饼','直接在锅里绕圈，也能从壶起手'];
+  return {step:1,key,detail,focus:['food:batter'],progress:0};
+ }
  if(p.stage==='batter'&&rotorWorking(g))return {step:1,key:'自动摊开中',detail:'旋转刮板正在绕圈，可先接单或补货',focus:[],progress:p.spread};
+ if(batterGaps(p).length)return {step:1,key:'补齐饼边',detail:'沿发亮的缺口补一划',focus:['scrape'],progress:p.spread};
  if(p.stage==='batter')return {step:1,key:'摊开煎饼',detail:'按住铁板绕圈移动，让面糊铺满',focus:['scrape'],progress:p.spread};
  if(p.stage==='egg'){
+  if(g.openingMove==='eggs'&&g.needsEgg&&p.eggSpread===0)return {
+   step:2,key:p.eggLayers.length?'再来一颗蛋':'双蛋同摊',detail:'先打两颗蛋，再一起摊满',focus:['food:egg'],progress:0
+  };
   if(c&&!g.requiredEggs&&!p.ingredients.egg){
    return g.flipperActive?
     {step:2,key:'无蛋自动翻面',detail:'这单不加蛋，摊匀就会翻面',focus:[],progress:1}:
@@ -178,13 +267,14 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
    if(g.needsEgg)return {step:2,key:'按订单加蛋',detail:'摊匀所有鸡蛋后自动翻面',focus:['food:egg'],progress:0};
    return {step:2,key:'摊匀后自动翻面',detail:'从蛋黄开始拖动，小料翻面后也能加',focus:['scrape'],progress:p.eggSpread};
   }
-  if(g.needsEgg)return {step:2,key:'按订单加蛋',detail:'点蛋盘拿蛋，饼面敲开，横拉蛋壳',focus:['food:egg'],progress:0};
+  if(g.needsEgg)return {step:2,key:'按订单加蛋',detail:g.openingMove==='herbs'?'蛋拖到饼心，横拉开壳再划回来':'点蛋盘拿蛋，饼面敲开，横拉蛋壳',focus:['food:egg'],progress:0};
   if(p.eggLayers.length&&p.eggSpread<1){
    const ready=p.canFlip(g.requiredEggs);
    return {step:2,key:'抹匀鸡蛋',detail:ready?'可以翻面了，补满蛋液有奖':'从蛋黄起手，向饼边一圈圈摊开',focus:ready?['scrape','flip']:['scrape'],progress:p.eggSpread};
   }
+  if(wantsHerbPair(g))return {step:2,key:'双料连撒',detail:'从葱花划到香菜，也能分开点',focus:['food:scallion','food:cilantro'],progress:1};
   const herbs=foods.filter(([id])=>['scallion','sesame','cilantro'].includes(id)&&(c?.recipe[id]||0)>(p.ingredients[id]||0)).map(([id])=>'food:'+id);
-  return herbs.length?{step:2,key:'撒上小料',detail:'现在撒煎出香味，翻面后也能加',focus:[...herbs,'flip'],progress:1}:
+  return herbs.length?{step:2,key:'撒上小料',detail:'现在撒煎出香味，翻面后也能加',focus:herbs,progress:1}:
    {step:2,key:'可以翻面了',detail:'从饼侧向内一铲，或点铲子翻面',focus:['flip'],progress:1};
  }
  if(p.stage==='flipped'){
@@ -204,10 +294,21 @@ export function nextAction(g:Game){if(g.tutorial)return tutorialAction(g);
    if(p.sauce===1&&missing)return {step:3,key:'刷匀酱料',detail:'两种酱各刷一笔就能拿满涂奖励',focus:['scrape'],progress:p.sauce};
    return sauceBrushAction(p.sauce,3);
   }
+  if(wantsHerbPair(g))return {step:3,key:'双料连撒',detail:'从葱花划到香菜，也能分开点',focus:needed,progress:0};
+  if(!needed.length&&canSweep(g)&&g.openingMove==='sweep'){
+   return {step:3,key:'一笔出餐',detail:'从饼底向上划到老李，松手递出',focus:['fold:edge'],progress:0};
+  }
   if(!needed.length&&canSweep(g)&&(!p.activeSauce||p.sauce===1)&&(g.rush||g.served)){
-   return {step:3,key:'向上折饼',detail:'也可从纸袋起手，划过饼心递给客人',focus:['fold:edge','bag'],progress:0};
+   return {step:3,key:'向上折饼',detail:'从饼底上划到客人，或用纸袋递出',focus:['fold:edge','bag'],progress:0};
   }
   return {step:3,key:needed.length?'补齐订单配料':'向上折饼',detail:needed.length?'发光的食材是这张订单还缺的':p.activeSauce&&p.sauce<1?'可直接上折，也能补满酱面拿奖励':'按住饼的下沿，向上拖拢',focus:needed.length?needed:['fold','fold:edge'],progress:0};
+ }
+ const missed=g.foldOmissions;
+ if(missed.length&&!p.foldDragging){
+  const id=missed[0],name=foodLabel(id,g.profile.mode==='tianjin'),zh=getLanguage()==='zh';
+  if(!g.inventory.stock[id])return {step:3,key:'还缺配料',detail:'点右侧老板补货',focus:['boss'],progress:0};
+  return {step:3,key:'还缺配料',detail:zh?'点'+name+'，展开补上':'Tap '+name+' to unfold and add it',
+   focus:[...missed.map(food=>'food:'+food),'fold'],progress:0};
  }
  if(p.stage==='folding')return foldAction(g);
  if(p.stage==='folded'&&g.protectRaw&&p.doneness==='raw')return waitForHeat(g);
@@ -295,7 +396,7 @@ export function openingRequest(g:Game,zh:boolean){
  if(order.egg===2)return zh?'双蛋加葱！':'Two eggs + scallions';
  if(order.cilantro)return zh?'葱花香菜都要！':'Both herbs, please!';
  if(order.scallion)return zh?'葱花，别放香菜':'No cilantro!';
- return zh?'单蛋，甜酱！':'Egg + sweet sauce!';
+ return g.profile.mode==='tianjin'?(zh?'单蛋甜酱果篦儿':'Egg, sweet, guobier'):(zh?'单蛋甜酱加薄脆':'Egg, sweet, crisp');
 }
 export function restockStatus(g:Game,zh:boolean){
  const low=g.availableFoods.filter(([id])=>g.inventory.stock[id]<=2).length;

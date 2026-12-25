@@ -8,11 +8,11 @@ import {Game,Cooking,Food,cookTimes,customerComment,missingBrush} from './system
 import {Sound,Cue,beatStep,beatWav} from './systems/audio.js';
 import {stampLevels,stampName} from './systems/receipt.js';
 import {rushCall} from './systems/rush.js';
-import {FirstPan,firstPoint,offerFirstPan} from './systems/first.js';
+import {FirstPan,firstPoint,offerFirstPan,PourArc,batterPoint,circleToPour,beginHerbSlide,wantsHerbPair} from './systems/first.js';
 import {RushRecord} from './systems/pace.js';
-import {rushResultText,canSweep,sweepFold} from './ui.js';
+import {brushContact,carriedEggContact,rushResultText,canSweep,sweepFold,pullToGuest,inHerbTray} from './ui.js';
 import {Scene} from './render/scene.js';
-import {drawPortrait,portraitPoint,portraitTicketFood} from './render/portrait.js';
+import {drawPortrait,portraitPoint,portraitPull,portraitTicketFood,phoneHerbHit} from './render/portrait.js';
 interface Portal {
  blocked:boolean;
  progress:(value:number)=>void;
@@ -46,6 +46,8 @@ let firstPaint=-Infinity;
 let pendingEdge:{x:number;y:number}|null=null;
 let pickup:'egg'|'spread'|'bag'|'flip'|'wrap'|null=null;
 let sweepPan:Cooking|null=null;
+let circleStart:PourArc|null=null,herbSlide:ReturnType<typeof beginHerbSlide>=null;
+let edgePass:{pan:Cooking;guest:number}|null=null;
 let queuedSweep:Cooking|null=null;
 let rimStart:{x:number;y:number}|null=null;
 let queuedBag:Cooking|null=null;
@@ -81,6 +83,7 @@ let savedLanguage:string|null=null;
 try{savedLanguage=localStorage.getItem('jianbing-legend:language');sound.muted=localStorage.getItem('jianbing-legend:muted')==='true';
  sound.musicOn=localStorage.getItem('jianbing-legend:music')!=='false';
  sound.callsOn=localStorage.getItem('jianbing-legend:calls')!=='false';
+ scene.ringGuide=firstScene.ringGuide=localStorage.getItem('jianbing-legend:ring-guide')!=='false';
 }catch{}
 setLanguage(initialLanguage(savedLanguage,globalThis.navigator?.language||'zh'));
 scene.tutorialDone=profile.tutorial;
@@ -164,7 +167,8 @@ function toolbar(){
   ]:[
    [bi('出餐','Served'),game.served],[bi('满意度','Rating'),rating],
    [bi('做对','Correct'),game.cleanServed],[bi('离开','Left'),game.lost],
-   [bi('满涂','Full spread'),game.crafted],[bi('手艺奖励','Skill bonus'),'¥'+game.crafted],
+   game.movesEarned?[bi('满涂 · 手艺','Full · Skill'),game.crafted+' · +¥'+game.crafted]:[bi('满涂','Full spread'),game.crafted],
+   game.movesEarned?[bi('新招奖励','Move bonus'),'+¥'+game.movesEarned]:[bi('手艺奖励','Skill bonus'),'¥'+game.crafted],
    [bi('最高连对','Best streak'),game.bestStreak],[bi('连单分','Combo pts'),game.bonusPoints],
   ];
   receipt.innerHTML=fields.map(([title,value])=>'<div>'+title+'<b>'+value+'</b></div>').join('');
@@ -209,7 +213,8 @@ function toolbar(){
  languageButton.textContent=bi('语言　中文 / English','Language　English / 中文');
  soundButton.textContent=bi('全部声音　','All sound　')+(sound.muted?bi('关','Off'):bi('开','On'));
  soundButton.setAttribute('aria-pressed',String(!sound.muted));
- for(const [id,label,on] of [['music',bi('背景音乐','Background music'),sound.musicOn],['calls',bi('摊主叫卖','Stall calls'),sound.callsOn]] as const){
+ for(const [id,label,on] of [['music',bi('背景音乐','Background music'),sound.musicOn],['calls',bi('摊主叫卖','Stall calls'),sound.callsOn],
+  ['ring-guide',bi('摊饼圆环','Spreading guide'),scene.ringGuide]] as const){
   element(id).textContent=label+'　'+(on?bi('开','On'):bi('关','Off'));
   element(id).setAttribute('aria-pressed',String(on));
  }
@@ -252,6 +257,7 @@ function saveNotice(){
 }
 function saveProgress(){const saved=saves.save();saveNotice();return saved;}
 function stopGesture(released=false){
+ circleStart=null;herbSlide=null;edgePass=null;scene.priming=false;
  pendingEdge=null;pickup=null;rimStart=null;deliveryPoint=null;sweepPan=null;scene.sweeping=false;scene.carrying=false;scene.dragging=false;
  dragging=false;eggDragging=false;returnToYolk=false;foldDragging=false;
  const pan=game.cooking;
@@ -287,7 +293,7 @@ function firstCaption(){
  if(!first)return;
  const p=first.pan;
  const hint=first.ready?bi('松手开摊！','Release to open!'):p.spread?
-  bi('补齐亮点 · '+Math.floor(p.spread*100)+'%','Fill the gaps · '+Math.floor(p.spread*100)+'%'):
+  bi('补齐饼边 · '+Math.floor(p.spread*100)+'%','Fill the gaps · '+Math.floor(p.spread*100)+'%'):
   bi('在锅上划一圈，直接开摊','Circle the griddle to start');
  element('first-tip').textContent=hint;
  firstCanvas.setAttribute('aria-label',bi('摊开第一张饼，或按回车直接开摊','Spread your first pancake, or press Enter to open'));
@@ -322,7 +328,8 @@ firstCanvas.addEventListener('pointerup',e=>{
  if(!first||firstFinger!==e.pointerId)return;
  moveFirst(e);stopFirst();
  if(first.ready)begin();
- else if(!first.pan.spread)element('first-tip').textContent=bi('按住亮点，沿圆圈拖动','Hold the dot and trace the circle');
+ else if(!first.pan.spread)element('first-tip').textContent=firstScene.ringGuide?
+  bi('按住亮点，沿圆圈拖动','Hold the dot and trace the circle'):bi('沿铁板边缘绕一圈','Circle the iron');
 });
 for(const kind of ['pointercancel','lostpointercapture'])firstCanvas.addEventListener(kind,e=>{
  if(firstFinger===(e as PointerEvent).pointerId)stopFirst();
@@ -577,15 +584,18 @@ pauseButton.addEventListener('pointerdown',e=>{
 pauseButton.addEventListener('click',()=>pauseService(true));
 let mutedByPlayer=sound.muted;
 soundButton.addEventListener('click',()=>{mutedByPlayer=!mutedByPlayer;sound.muted=mutedByPlayer;if(!sound.muted)sound.start();toolbar();try{localStorage.setItem('jianbing-legend:muted',String(sound.muted));}catch{}});
-for(const id of ['music','calls'] as const)element(id).addEventListener('click',()=>{
- const on=id==='music'?sound.musicOn=!sound.musicOn:sound.callsOn=!sound.callsOn;
+for(const id of ['music','calls','ring-guide'] as const)element(id).addEventListener('click',()=>{
+ let on:boolean;
+ if(id==='music')on=sound.musicOn=!sound.musicOn;
+ else if(id==='calls')on=sound.callsOn=!sound.callsOn;
+ else on=firstScene.ringGuide=scene.ringGuide=!scene.ringGuide;
  try{localStorage.setItem('jianbing-legend:'+id,String(on));}catch{}
  toolbar();
 });
-function position(e:PointerEvent){
+function position(e:PointerEvent,pull=false){
  const r=(portrait?phoneCanvas:canvas).getBoundingClientRect();
  const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
- return portrait?portraitPoint(game,x*720,y*1360):{x:x*1280,y:y*720};
+ return portrait?(pull?portraitPull:portraitPoint)(game,x*720,y*1360):{x:x*1280,y:y*720};
 }
 function pointerHit(p:{x:number;y:number},e?:PointerEvent){
  if(portrait&&e){
@@ -686,7 +696,8 @@ function onPress(e:PointerEvent){
  if(screen!=='service'||!game.started||game.ended||game.paused)return;
  const p=position(e),pan=game.cooking;last=p;scene.pointer=p;
  scene.idleSeconds=0;
- const id=pointerHit(p,e);
+ let id=pointerHit(p,e);
+ if(id?.startsWith('order:')&&game.foldOmissions.includes(id.slice(6) as Food))id='food:'+id.slice(6);
  if(id!=='discard')pendingDiscard=null;
  if(id==='skip'&&game.tutorial){begin(false);return;}
  sound.start();
@@ -696,6 +707,7 @@ function onPress(e:PointerEvent){
   return;
  }
  if(id==='fold:edge'&&tutorialAllows(game,id)){
+  if(canSweep(game))edgePass={pan,guest:game.target!.id};
   if(pan.stage==='flipped'&&pan.activeSauce){pendingEdge=p;capture(e);}
   else if(pan.beginFold(p.x,p.y)){foldDragging=true;capture(e);}
   else hint('按住饼的下沿，向上拖拢');
@@ -708,10 +720,15 @@ function onPress(e:PointerEvent){
   pickup='flip';rimStart=p;capture(e);return;
  }
  if(!id){
+  const ironTouch=Math.hypot((p.x-640)/205,(p.y-505)/94)<=1.17;
+  if(ironTouch&&circleToPour(game)){
+   circleStart=new PourArc(game,p);scene.priming=true;capture(e);return;
+  }
   if(pan.stage==='empty'&&insideGriddle(p.x,p.y)){
+   if(!game.inventory.stock.batter){hint(nextAction(game).detail);return;}
    hint(bi('先拖面糊壶到锅里，再绕一圈','Drag the batter jug onto the griddle, then circle'),1.2);return;
   }
-  if(!pan.heldEgg&&insideGriddle(p.x,p.y)&&toolEnabled(game,'scrape')&&tutorialAllows(game,'scrape')){
+  if(!pan.heldEgg&&(insideGriddle(p.x,p.y)||pan.stage==='batter'&&ironTouch)&&toolEnabled(game,'scrape')&&tutorialAllows(game,'scrape')){
    startStroke(p);capture(e);
   }
   return;
@@ -734,19 +751,31 @@ function onPress(e:PointerEvent){
  }
  if(id.startsWith('food:')){
   const food=id.slice(5) as Food,before=game.inventory.stock[food],held=pan.heldEgg;
+  const link=beginHerbSlide(game,food);
+  if(link?.redirect){
+   if(!pan.ingredients.scallion&&game.inventory.stock.scallion){
+    herbSlide=link;capture(e);hint(bi('这单不要香菜，滑到葱花','No cilantro. Slide to scallions'),.92);
+   }else hint(bi('这单不要香菜','No cilantro on this one'),.9);
+   return;
+  }
+  const topUp=game.foldOmissions.includes(food);
   const startingClock=!!game.rush&&!game.rushLive;
   const message=game.addFood(food);
   if(startingClock&&game.rushLive)previous=performance.now();
   const success=food==='egg'?held!==pan.heldEgg:game.inventory.stock[food]<before;
   if(!success){hint(message);sound.play('error');return;}
-  hint(message,game.rush ? .38 : .62,food==='egg'?'':id);
-  if(food==='egg'&&pan.heldEgg)pickup='egg';
+  if(topUp){queuedBag=null;queuedSweep=null;bagTarget=0;}
+  const toFold=game.guidedOrder&&canSweep(game)&&pan.sauce===1;
+  const response=toFold?nextAction(game).detail:topUp?bi('展开补上啦！','Added to the open pancake!'):message;
+  hint(response,toFold?1.15:game.rush ? .38 : .62,food==='egg'?'':id);
+  if(food==='egg'&&pan.heldEgg){pickup='egg';last=position(e,true);}
   if(food!=='egg'){
    const liquid=food==='batter'||food==='sweet'||food==='chili';
    cookSound(food==='crisp'?'crisp':liquid?'pour':'sprinkle');
    if(liquid)pickup='spread';
   }
-  if(pickup)capture(e);
+  herbSlide=link;
+  if(pickup||herbSlide)capture(e);
   drawService(0);return;
  }
  if(id.startsWith('customer:')){
@@ -807,53 +836,86 @@ function progressCues(){
   prior.eggs=pan.eggLayers.length;cookSound('spread');
   if(!game.needsEgg){
    sound.reward('egg');
-   hint(bi('摊蛋 100% · 可以翻面','Egg 100% · Ready to flip'),.65);
+   if(wantsHerbPair(game))hint(bi('摊蛋 100% · 从葱花划到香菜','Egg 100% · Swipe across both herbs'),.84);
+   else if(game.achievedMove==='eggs')hint(bi('摊蛋 100% · 双蛋同摊！','Egg 100% · Twin eggs!'),.84);
+   else if(nextAction(game).key==='撒上小料')hint(bi('摊蛋 100% · 趁热撒小料','Egg 100% · Sprinkle the herbs'),.65);
+   else hint(bi('摊蛋 100% · 可以翻面','Egg 100% · Ready to flip'),.65);
   }
  }
  if(pan.sauce===1&&!prior.sauce&&!missingBrush(pan)&&(!game.target?.recipe.chili||pan.ingredients.chili)&&(!game.target?.recipe.sweet||pan.ingredients.sweet)){
   prior.sauce=true;cookSound('brush');sound.reward('sauce');hint(bi('刷酱 100% · 涂匀了！','Sauce 100% · Even coat!'),.63);
  }
 }
+function hitNextHerb(e:PointerEvent,point:{x:number;y:number},id:Food){
+ if(!portrait)return inHerbTray(id,point.x,point.y);
+ const r=phoneCanvas.getBoundingClientRect();
+ return phoneHerbHit(game,id,(e.clientX-r.left)*720/r.width,(e.clientY-r.top)*1360/r.height);
+}
+function updateDelivery(e:PointerEvent){
+ const surface=portrait?phoneCanvas:canvas,r=surface.getBoundingClientRect();
+ deliveryPoint={x:(e.clientX-r.left)*surface.width/r.width,y:(e.clientY-r.top)*surface.height/r.height,
+  over:pointerHit(position(e),e)==='customer:'+game.target?.id};
+}
 function moveGesture(e:PointerEvent){
  if(portal?.blocked||screen!=='service'||game.paused)return;
  if(activePointer!==null&&activePointer!==e.pointerId)return;
- const p=position(e),pan=game.cooking,canCook=game.started&&!game.ended;
+ const p=position(e,!!edgePass||pickup==='wrap'||pickup==='egg'),pan=game.cooking,canCook=game.started&&!game.ended;
  scene.pointer=p;
  if(canCook&&activePointer===e.pointerId){
+  if(circleStart){
+   if(circleStart.advance(game,p)){
+    circleStart=null;scene.priming=false;dragging=true;
+    cookSound('pour');hint(bi('顺着圈继续摊','Keep circling'),.48,'food:batter');
+   }
+   last=p;return;
+  }
+  if(herbSlide&&hitNextHerb(e,p,herbSlide.other)){
+   const link=herbSlide;herbSlide=null;
+   if(link.finish()){
+    cookSound('sprinkle');
+    const reward=game.achievedMove==='herbs';
+    hint(link.redirect?bi('只撒葱花，正合适！','Just scallions!'):reward?bi('双料连撒！做对多拿 ¥1','Herb swipe! +¥1 if served right'):bi('葱花香菜，一划撒齐！','Two herbs in one swipe!'),.94,'food:'+link.other);
+    drawService(0);
+   }
+  }
   if(pickup==='wrap'&&sweepPan===pan){
    if(sweepFold(pan,last,p)){
     cookSound('fold');pickup=null;
     bagPress();
    }
   }
-  if(pickup==='bag'){
-   const surface=portrait?phoneCanvas:canvas,r=surface.getBoundingClientRect();
-   deliveryPoint={x:(e.clientX-r.left)*surface.width/r.width,y:(e.clientY-r.top)*surface.height/r.height,
-    over:pointerHit(p,e)==='customer:'+game.target?.id};
-  }
+  if(pickup==='bag')updateDelivery(e);
   if(pendingEdge){
    const direction=edgeDirection(pendingEdge,p);
    if(direction==='pending')return;
    const start=pendingEdge;pendingEdge=null;
    if(direction==='fold')foldDragging=pan.beginFold(start.x,start.y);
-   else startStroke({x:start.x,y:Math.min(570,start.y)});
+   else{edgePass=null;startStroke({x:start.x,y:Math.min(570,start.y)});}
   }
   if(pickup==='flip'&&rimStart&&rimSweep(rimStart,p)){
    pickup=null;rimStart=null;turnPancake();
   }else if(pickup==='spread'&&insideGriddle(p.x,p.y)){
    pickup=null;startStroke(p);
-  }else if(pickup==='egg'&&Math.hypot(p.x-640,(p.y-502)*2.35)<93&&openShell(p)){
-   pickup=null;
+  }else if(pickup==='egg'){
+   const contact=carriedEggContact(last,p);
+   if(contact&&openShell(contact))pickup=null;
   }
  }
- if(foldDragging&&canCook&&pan.pullFold(p.x,p.y)){
-  foldDragging=false;hint(nextAction(game).detail,.55);cookSound('fold');drawService(0);
+ if(foldDragging&&canCook&&(edgePass?pullToGuest(pan,last,p):pan.pullFold(p.x,p.y))){
+  foldDragging=false;cookSound('fold');
+  hint(edgePass?bi('继续拖到客人，松手递出','Keep dragging to your guest'):nextAction(game).detail,.6);
+  drawService(0);
+ }
+ if(edgePass?.pan===pan&&pan.stage==='folded'&&edgePass.guest===game.target?.id){
+  updateDelivery(e);
  }
  if(eggDragging&&canCook){
   const eggPull=p.x-(pan.eggGrabX??p.x);
   if(pan.pullEgg(p.x,p.y,game.inventory)){
    eggDragging=false;returnToYolk=true;scene.dropEgg(pan,eggPull);
-   hint('鸡蛋落到饼上了，从蛋黄开始摊匀',.55);cookSound('eggDrop');
+   if(game.openingMove==='eggs'&&game.needsEgg)hint(bi('先别摊，再敲一颗！','Crack another before spreading!'),.85);
+   else hint('鸡蛋落到饼上了，从蛋黄开始摊匀',.55);
+   cookSound('eggDrop');
   }
  }else if(returnToYolk&&canCook){
   // Opening the shell is a separate movement. Only pick up the yolk on
@@ -865,7 +927,11 @@ function moveGesture(e:PointerEvent){
    pan.drag(p.x,p.y,Math.hypot(p.x-crossed.x,p.y-crossed.y));
   }
  }else if(dragging&&canCook){
-  if(insideGriddle(p.x,p.y)){pan.drag(p.x,p.y,Math.hypot(p.x-last.x,p.y-last.y));progressCues();}
+  const point=pan.stage==='batter'?batterPoint(p.x,p.y):brushContact(p);
+  if(point){
+   scene.pointer=point;
+   pan.drag(point.x,point.y,Math.hypot(p.x-last.x,p.y-last.y));progressCues();
+  }
   else pan.endStroke();
  }
  if(dragging)scene.toolAngle+=((Math.max(-.5,Math.min(.5,(p.x-last.x)*.04)))-scene.toolAngle)*.25;
@@ -882,7 +948,13 @@ for(const surface of [canvas,phoneCanvas]){
  surface.addEventListener('pointerup',e=>{
   if(activePointer!==e.pointerId)return;
   const p=position(e);
-  if(p.x!==last.x||p.y!==last.y)moveGesture(e);
+  if(herbSlide||edgePass||pickup==='wrap'||pickup==='egg'||p.x!==last.x||p.y!==last.y)moveGesture(e);
+  // A regular release leaves the folded pancake on the iron. Only a
+  // deliberate drop on the same guest requests bagging and handoff.
+  if(edgePass&&edgePass.pan===game.cooking&&edgePass.pan.stage==='folded'&&
+     !game.paused&&!game.ended&&edgePass.guest===game.target?.id&&pointerHit(p,e)==='customer:'+edgePass.guest){
+   sweepPan=edgePass.pan;bagPress();
+  }
   if(pickup==='bag'&&!game.paused&&!game.ended){
    const id=pointerHit(p,e);
    if(id==='customer:'+game.target?.id){
@@ -929,7 +1001,9 @@ function drawService(dt:number){
  scene.idleSeconds=activePointer!==null||game.paused||reducedMotion?.matches?0:scene.idleSeconds+dt;
  scene.dragging=dragging;scene.muted=sound.muted;
  scene.sweeping=pickup==='wrap';
- scene.carrying=!!deliveryPoint&&game.cooking.stage==='bagged';
+ scene.reduced=!!reducedMotion?.matches;
+ scene.carrying=!!deliveryPoint&&(game.cooking.stage==='bagged'||
+  (edgePass?.pan===game.cooking&&game.cooking.stage==='folded'&&(deliveryPoint.over||deliveryPoint.y<(portrait?420:409))));
  scene.draw(game,dt,portrait);
  if(portrait)drawPortrait(phoneCanvas,scene,game);
  if(scene.carrying&&deliveryPoint)scene.drawHandOff(portrait?phoneCanvas:canvas,game.cooking,deliveryPoint);

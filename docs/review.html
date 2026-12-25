@@ -53,7 +53,7 @@ footer{padding:20px 0 46px;display:flex;gap:18px}
 <header><div class="wrap">
 <nav><a href="./"><span class="seal">煎</span>煎饼摊传奇</a><a href="./">试玩</a><a href="https://github.com/fchen6343/jianbing-legend/wiki">攻略</a><a href="https://github.com/fchen6343/jianbing-legend">GitHub</a></nav>
 <h1>68 项优化清单</h1>
-<p><strong>截至 v0.21.0 已实现 19 项</strong>　剩下 49 项可以逐条挑。展开验收方式，就能看到具体该怎么试。</p>
+<p><strong>截至 v0.22.0 已实现 20 项</strong>　剩下 48 项可以逐条挑。展开验收方式，就能看到具体该怎么试。</p>
 </div></header>
 <main class="wrap">
 <div class="toolbar">
@@ -145,7 +145,7 @@ el('save').onclick=()=>{
  a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}));
  a.download='jianbing-choices.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 };
-fetch('./BACKLOG.md?v=21').then(r=>{if(!r.ok)throw Error();return r.text();}).then(render).catch(()=>{
+fetch('./BACKLOG.md?v=22').then(r=>{if(!r.ok)throw Error();return r.text();}).then(render).catch(()=>{
  el('count').textContent='清单没有加载完整。请刷新，或打开下方表格版。';
 });
 </script>
