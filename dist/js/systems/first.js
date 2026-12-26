@@ -87,6 +87,12 @@ export class PourArc {
         if (anchor)
             this.path.push(anchor);
     }
+    // Signed angle for the chalk guide only. A preview cannot spend stock.
+    get previewTurn() {
+        if (!this.valid)
+            return null;
+        return this.path.length < 2 ? 0 : angleBetween(this.path[0], this.path[this.path.length - 1]);
+    }
     advance(g, p) {
         if (!this.valid || this.pan !== g.cooking || this.guest !== g.target || !circleToPour(g) || !batterPoint(p.x, p.y)) {
             this.valid = false;
@@ -107,14 +113,21 @@ export class PourArc {
         if (path.length > 48)
             path.shift();
         const start = path[0], turn = angleBetween(start, to);
-        if (path.length < 3 || Math.abs(turn) < .55)
+        if (path.length < 3 || Math.abs(turn) < .65)
             return false;
         // An offset straight wipe also changes polar angle. Require a real
         // bend around the hub, measured over the whole stroke so a few pixels
         // of fingertip wobble cannot masquerade as two turning segments.
         const dx = to.xn - start.xn, dy = to.yn - start.yn, length = Math.hypot(dx, dy);
-        let bulge = 0, samples = 0, left = 0, right = 0, top = 0, bottom = 0;
+        // A stroke aimed through the centre is a wipe, even when it wobbles.
+        const mx = (to.xn + start.xn) / 2, my = (to.yn + start.yn) / 2;
+        if (Math.abs(mx * dx + my * dy) > .6 * length * Math.hypot(mx, my))
+            return false;
+        let bulge = 0, samples = 0, left = 0, right = 0, top = 0, bottom = 0, near = Infinity, far = 0;
         for (const q of path) {
+            const r = Math.hypot(q.xn, q.yn);
+            near = Math.min(near, r);
+            far = Math.max(far, r);
             const x = q.xn - start.xn, y = q.yn - start.yn;
             left = Math.min(left, x);
             right = Math.max(right, x);
@@ -126,7 +139,13 @@ export class PourArc {
             bulge += x * dy - y * dx;
             samples++;
         }
-        if (right - left < .10 || bottom - top < .11 || !samples || bulge * Math.sign(turn) < .05 * length * samples)
+        // Scale the footprint down for a small thumb circle. A steady radius
+        // lets a clean arc start sooner. Noisier paths need a clearer bend.
+        const radius = (Math.hypot(to.xn, to.yn) + Math.hypot(start.xn, start.yn)) / 2;
+        if (!samples || Math.min(right - left, bottom - top) < Math.min(.24, radius / 2))
+            return false;
+        const bend = bulge * Math.sign(turn) / (length * samples);
+        if (bend < Math.max(far - near < .05 ? .056 : .115, .07 * Math.abs(turn) * length))
             return false;
         this.valid = false;
         g.addFood('batter');

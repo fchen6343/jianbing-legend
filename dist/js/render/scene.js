@@ -185,7 +185,7 @@ export class Scene {
         this.canvas = canvas;
         this.carrying = false;
         this.sweeping = false;
-        this.priming = false;
+        this.priming = null;
         this.reduced = false;
         this.ringGuide = true;
         this.idleSeconds = 0;
@@ -1316,12 +1316,13 @@ export class Scene {
     }
     drawPourGuide(g) {
         const c = this.ctx, move = g.openingMove, zh = getLanguage() === 'zh', teach = g.guidedOrder;
-        const a = this.priming ? Math.atan2((this.pointer.y - 505) / 94, (this.pointer.x - 640) / 205) :
+        const tracing = this.priming !== null, arc = this.priming ?? .84;
+        const a = tracing ? Math.atan2((this.pointer.y - 505) / 94, (this.pointer.x - 640) / 205) :
             this.reduced ? -.48 : this.clock * 2.8;
         const x = 640 + Math.cos(a) * 146, y = 505 + Math.sin(a) * 65;
         c.save();
         c.lineCap = 'round';
-        c.globalAlpha = teach || this.priming ? 1 : .62;
+        c.globalAlpha = teach || tracing ? 1 : .62;
         if (this.ringGuide) {
             c.lineWidth = 2.6;
             c.strokeStyle = '#ffedb575';
@@ -1335,13 +1336,13 @@ export class Scene {
             c.lineWidth = 4;
             c.strokeStyle = '#ffde89';
             c.beginPath();
-            c.ellipse(640, 505, 146, 65, 0, a - .84, a);
+            c.ellipse(640, 505, 146, 65, 0, a - arc, a, arc < 0);
             c.stroke();
-            this.ellipse(x, y, this.priming ? 11 : 7, this.priming ? 8 : 6, '#fff1af');
+            this.ellipse(x, y, tracing ? 11 : 7, tracing ? 8 : 6, '#fff1af');
         }
-        if (teach || this.priming) {
+        if (teach || tracing) {
             const start = zh ? (g.openingCompleted ? '绕圈再摊一张' : '绕圈摊第一张') : 'Circle to start';
-            this.text(this.priming ? (zh ? '顺着圈滑动' : 'Keep circling') : start, 640, move ? 502 : 513, 23, '#fff6de', 'center', 240, true);
+            this.text(tracing ? (zh ? '顺着圈滑动' : 'Keep circling') : start, 640, move ? 502 : 513, 23, '#fff6de', 'center', 240, true);
             if (move)
                 this.text(moveLabel(move, zh) + ' +¥1', 640, 531, 18, '#ffdc8b', 'center', 220, true);
         }

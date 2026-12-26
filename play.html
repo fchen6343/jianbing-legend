@@ -2559,6 +2559,12 @@ class PourArc {
         if (anchor)
             this.path.push(anchor);
     }
+    // Signed angle for the chalk guide only. A preview cannot spend stock.
+    get previewTurn() {
+        if (!this.valid)
+            return null;
+        return this.path.length < 2 ? 0 : angleBetween(this.path[0], this.path[this.path.length - 1]);
+    }
     advance(g, p) {
         if (!this.valid || this.pan !== g.cooking || this.guest !== g.target || !circleToPour(g) || !batterPoint(p.x, p.y)) {
             this.valid = false;
@@ -2579,14 +2585,21 @@ class PourArc {
         if (path.length > 48)
             path.shift();
         const start = path[0], turn = angleBetween(start, to);
-        if (path.length < 3 || Math.abs(turn) < .55)
+        if (path.length < 3 || Math.abs(turn) < .65)
             return false;
         // An offset straight wipe also changes polar angle. Require a real
         // bend around the hub, measured over the whole stroke so a few pixels
         // of fingertip wobble cannot masquerade as two turning segments.
         const dx = to.xn - start.xn, dy = to.yn - start.yn, length = Math.hypot(dx, dy);
-        let bulge = 0, samples = 0, left = 0, right = 0, top = 0, bottom = 0;
+        // A stroke aimed through the centre is a wipe, even when it wobbles.
+        const mx = (to.xn + start.xn) / 2, my = (to.yn + start.yn) / 2;
+        if (Math.abs(mx * dx + my * dy) > .6 * length * Math.hypot(mx, my))
+            return false;
+        let bulge = 0, samples = 0, left = 0, right = 0, top = 0, bottom = 0, near = Infinity, far = 0;
         for (const q of path) {
+            const r = Math.hypot(q.xn, q.yn);
+            near = Math.min(near, r);
+            far = Math.max(far, r);
             const x = q.xn - start.xn, y = q.yn - start.yn;
             left = Math.min(left, x);
             right = Math.max(right, x);
@@ -2598,7 +2611,13 @@ class PourArc {
             bulge += x * dy - y * dx;
             samples++;
         }
-        if (right - left < .10 || bottom - top < .11 || !samples || bulge * Math.sign(turn) < .05 * length * samples)
+        // Scale the footprint down for a small thumb circle. A steady radius
+        // lets a clean arc start sooner. Noisier paths need a clearer bend.
+        const radius = (Math.hypot(to.xn, to.yn) + Math.hypot(start.xn, start.yn)) / 2;
+        if (!samples || Math.min(right - left, bottom - top) < Math.min(.24, radius / 2))
+            return false;
+        const bend = bulge * Math.sign(turn) / (length * samples);
+        if (bend < Math.max(far - near < .05 ? .056 : .115, .07 * Math.abs(turn) * length))
             return false;
         this.valid = false;
         g.addFood('batter');
@@ -4612,7 +4631,7 @@ class Scene {
         this.canvas = canvas;
         this.carrying = false;
         this.sweeping = false;
-        this.priming = false;
+        this.priming = null;
         this.reduced = false;
         this.ringGuide = true;
         this.idleSeconds = 0;
@@ -5743,12 +5762,13 @@ class Scene {
     }
     drawPourGuide(g) {
         const c = this.ctx, move = g.openingMove, zh = getLanguage() === 'zh', teach = g.guidedOrder;
-        const a = this.priming ? Math.atan2((this.pointer.y - 505) / 94, (this.pointer.x - 640) / 205) :
+        const tracing = this.priming !== null, arc = this.priming ?? .84;
+        const a = tracing ? Math.atan2((this.pointer.y - 505) / 94, (this.pointer.x - 640) / 205) :
             this.reduced ? -.48 : this.clock * 2.8;
         const x = 640 + Math.cos(a) * 146, y = 505 + Math.sin(a) * 65;
         c.save();
         c.lineCap = 'round';
-        c.globalAlpha = teach || this.priming ? 1 : .62;
+        c.globalAlpha = teach || tracing ? 1 : .62;
         if (this.ringGuide) {
             c.lineWidth = 2.6;
             c.strokeStyle = '#ffedb575';
@@ -5762,13 +5782,13 @@ class Scene {
             c.lineWidth = 4;
             c.strokeStyle = '#ffde89';
             c.beginPath();
-            c.ellipse(640, 505, 146, 65, 0, a - .84, a);
+            c.ellipse(640, 505, 146, 65, 0, a - arc, a, arc < 0);
             c.stroke();
-            this.ellipse(x, y, this.priming ? 11 : 7, this.priming ? 8 : 6, '#fff1af');
+            this.ellipse(x, y, tracing ? 11 : 7, tracing ? 8 : 6, '#fff1af');
         }
-        if (teach || this.priming) {
+        if (teach || tracing) {
             const start = zh ? (g.openingCompleted ? '绕圈再摊一张' : '绕圈摊第一张') : 'Circle to start';
-            this.text(this.priming ? (zh ? '顺着圈滑动' : 'Keep circling') : start, 640, move ? 502 : 513, 23, '#fff6de', 'center', 240, true);
+            this.text(tracing ? (zh ? '顺着圈滑动' : 'Keep circling') : start, 640, move ? 502 : 513, 23, '#fff6de', 'center', 240, true);
             if (move)
                 this.text(moveLabel(move, zh) + ' +¥1', 640, 531, 18, '#ffdc8b', 'center', 220, true);
         }
@@ -7768,7 +7788,6 @@ function stopGesture(released = false) {
     circleStart = null;
     herbSlide = null;
     edgePass = null;
-    scene.priming = false;
     pendingEdge = null;
     pickup = null;
     rimStart = null;
@@ -8547,7 +8566,6 @@ function onPress(e) {
         const ironTouch = Math.hypot((p.x - 640) / 205, (p.y - 505) / 94) <= 1.17;
         if (ironTouch && circleToPour(game)) {
             circleStart = new PourArc(game, p);
-            scene.priming = true;
             capture(e);
             return;
         }
@@ -8780,7 +8798,6 @@ function moveGesture(e) {
         if (circleStart) {
             if (circleStart.advance(game, p)) {
                 circleStart = null;
-                scene.priming = false;
                 dragging = true;
                 cookSound('pour');
                 hint(bi('顺着圈继续摊', 'Keep circling'), .48, 'food:batter');
@@ -8980,6 +8997,7 @@ if (portal) {
     };
 }
 function drawService(dt) {
+    scene.priming = circleStart?.previewTurn ?? null;
     scene.idleSeconds = activePointer !== null || game.paused || reducedMotion?.matches ? 0 : scene.idleSeconds + dt;
     scene.dragging = dragging;
     scene.muted = sound.muted;

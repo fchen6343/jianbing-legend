@@ -288,7 +288,6 @@ function stopGesture(released = false) {
     circleStart = null;
     herbSlide = null;
     edgePass = null;
-    scene.priming = false;
     pendingEdge = null;
     pickup = null;
     rimStart = null;
@@ -1067,7 +1066,6 @@ function onPress(e) {
         const ironTouch = Math.hypot((p.x - 640) / 205, (p.y - 505) / 94) <= 1.17;
         if (ironTouch && circleToPour(game)) {
             circleStart = new PourArc(game, p);
-            scene.priming = true;
             capture(e);
             return;
         }
@@ -1300,7 +1298,6 @@ function moveGesture(e) {
         if (circleStart) {
             if (circleStart.advance(game, p)) {
                 circleStart = null;
-                scene.priming = false;
                 dragging = true;
                 cookSound('pour');
                 hint(bi('顺着圈继续摊', 'Keep circling'), .48, 'food:batter');
@@ -1500,6 +1497,7 @@ if (portal) {
     };
 }
 function drawService(dt) {
+    scene.priming = circleStart?.previewTurn ?? null;
     scene.idleSeconds = activePointer !== null || game.paused || reducedMotion?.matches ? 0 : scene.idleSeconds + dt;
     scene.dragging = dragging;
     scene.muted = sound.muted;
