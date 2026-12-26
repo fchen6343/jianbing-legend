@@ -1,5 +1,16 @@
 # 更新记录 / Changelog
 
+## 0.22.0 · 再来一张 / One more pancake
+
+- 第一张卖出后，先看刚赚了多少，再看下一张能卖到多少。直接在空锅上绕一圈就能接着摊，顺逆时针都行。也可以照常用面糊壶。
+- 第二张从葱花滑到香菜，一划撒两样。老李那张不要香菜，试试从饼底一路折送到他手里。第四张先敲开两颗蛋，再一起摊匀。三招各在对应订单上多赚 1 元，照常分步也能过关。
+- 前四单如果折早了，装袋前点漏放的料就能展开补上，之前摊好的蛋和酱都还在。松手没对准顾客，饼留在锅上。
+- 拿蛋拖进饼心，横拉开壳，再划回蛋黄，可以一气呵成。刷酱和抹蛋稍微划过饼边也能接上。摊糊还差一两段时，亮线指向实际缺口。设置里可以关闭圆环。
+
+Circle the empty iron after a sale. Swipe through the herbs, fold straight to Mr Li and spread two eggs together on the next three orders. Each matching move can earn an extra yuan. Tap a missing ingredient before bagging to reopen the pancake. The ring guide tracks both directions and can be turned off.
+
+[首日四单玩法](docs/MECHANICS_PLAYTEST.md) · [测试与待验收项](docs/QUALITY_GATES.md)
+
 ## 0.21.0 · 一摊，二翻，三开饭！ / Spread, flip, dig in!
 
 - 首页就能摊第一张饼。停在敲蛋、拉壳、抹蛋、涂酱或折饼时，锅上会演示手势。普通营业和练习都保留分步操作。

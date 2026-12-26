@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.21.0">
+<meta name="application-version" content="0.22.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -300,7 +300,7 @@ dialog.stall-room{
 #start-options{display:flex;gap:clamp(7px,1cqw,15px);align-items:stretch;max-width:100%}
 #rush-start,#finish-intro,#replay,#save-beat{border:1px solid #f7cc84;background:#245f51;color:#fff7de;border-radius:12px;font:700 clamp(14px,1.65cqw,22px)/1.2 system-ui;padding:.7em 1.15em;cursor:pointer;box-shadow:inset 0 1px #e6ce94aa,0 3px #193a33}
 #rush-start:hover,#finish-intro:hover{background:#347662}
-#finish-intro{position:absolute;z-index:2;top:26%;right:17%;font-size:clamp(12px,1.42cqw,19px)}
+#finish-intro{position:absolute;z-index:2;top:23%;left:3%;font-size:clamp(12px,1.42cqw,19px)}
 #beat-actions{display:flex;align-items:center;gap:.65em;flex-wrap:wrap;margin-top:.75em}
 #beat-actions[hidden]{display:none}
 #management #equipment-open[data-offer=true]{border-color:#ffda7d;color:#ffedb9;background:#226958}
@@ -314,7 +314,7 @@ dialog.stall-room{
 @media(orientation:portrait){
  #start-options{width:100%;justify-content:center}
  #start-options #open-day,#start-options #rush-start{font-size:clamp(13px,4.2cqw,20px);padding:.65em .48em;min-height:46px;width:auto;flex:1}
- #finish-intro{top:8.5%;right:3%;font-size:3.4cqw}
+ #finish-intro{top:24.6%;right:2%;left:auto;width:29%;height:5.4%;font-size:3.4cqw;padding:0 .35em}
  #replay,#save-beat{font-size:3.65cqw;min-height:40px}
  #beat-actions{width:100%;justify-content:center;margin-top:2.6cqw;gap:1.45cqw;position:relative}
  #beat-cue{position:absolute;bottom:calc(100% + 13.5cqw);background:#5d2c17;padding:5px 12px;border-radius:9px;white-space:nowrap}
@@ -369,6 +369,6 @@ dialog.stall-room{
  <div id="street-choice" hidden><button type="button" id="special-egg" data-signature="egg"></button><button type="button" id="special-crisp" data-signature="crisp"></button></div>
 </aside>
 <div id="start-options"><button id="open-day" type="button"></button><button id="rush-start" type="button" hidden></button></div><div id="beat-actions" hidden><button id="replay" hidden></button><button id="save-beat" hidden></button><span id="beat-cue" hidden></span></div>
-<nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button><button id="music"></button><button id="calls"></button></section></dialog>
+<nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button><button id="music"></button><button id="calls"></button><button id="ring-guide"></button></section></dialog>
 <dialog id="mode-dialog"><header><h2 id="mode-title"></h2><button id="mode-close">返回</button></header><div id="mode-options" class="settings-list"></div></dialog><dialog id="shop-dialog" aria-labelledby="shop-title"><header><h2 id="shop-title">装饰与经营</h2><button id="shop-close" type="button">返回煎饼摊</button></header><div id="shop-body"></div></dialog><dialog id="equipment-dialog" aria-labelledby="equipment-title"><header><h2 id="equipment-title">厨具升级屋</h2><button id="equipment-close" type="button">返回煎饼摊</button></header><div id="equipment-body"></div></dialog><p id="save-status" role="status"></p>
 <p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script type="module" src="./js/main.js"></script></html>

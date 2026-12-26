@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-**v0.21.0 · 一摊，二翻，三开饭！ / Spread, flip, dig in!**
+**v0.22.0 · 再来一张 / One more pancake**
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -31,14 +31,16 @@ Each shift advances the calendar. A chapter advances at closing only after its r
 | 步骤 / Step | 中文 | English |
 |---|---|---|
 | 接单 / Order | 点击顾客，对照票头和图标。橙点表示还缺，✓ 表示已齐，! +1 表示多放一份。 | Tap a guest. A dot indicates missing food, ✓ means complete and ! +1 means one extra. |
-| 摊糊 / Batter | 点击面糊，在铁板内按住绕圈，铺开各个方向；原地刷距离无效。 | Tap batter and circle the griddle to spread every direction; stationary distance cannot finish it. |
-| 打蛋 / Egg | 点蛋盘拿蛋，点饼面中央敲壳，再按住向左或右拉开。没打开前再点蛋盘可放回，不扣库存。 | Pick an egg, tap the pancake to crack, then hold and pull left or right. Return an unopened egg via the tray at no cost. |
-| 摊蛋 / Spread egg | 开壳后可以不松手，划回蛋黄再摊开。双蛋要分别摊匀。 | Sweep back over the yolk without lifting, or touch the yolk again. Spread both eggs on a double-egg ticket. |
+| 摊糊 / Batter | 有订单时在空锅绕圈，或从壶起手。沿缺口补齐，圆环可在设置中关闭。早市第一单从壶开表。 | Circle the empty iron or drag from the jug. Finish the lit gaps. The ring is optional. Start Morning Rush from the jug. |
+| 打蛋 / Egg | 点蛋盘后在饼上敲，或直接把蛋拖到饼心。向左或右拉开。再点蛋盘可放回未开的蛋。 | Tap the tray and crack on the pancake or drag an egg to the center. Pull sideways. Tap the tray to return an unopened egg. |
+| 摊蛋 / Spread egg | 开壳后划回蛋黄摊开。双蛋单可先敲两颗再划过两个蛋黄。 | Swipe back through the yolk. For twin eggs, crack both before sweeping through the two yolks. |
+| 撒料 / Herbs | 同时缺葱花和香菜时，在两盘之间滑动能各撒一份。也可以分开点。 | Swipe between both requested herb trays or tap them separately. |
 | 翻面 / Flip | 有蛋时从蛋黄开始摊。手动操作每颗至少摊到 65% 可翻面，练习和自动翻面需摊满。无蛋单摊好面糊即可。点铲子或从锅侧向内划。 | Start at each yolk. Manual flips unlock at 65% per egg. Practice and the automatic flipper require a full coat. On eggless orders, just finish the batter. Tap the spatula or swipe inward from either rim. |
 | 刷酱 / Sauce | 选酱后横刷各处，尽量补齐亮点。双酱各刷一笔，可点已加过的酱碗换刷。 | Brush across the surface and fill any highlighted gaps. For a two-sauce bonus, use both colors. Tap a loaded bowl to switch back. |
 | 纠错 / Fix extras | 折起前点小票上的红色整片配料可以夹走一份，库存不会退回。 | Tap a red filling on the ticket to lift one extra portion before folding. Used stock stays spent. |
 | 折饼 / Folds | 从发光的饼底边向上连续拖一次。左右两翼和下缘随拖动合拢；半途松手会回落，点折叠工具可以展开。 | Drag the highlighted lower edge up once. The sides and bottom follow the drag; short releases roll back. Tap Fold to unwrap. |
-| 交餐 / Serve | 折好后点纸袋，再点顾客。配料齐了也可以按住纸袋，从饼底向上划过饼心，拖到橙色名牌的客人身上松手。 | Fold, tap the bag and tap the guest. For a correct order, drag the bag through the lower crease and across the center to the guest with the orange nameplate. |
+| 漏料 / Missing food | 入门单折早了，在装袋前点亮起的食材即可展开补上。 | For starter orders, tap a missing ingredient before packing to reopen the pancake and add it. |
+| 交餐 / Serve | 折好后点纸袋，再点顾客。配料齐了也可从饼底直接上划到客人，或从纸袋起手划过饼底送出。 | Fold, bag and tap the guest. A complete order can also go straight to the guest in a single upward drag from the lower edge or through it from the bag. |
 | 补货 / Restock | 点击右侧老板，五秒搬货补齐；库存不够时可在教程中补货。 | Ask the boss to fetch and refill stock in five seconds; practice also supports restocking. |
 | 偷吃 / Theft | 横屏点夹头或握柄，竖屏点红色提醒，避免丢失最多两份库存。 | Tap the claw in landscape or the red warning in portrait to stop theft of up to two portions. |
 | 重做 / Retry | 两秒内连点两次丢弃可清理当前饼，已用食材不退；拿起但未打开的蛋不扣库存。 | Tap Discard twice within two seconds to clear the pancake without refunding used ingredients; unopened eggs use no stock. |
@@ -57,13 +59,17 @@ Switch Classic or Tianjin mode and choose a festival between shifts. Charm incre
 
 The regular griddle cooks in four seconds, scorches at 48 and burns at 78. Guests refuse raw and burnt pancakes and pay less for scorched edges. Practice prevents scorching. The metered brush changes trail length. Cover each requested layer for a ¥1 skill bonus on a properly cooked, correct order. Successive clean orders earn tips and unlock stamps at 3, 5 and 10.
 
+入门单第 2、3、4 张分别可用双料连撒、一笔出餐、双蛋同摊。每张配方和火候都对且完成指定动作，多收 1 元。详见[首日四单收据](MECHANICS_PLAYTEST.md)。
+
+The herb swipe, fold-and-serve and twin eggs each add ¥1 on their own starter ticket with the right recipe and heat. See the [sample receipts](MECHANICS_PLAYTEST.md).
+
 ## 声音和挑战 / Sound and challenge
 
 「设置」中可以分别切换背景音乐、叫卖和总声音。收摊后可以保存约九秒的器乐节拍。90 秒挑战与经营独立，正常倒计时结束才记个人最高分。提前退出仍可听节拍。
 
 Use Settings for music, stall calls and the master sound switch. Finish all 90 seconds to set a personal best in Morning Rush. Even an early exit lets you replay your actions and save an instrumental WAV.
 
-## 开发 / Development## 开发 / Development
+## 开发 / Development
 
 ```sh
 npm ci

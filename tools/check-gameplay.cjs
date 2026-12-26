@@ -77,10 +77,12 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
    }else if(named&&strip.includes(pos)){
     x=strip.indexOf(pos)*144+72;y=795;
    }else if(pos==='guest'){x=(445-280)*.72;y=156;}
+   else if(pos==='ticketTitle'){x=119;y=307;}
    else if(pos==='ticketSweet'){x=191;y=284;}
    else if(pos==='ticketChili'||pos==='ticketCrisp2'){x=274;y=284;}
    else{x=(x-364)*720/552;y=416+(y-376)*328/251;}
-  }else if(pos==='ticketSweet'){x=625;y=359;}
+  }else if(pos==='ticketTitle'){x=445;y=348;}
+  else if(pos==='ticketSweet'){x=625;y=359;}
   else if(pos==='ticketChili'){x=680;y=359;}
   else if(pos==='ticketCrisp2'){x=706;y=359;}
   return {x:box.x+x*box.width/(phone?720:1280),y:box.y+y*box.height/(phone?1360:720)};
@@ -123,6 +125,11 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   started=Date.now();
   await drag('batter',...ring(142,61,22));
  }
+ async function circle(reverse=false){
+  started=Date.now();
+  const path=ring(144,63,26);
+  await drag(...(reverse?path.reverse():path));
+ }
  async function egg(double=false,join=true){
   if(double){
    await tap('egg');await drag([601,504],[628,502],[664,502]);
@@ -136,7 +143,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
    if(join)await drag(...pull,...points([705,502],[640,502],5),...paint);
    else{await drag(...pull);await page.waitForTimeout(310);await drag(...paint);}
   }
-  await expectLabel(/摊蛋 100%/);
+  await expectLabel(locale.startsWith('zh')?/摊蛋 100%/:/Egg 100%/);
  }
  async function flip(method='rim'){
   if(method==='rim')await drag([414,505],[438,506],[498,506],[537,504]);
@@ -156,7 +163,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
    await expectLabel(/换回甜酱刷/);
   }
   for(const stroke of brushLines.slice(mixed?2:1))await drag(...points(...stroke,7));
-  await expectLabel(/刷酱 100%/);
+  await expectLabel(locale.startsWith('zh')?/刷酱 100%/:/Sauce 100%/);
  }
  async function sweep(early=false){
   if(!early)await page.waitForTimeout(Math.max(0,4350-(Date.now()-started)));
@@ -177,7 +184,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   await page.waitForTimeout(240);
  }
  const close=async()=>{assert.deepEqual(errors,[]);await ctx.close();};
- return {ctx,page,load,startFromTitle,label,click,tap,size,drag,shot,expectLabel,audio,rows,store,batter,egg,flip,sauce,deliver,sweep,close};
+ return {ctx,page,load,startFromTitle,label,click,tap,size,drag,shot,expectLabel,audio,rows,store,batter,circle,egg,flip,sauce,deliver,sweep,close};
 }
 async function rushRun(browser,phone=false,full=false){
  const kit=await setup(browser,phone);
@@ -388,7 +395,7 @@ async function freshStart(browser,phone){
   const path=ring(143,62,36);
   if(phone){
    await startFromTitle(path.slice(0,17));
-   assert.match(await page.locator('#first-tip').innerText(),/补齐亮点/);
+   assert.match(await page.locator('#first-tip').innerText(),/补齐饼边/);
    await shot('title-half');assert.equal(await store('progress'),null);
    await startFromTitle(path.slice(14));
   }else await startFromTitle(path);
@@ -411,9 +418,120 @@ async function freshStart(browser,phone){
  finally{await kit.close();}
 }
 
+async function resumeSecond(browser){
+ const kit=await setup(browser,true,'en-US',true);
+ const {page,click,startFromTitle,store,size,drag,tap,expectLabel,egg,flip,sauce,deliver,shot,circle,rows}=kit;
+ try{
+  await page.setViewportSize({width:320,height:568});
+  await click('hub-open');await click('mode-open');await page.locator('[data-mode="tianjin"]').tap();
+  await click('mode-close');await click('home-open');
+  await startFromTitle(ring(141,61,8));await page.locator('#toolbar').waitFor();await size();
+  await egg();await flip();await sauce();await drag(...foldPath);
+  await expectLabel(/Tap Guobier to unfold/);await shot('small-recover');
+  await tap('crisp');await deliver();await expectLabel(/Next up to ¥17/);await shot('small-next');
+  assert.equal(JSON.parse(await store('progress')).wallet,13);
+  await kit.load();assert.equal(await page.locator('#first-pan').isVisible(),false);
+  await click('open-day');await size();await expectLabel(/Herb swipe/);await circle(true);await egg();
+  await shot('small-pair');
+  assert.doesNotMatch((await rows()).join(' '),/[\u4e00-\u9fff]/);
+  await drag('scallion','cilantro');await flip();await sauce();await tap('crisp');await deliver();
+  await expectLabel(/\+1 Herb swipe/);await shot('small-two-paid');
+  const progress=JSON.parse(await store('progress'));
+  assert.equal(progress.mode,'tianjin');assert.equal(progress.story.served,3);
+  // The order is restored, while a fresh shift has no carry-over streak tip.
+  assert.equal(progress.wallet,29);
+  console.log('PASS: English Tianjin at 320×568, 8-sample first circle, recovery, reload, two-column herb swipe and ¥29');
+ }catch(e){await shot('small-failure');console.error(await rows());throw e;}
+ finally{await kit.close();}
+}
+
+async function edgeGuide(browser,phone){
+ const kit=await setup(browser,phone);
+ const {page,click,startFromTitle,store,size,drag,tap,expectLabel,shot}=kit;
+ const arc=Array.from({length:33},(_,i)=>{
+  const a=(1+i)*Math.PI/16*(phone?-1:1);
+  return [640+144*Math.cos(a),505+62*Math.sin(a)];
+ });
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await click('settings-open');await click('ring-guide');await click('settings-close');
+  await kit.load();
+  assert.equal(await store('ring-guide'),'false');
+  await click('settings-open');assert.equal(await page.locator('#ring-guide').getAttribute('aria-pressed'),'false');
+  await shot('ring-settings');await click('settings-close');
+  await startFromTitle(arc.slice(0,29));
+  assert.match(await page.locator('#first-tip').innerText(),/93%/);
+  await shot('last-gap');
+  await click('open-day');await size();await expectLabel(/补齐饼边/);
+  await tap(arc[30]);await expectLabel(/面糊 93%/);assert.equal(await store('progress'),null);
+  await shot('gap-service');
+  await drag(...arc.slice(27));await expectLabel(/按订单加蛋/);
+  await shot('gap-filled');
+  console.log('PASS: '+kit.label+' title and griddle, final 1/16 requires motion, persisted ring setting and reduced motion');
+ }catch(e){await shot('guide-failure');console.error(await kit.rows());throw e;}
+ finally{await kit.close();}
+}
+async function secondOrder(browser,phone){
+ const kit=await setup(browser,phone);
+ const {page,click,startFromTitle,store,size,drag,tap,expectLabel,egg,flip,sauce,deliver,shot,circle}=kit;
+ const progress=async()=>JSON.parse(await store('progress'));
+ const check=async(i,wallet)=>{
+  const saved=await progress();
+  assert.equal(saved.story.served,(1<<i)-1);
+  assert.equal(saved.wallet,wallet);
+  assert.equal(await page.locator('#finish-intro').isVisible(),i===4);
+ };
+ try{
+  await startFromTitle(ring(143,62,36));
+  await page.locator('#toolbar').waitFor();await size();
+  await egg();await flip();await sauce();
+  // Fold without a crisp, then recover on the real pan without losing either coating.
+  await drag(...foldPath);await expectLabel(/点薄脆，展开补上/);await shot('recover');
+  await tap('crisp');await deliver();
+  await expectLabel(/下一张最高 ¥17/);await expectLabel(/双料连撒 \+¥1/);await check(1,13);
+  await shot('next');
+  // The first receipt is still up. A tap and a straight sweep cannot use a portion.
+  await tap([640,505]);await drag(...points([506,525],[770,525],14));
+  await expectLabel(/绕圈再摊一张/);await circle(phone);await expectLabel(/按订单加蛋/);
+  // Carry, pull, return and spread without lifting. Skip the centre sample on purpose.
+  await drag('egg',[548,502],[709,502],[640,502],...ring(146,63),...ring(72,32,16),[640,502]);
+  await expectLabel(/摊蛋 100%/);await expectLabel(/双料连撒/);await shot('pair');
+  const slide=phone?['cilantro','scallion']:['scallion','cilantro'];
+  await drag(...slide);
+  await expectLabel(/双料连撒！/);await shot('pair-success');
+  await flip();await sauce();await tap('crisp');await deliver();
+  await expectLabel(/双料连撒\+1/);await expectLabel(/再对一张拿贴纸/);await check(2,30);await shot('two-paid');
+  await circle(!phone);await egg();
+  // The next guest explicitly refuses cilantro. A memorised slide adds just scallions.
+  await drag(...slide);await flip();await sauce();await tap('crisp');
+  await expectLabel(/一笔出餐/);await shot('edge');
+  // Aiming too low must never serve a ticket to the projected guest.
+  await drag([640,573],[630,501],[610,460],'ticketTitle');
+  await page.waitForTimeout(450);await check(2,30);await expectLabel(/装进纸袋/);
+  await tap('fold');await expectLabel(/一笔出餐/);
+  // Fast release crossing the crease and the portrait ticket strip.
+  await drag([640,573],...(phone?[[608,532],[535,342]]:[]),'guest');
+  await expectLabel(/一笔出餐\+1/,5000);await expectLabel(/初露锋芒/);await check(3,47);await shot('three-paid');
+  await circle();await egg(true);await tap('scallion');await flip();await sauce();await tap('crisp');await deliver(false);
+  await expectLabel(/双蛋同摊\+1/);await check(4,66);await shot('four-paid');
+  const frame=await page.locator(phone?'#portrait':'#game').boundingBox();
+  const close=await page.locator('#finish-intro').boundingBox();
+  if(phone)assert.ok(close.y>=frame.y+frame.height*328/1360&&close.y+close.height<frame.y+frame.height*416/1360);
+  else assert.ok(close.x+close.width<frame.x+frame.width*360/1280);
+  await click('finish-intro');const receipt=page.locator('#day-receipt');await receipt.waitFor();
+  assert.match(await receipt.innerText(),/新招奖励\s*\+¥3/);await shot('move-day');
+  assert.equal((await progress()).story.step,2);
+  console.log('PASS: '+kit.label+' four real handoffs, ¥13 → 30 → 47 → 66, optional moves, exceptions and day receipt');
+ }catch(e){await shot('second-failure');console.error(await kit.rows());throw e;}
+ finally{await kit.close();}
+}
+
 module.exports=async (browser,test='all')=>{
- if(!['all','wide','full','phone','opening','tianjin','first'].includes(test))throw new Error('Unknown gameplay check '+test);
+ if(!['all','wide','full','phone','opening','tianjin','first','second','guide','resume'].includes(test))throw new Error('Unknown gameplay check '+test);
  if(test==='first'||test==='all')for(const phone of [false,true])await freshStart(browser,phone);
+ if(test==='resume'||test==='all')await resumeSecond(browser);
+ if(test==='guide'||test==='all')for(const phone of [false,true])await edgeGuide(browser,phone);
+ if(test==='second'||test==='all')for(const phone of [false,true])await secondOrder(browser,phone);
  if(test==='wide'||test==='full'||test==='all')await rushRun(browser,false,test!=='wide');
  if(test==='phone'||test==='all')await rushRun(browser,true);
  if(test==='opening'||test==='all')await opening(browser);

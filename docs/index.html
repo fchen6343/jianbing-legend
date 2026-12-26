@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.21.0">
+<meta name="application-version" content="0.22.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -30,7 +30,7 @@
  <div id="street-choice" hidden><button type="button" id="special-egg" data-signature="egg"></button><button type="button" id="special-crisp" data-signature="crisp"></button></div>
 </aside>
 <div id="start-options"><button id="open-day" type="button"></button><button id="rush-start" type="button" hidden></button></div><div id="beat-actions" hidden><button id="replay" hidden></button><button id="save-beat" hidden></button><span id="beat-cue" hidden></span></div>
-<nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button><button id="music"></button><button id="calls"></button></section></dialog>
+<nav id="management"><button id="hub-open"></button><button id="equipment-open"></button><button id="shop-open"></button><button id="mode-open"></button><button id="learn"></button><button id="settings-open"></button></nav></section></main><dialog id="settings-dialog"><header><h2 id="settings-title"></h2><button id="settings-close">返回</button></header><section class="settings-list"><button id="language"></button><button id="sound"></button><button id="music"></button><button id="calls"></button><button id="ring-guide"></button></section></dialog>
 <dialog id="mode-dialog"><header><h2 id="mode-title"></h2><button id="mode-close">返回</button></header><div id="mode-options" class="settings-list"></div></dialog><dialog id="shop-dialog" aria-labelledby="shop-title"><header><h2 id="shop-title">装饰与经营</h2><button id="shop-close" type="button">返回煎饼摊</button></header><div id="shop-body"></div></dialog><dialog id="equipment-dialog" aria-labelledby="equipment-title"><header><h2 id="equipment-title">厨具升级屋</h2><button id="equipment-close" type="button">返回煎饼摊</button></header><div id="equipment-body"></div></dialog><p id="save-status" role="status"></p>
 <p id="accessible">鼠标或触屏操作。点击面糊，绕圈摊开。点蛋盘拿蛋，在饼上敲开并向左或右拉开蛋壳，从蛋黄开始摊匀；再点蛋盘可放回未打开的蛋。随后翻面、加料、刷酱，从饼的下沿向上拖一次；折叠工具可展开煎饼。装袋后点击顾客交餐。点击老板补货，点击偷吃的夹子阻止偷吃。</p><script>// Transfer art and code concurrently. The art URL stays valid across code-only updates.
 async function loadGame({code,art,codeSize,images}) {
@@ -112,4 +112,4 @@ async function loadGame({code,art,codeSize,images}) {
   if(retry){retry.hidden=false;retry.textContent=chinese?'重新加载':'Retry';retry.onclick=()=>location.reload();}
  }
 }
-loadGame({"code":"./start-e631ae9019dd.js","art":"./art-db091327d97c.bin","codeSize":435260,"images":[113916,21882,45120,44248,44626,14500,55926]});</script></html>
+loadGame({"code":"./start-33aa4e119c76.js","art":"./art-db091327d97c.bin","codeSize":463858,"images":[113916,21882,45120,44248,44626,14500,55926]});</script></html>

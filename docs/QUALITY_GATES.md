@@ -12,7 +12,7 @@ This changes implementation priority without cancelling scope. The linked Chines
 
 | Area / 项目 | Actual state / 实际状态 | Gate still pending / 待验收 |
 |---|---|---|
-| Batter / 摊糊 | v0.10.0 introduces angular coverage, local spreading and circular guidance / 改为旋转覆盖、局部铺开、环形引导 | Representative mouse and touch play; user enjoyment / 鼠标触屏代表性试玩、趣味性反馈 |
+| Batter / 摊糊 | The title and empty manual griddles remember the first contact. A switchable ring shows uncovered sectors / 首次触点计入实际轨迹，空锅可绕圈起手，圆环可关闭 | Representative mouse and touch play; user enjoyment / 鼠标触屏代表性试玩、趣味性反馈 |
 | Seasoning and heat / 刷酱与火候 | Both brushes reward actual coverage. Heat continues until bagging. Refused and discounted meals show actual payment. | Human review of brush control, browning pace and local voice |
 | Eggs / 鸡蛋 | v0.11.0: pick, tap, pull shell, settle and spatially spread each egg / 手动拿蛋、敲壳、拉开、落液和逐蛋空间涂抹 | Double egg logic tested. Human ten-order review pending / 一张双蛋浏览器整单通过，十单/真人/触屏待验收 |
 | Folding / 折叠 | v0.14.6: one upward drag tucks the sides and folds the pancake in half, with rollback and unwrap / 上拖下沿，收边后对折包馅，保留回落和展开 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
@@ -49,6 +49,20 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
   设备要真实改变操作，有过程、可关闭；验证手动/自动/关闭、钱不足、暂停、刷新及重复输入。
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
+
+## v0.22.0 · 再来一张 / One more pancake
+
+[首日四单](MECHANICS_PLAYTEST.md) · [复现方法](../CONTRIBUTING.md) · [开发日志](../DEVLOG.md)
+
+| 项目 | 自动检查内容 | 真机与真人待验收 |
+| --- | --- | --- |
+| 第一张到第二张 | 横屏鼠标和竖屏模拟触控完成四单。第一次收款后可在小票消失前直接起锅。英文天津菜单在 320 × 568 刷新后可续第二单 | 不给攻略，观察玩家卖出第一张后会先做什么，是否自发开始第二张 |
+| A01 摊糊 | 双向快圈、小圈、轻点、直划、斜划、补最后一个缺口、关闭圆环与减少动态效果 | 单手拇指是否挡住缺口，拐弯处是否感到延迟 |
+| 纠错 | 提早折叠后点薄脆展开，保留原涂层。交给老李前手指落在票头不会送出，重抓后可交付 | 误折后能否发现补救方式，拖到顾客时的命中感 |
+| 新招与收益 | 双料连撒、从饼底一笔出餐、双蛋同摊。四单连续正确、火候合适且满涂，按分步做共 63 元，三招都用共 66 元。练习和早市不发经营奖励 | 玩家能否理解忌口、发现新招、说清为什么多赚了钱 |
+| 旧档与声音 | 经营存档沿用原格式，圆环单独保存。保留现有音乐、叫卖与各自开关 | 叫卖音色已按反馈暂缓，继续记录实际设备表现 |
+
+The controls were exercised in a browser with a mouse and emulated touch. The fresh-profile test should start without coaching. Observe the next action after the first sale and record any requests for help. The ten-order hands-on review, physical touch and replay interest remain open.
 
 ## v0.21.0 · 验收范围 / Acceptance
 

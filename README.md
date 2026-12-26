@@ -10,7 +10,7 @@ Trace a circle to open your breakfast stall. Every crack, flip and fold adds a n
 
 [![从铺料、折饼到装袋的三步插画 · Fill, fold and bag a jianbing](docs/cooking-preview.webp)](https://fchen6343.github.io/jianbing-legend/)
 
-[**v0.21.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
+[**v0.22.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
 
 </div>
 
@@ -18,9 +18,11 @@ Trace a circle to open your breakfast stall. Every crack, flip and fold adds a n
 
 第一次来，直接在首页锅上绕一圈。这张饼会接着做。拿蛋、敲开、横拉蛋壳，顺势划回蛋黄摊开。翻面后从甜面酱碗起手，横刷到饼边，加薄脆。把饼底往上折，装袋递给客人。**蛋和酱都涂满，第一张热饼能卖 13 元。**
 
+**第二张怎么赚到 17 元？** 第一张做对后，在空锅上直接绕一圈。第二张从葱花滑到香菜，两样一起撒。配方正确、火候合适、蛋酱满涂，原价 14 元加上手艺、连单小费和连撒各 1 元。第三张试着把饼从下沿一路折送到老李手里，第四张先敲两颗蛋再一起摊。走熟悉的分步操作也能完成四单。
+
 想快一点，开一局「早市快手」。倒糊才开始计时。配料齐了，从纸袋划过饼心直接递给客人。收摊后点「听听这局」，把刚才的动作变成一段可以保存的节拍。
 
-Circle the title griddle to begin your first real order. Sweep the yolk out to the edge and brush sauce across the full pancake. In Morning Rush, the first pour starts a 90-second run. With the order ready, sweep the bag up across the pancake to its guest. Play your beat at the end or save an instrumental WAV.
+Circle the title griddle to begin your first real order. After the first sale, circle the empty iron to start the next. Swipe across both herb trays on order two, fold straight to Mr Li on order three and crack both eggs before spreading on order four. Each optional move can earn an extra yuan. Sweep the yolk out to the edge and brush sauce across the full pancake. In Morning Rush, the first pour starts a 90-second run. With the order ready, sweep the bag up across the pancake to its guest. Play your beat at the end or save an instrumental WAV.
 
 | 玩法 | What to try |
 | --- | --- |
@@ -47,7 +49,7 @@ Open [localhost:5173](http://localhost:5173/). Tests compile the TypeScript and 
 | 入口 · Link | 内容 · Contents |
 | --- | --- |
 | [版本记录](CHANGELOG.md) · [开发日志](DEVLOG.md) | Player-facing changes and release evidence |
-| [68 项表格](docs/BACKLOG.md) · [路线图](docs/ROADMAP.md) | 19 improvements implemented and 49 proposals under review |
+| [68 项表格](docs/BACKLOG.md) · [路线图](docs/ROADMAP.md) | 20 improvements implemented and 48 proposals under review |
 | [操作与架构](docs/PROJECT_GUIDE.md) · [存档](docs/SAVE_FORMAT.md) | Controls, source layout and compatibility |
 | [参与测试](CONTRIBUTING.md) · [验收标准](docs/QUALITY_GATES.md) | How to report issues and reproduce browser checks |
 | [GamePix 测试包](docs/GAMEPIX.md) | Separate portal build and mock checks. The public game runs without an ad SDK. |

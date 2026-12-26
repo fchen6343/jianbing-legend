@@ -33,6 +33,14 @@ In a second terminal, run `node tools/check-service.cjs`. The suite uses isolate
 
 Run `node tools/check-gameplay.cjs all` for a complete offline round with real browser input and isolated storage. The suite checks the playable title, recipe and completion feedback, time limits, early exits, English and Chinese menus, music, and WAV export. Screenshots go to `output/playwright/`. Select `first`, `wide`, `phone`, `opening` or `tianjin` for a shorter check. The complete round takes several minutes.
 
+| 单项检查 | What to run and inspect |
+| --- | --- |
+| 首单到收摊 | `node tools/check-gameplay.cjs second` plays four orders on both layouts. Check the missed crisp, both herb directions, a missed drop, double egg, wallet and the ¥3 technique total. |
+| 补齐饼边 | `node tools/check-gameplay.cjs guide` checks the last open sector, reduced motion and the saved guide setting. |
+| 刷新接单 | `node tools/check-gameplay.cjs resume` finishes order two after a reload on the 320 × 568 English Tianjin menu. The first sale survives and the previous streak does not carry over. |
+
+Report device play separately. With a fresh browser profile, let the player try the first two tickets without instructions. Record which action they tried after the first sale and whether they chose to continue before giving a hint.
+
 ## 提交前 · Before a change
 
 - 将规则放在 `src/systems`，把绘制放在 `src/render`。横竖屏共用订单、手势和存档规则。

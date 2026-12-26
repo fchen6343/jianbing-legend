@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.21.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
-v0.21.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
+v0.22.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.22.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 
@@ -66,6 +66,12 @@ The swatter starts unowned on older profiles. Enabled IDs are restricted to owne
 其他键 / Other keys: `jianbing-legend:language`, `jianbing-legend:muted`, `jianbing-legend:last-day`. 最近一天成绩不是完整经营档案。数据只存本浏览器，不跨设备同步。
 The last-day record is not a full game save. Data stays in this browser without cross-device synchronization.
 
+
+## v0.22.0 · 摊饼圆环 / Spreading guide
+
+`jianbing-legend:ring-guide` 默认开启，值为 `false` 时隐藏首页和手动营业的圆环，仍提示最后一两处饼边缺口。该选项与进度分开存储。首日新招取决于已交街坊订单，收入按原有方式写入钱包。刷新会保留已交订单、钱包和最高连单，本轮连单及未交的饼不保留。
+
+The optional ring setting is separate from the version 1 profile. Completed orders, money and the best streak survive a reload. The active streak and unfinished food belong to the current session.
 
 ## v0.21.0 · 声音与挑战 / Sound and rush records
 
