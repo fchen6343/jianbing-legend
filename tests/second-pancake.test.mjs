@@ -84,6 +84,35 @@ test('taps, jitter, reversals, off-centre wipes and leaving the iron before a cu
  assert.equal(g.inventory.stock.batter,n);assert.equal(g.cooking.stage,'empty');
 });
 
+test('the chalk guide follows the initial arc both ways and clears before a portion is poured',()=>{
+ for(const sign of [-1,1]){
+  const g=stall(1),n=g.inventory.stock.batter,arc=new PourArc(g,pos(3.12));
+  assert.equal(arc.previewTurn,0);
+  assert.equal(arc.advance(g,pos(3.12+sign*.38)),false);
+  assert.ok(Math.abs(arc.previewTurn-sign*.38)<.001);
+  assert.equal(g.inventory.stock.batter,n);
+  assert.equal(arc.advance(g,{x:640,y:505}),false);assert.equal(arc.previewTurn,0);
+  assert.equal(arc.advance(g,pos(0,1.6)),false);assert.equal(arc.previewTurn,null);
+  assert.equal(g.inventory.stock.batter,n);
+ }
+});
+
+test('a slanted wipe with a shaky endpoint cannot pour, while tight circles still spend exactly one portion',()=>{
+ const wipes=[
+  [[503,571],[511,574],[530,579],[539,583],[554,584],[572,584],[586,588],[596,589],[611,590],[629,594],[634,597],[652,591]],
+  [[497,463],[510,454],[520,455],[534,448],[555,450],[571,449],[579,441],[600,446],[610,444],[631,439],[635,445]],
+  [[490,526],[518,535],[532,536],[543,540],[559,542],[572,536],[582,540]]
+ ];
+ for(const sign of [-1,1])for(const count of [8,36,150])for(let k=0;k<16;k++){
+  const g=stall(1),n=g.inventory.stock.batter;
+  for(const line of wipes)assert.equal(trace(g,line.map(([x,y])=>({x,y}))),0);
+  assert.equal(g.inventory.stock.batter,n);
+  const circle=Array.from({length:count+1},(_,i)=>pos(k*.39+sign*2*Math.PI*i/count,.205));
+  assert.equal(trace(g,circle),1);assert.equal(g.cooking.spread,1);
+  assert.equal(g.inventory.stock.batter,n-1);
+ }
+});
+
 test('the title remembers the first contact on a fast ring but never credits an idle press',()=>{
  for(const sign of [-1,1])for(let k=0;k<16;k++){
   const f=new FirstPan(freshProfile()),a=k*.39;

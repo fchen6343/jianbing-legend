@@ -257,7 +257,7 @@ function saveNotice(){
 }
 function saveProgress(){const saved=saves.save();saveNotice();return saved;}
 function stopGesture(released=false){
- circleStart=null;herbSlide=null;edgePass=null;scene.priming=false;
+ circleStart=null;herbSlide=null;edgePass=null;
  pendingEdge=null;pickup=null;rimStart=null;deliveryPoint=null;sweepPan=null;scene.sweeping=false;scene.carrying=false;scene.dragging=false;
  dragging=false;eggDragging=false;returnToYolk=false;foldDragging=false;
  const pan=game.cooking;
@@ -722,7 +722,7 @@ function onPress(e:PointerEvent){
  if(!id){
   const ironTouch=Math.hypot((p.x-640)/205,(p.y-505)/94)<=1.17;
   if(ironTouch&&circleToPour(game)){
-   circleStart=new PourArc(game,p);scene.priming=true;capture(e);return;
+   circleStart=new PourArc(game,p);capture(e);return;
   }
   if(pan.stage==='empty'&&insideGriddle(p.x,p.y)){
    if(!game.inventory.stock.batter){hint(nextAction(game).detail);return;}
@@ -864,7 +864,7 @@ function moveGesture(e:PointerEvent){
  if(canCook&&activePointer===e.pointerId){
   if(circleStart){
    if(circleStart.advance(game,p)){
-    circleStart=null;scene.priming=false;dragging=true;
+    circleStart=null;dragging=true;
     cookSound('pour');hint(bi('顺着圈继续摊','Keep circling'),.48,'food:batter');
    }
    last=p;return;
@@ -998,6 +998,7 @@ if(portal){
  };
 }
 function drawService(dt:number){
+ scene.priming=circleStart?.previewTurn??null;
  scene.idleSeconds=activePointer!==null||game.paused||reducedMotion?.matches?0:scene.idleSeconds+dt;
  scene.dragging=dragging;scene.muted=sound.muted;
  scene.sweeping=pickup==='wrap';
