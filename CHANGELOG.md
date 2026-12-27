@@ -1,5 +1,17 @@
 # 更新记录 / Changelog
 
+## 0.23.0 · 黏土早市 / The clay breakfast stall
+
+- 胡同、顾客、搪瓷碗和锅台换成了手捏黏土风格。饼边能搭在铲背上，翻起时下垂，卷的时候会裹住你刚刷好的酱和撒下的葱花。
+- 做完四张入门单，第五张白饼就能练「回铲」。从锅边划到中间，顺手拉回原来那侧。接住再趁热做对这单，多赚 2 元。照常翻面也能交单。
+- 折早了可以点缺少的配料展开补，涂好的蛋和酱都还在。配齐折好后按住快烙，或把饼拖给点单的顾客。
+- 第一天收摊能选「双脆咔嚓」或「双蛋同摊」。老李明早来吃老样子，同事跟着点你的招牌。把薄脆拖到饼心横着一掰，或把两个蛋黄一块摊开，招牌动作再加 1 元。
+- 首屏先载入锅台和顾客。收摊的摆盘图晚点再取，网速慢或摆盘图缺失也能继续玩。
+
+The clay alley is open. Pull back after a flip to catch the pancake for an extra ¥2. Unfold a missed topping, press to finish cooking, or drag the folded pancake straight to your guest. Pick a house special after day one. Try snapping two crackers together or spreading two yolks in one stroke on the next day's special order.
+
+[七单玩法](docs/MECHANICS_PLAYTEST.md) · [测试与待验收项](docs/QUALITY_GATES.md)
+
 ## 0.22.0 · 再来一张 / One more pancake
 
 - 第一张卖出后，先看刚赚了多少，再看下一张能卖到多少。直接在空锅上绕一圈就能接着摊，顺逆时针都行。也可以照常用面糊壶。

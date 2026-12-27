@@ -445,6 +445,13 @@ export class Sound {
    if(streak>=10)strike(86,4,.044);
   }
  }
+ catchPan(){
+  if(this.muted||!this.ctx||this.ctx.state!=='running')return;
+  // Short metal contact, followed by the softer landing on the iron.
+  this.burst(.04,3760,.049,0,true);
+  this.burst(.065,1350,.047,.022,true);
+  this.burst(.14,460,.070,.06);
+ }
  play(cue:Cue){
  if(this.muted||!this.ctx||this.ctx.state!=='running')return;
  const now=this.ctx.currentTime;

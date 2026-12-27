@@ -4,13 +4,15 @@
 
 **一摊，二翻，三开饭！**
 
-Trace a circle to open your breakfast stall. Every crack, flip and fold adds a note to your own breakfast beat.
+从锅边划到饼心，别松手，再拉回去。铲子接住热饼，老李就多给两块钱。
+
+Circle the griddle to start. Swipe from either rim to the center, then pull back to catch the pancake for an extra ¥2 on a correct, hot order after the four starters.
 
 [**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
 
-[![从铺料、折饼到装袋的三步插画 · Fill, fold and bag a jianbing](docs/cooking-preview.webp)](https://fchen6343.github.io/jianbing-legend/)
+[![老李的白饼正要翻面 · A pancake lifts over the spatula at the clay street stall](docs/clay-stall.webp)](https://fchen6343.github.io/jianbing-legend/)
 
-[**v0.22.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
+[**v0.23.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
 
 </div>
 
@@ -19,6 +21,10 @@ Trace a circle to open your breakfast stall. Every crack, flip and fold adds a n
 第一次来，直接在首页锅上绕一圈。这张饼会接着做。拿蛋、敲开、横拉蛋壳，顺势划回蛋黄摊开。翻面后从甜面酱碗起手，横刷到饼边，加薄脆。把饼底往上折，装袋递给客人。**蛋和酱都涂满，第一张热饼能卖 13 元。**
 
 **第二张怎么赚到 17 元？** 第一张做对后，在空锅上直接绕一圈。第二张从葱花滑到香菜，两样一起撒。配方正确、火候合适、蛋酱满涂，原价 14 元加上手艺、连单小费和连撒各 1 元。第三张试着把饼从下沿一路折送到老李手里，第四张先敲两颗蛋再一起摊。走熟悉的分步操作也能完成四单。
+
+**第五张呢？** 这张白饼只要面糊。看饼边搭上铲背，试试回铲接饼。折得太快时，按住饼身加快烙熟。五单一路全对，拿齐前三个动作奖励和这次接饼奖励，收摊时可以有 ¥81 和一枚「街坊好评」贴纸。
+
+**明早卖哪款？** 第一次收摊后选招牌。老李的同事会来点你选的那款。做双蛋就先敲两颗，划过两个蛋黄一起摊满。做双脆就从料盘拖到饼心，再横划一下。
 
 想快一点，开一局「早市快手」。倒糊才开始计时。配料齐了，从纸袋划过饼心直接递给客人。收摊后点「听听这局」，把刚才的动作变成一段可以保存的节拍。
 
@@ -30,7 +36,7 @@ Circle the title griddle to begin your first real order. After the first sale, c
 | [手作与火候](docs/PROJECT_GUIDE.md) | Spread over new ground. Repeated strokes cost nothing. Cover the requested egg and sauce for a skill bonus. |
 | [设备与装饰](https://github.com/fchen6343/jianbing-legend/wiki/Equipment) | Tap the equipment on the counter. Try the spreader, add a griddle or turn on the flipper. You still choose fillings, fold and serve. |
 
-首日完成四张引导单就能收摊，也能继续接白饼。进度保存在当前浏览器。完成的街坊订单会保留，刷新会丢失锅里正在做的饼。横竖屏都能玩，首页和暂停菜单可切换语言与声音。
+街坊五日每段目标达成后，所有锅空着就能收摊，也可以接着做。进度保存在当前浏览器。完成的街坊订单会保留，刷新会丢失锅里正在做的饼。横竖屏都能玩，首页和暂停菜单可切换语言与声音。
 
 Progress stays in one browser profile. Completed neighborhood tickets persist. The current pancake does not survive a reload. For offline play, [download the standalone HTML](https://github.com/fchen6343/jianbing-legend/raw/refs/heads/main/play.html) and open it locally.
 

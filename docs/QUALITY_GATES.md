@@ -50,6 +50,20 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
 
+## v0.23.0 · 黏土早市 / The clay breakfast stall
+
+[七单玩法](MECHANICS_PLAYTEST.md) · [复现方法](../CONTRIBUTING.md) · [开发日志](../DEVLOG.md)
+
+| 项目 | 可重复检查 | 真机与玩家待验收 |
+| --- | --- | --- |
+| 黏土摊位和软饼 | 横竖屏观察顾客、饼边下垂、翻面与卷馅，检查涂层和配料跟随饼皮。小屏收摊仍能点到设备、装饰和模式 | iPhone 上翻面是否掉帧，饼有没有软和热的感觉 |
+| 回铲与快烙 | 前四单保护，左右起手、拉回超时、自动铲、错误订单、单锅加热和正常交付。无额外操作仍可完成 | 玩家能否自己发现回铲，失手后是否愿意再试 |
+| 跨日招牌 | 两种布局分别完成双脆和双蛋，再对调布局复测。四单 66 元，第五单回铲到 81 元，第二天老李和同事到 111 元。核对库存、切锅、换客和旧档恢复 | 不讲解时是否明白今天的选择改变明天的订单 |
+| 首屏加载 | 七张图合计 393,840 字节，开摊前不请求摆盘图。摆盘图缺失仍能结算，离线单页含全部八张图 | iPhone 首次打开、切后台后回来、低速网络与网页缓存 |
+| 游玩意愿 | 在独立浏览器档案中模拟从开局直接接第二单、第五单回铲和第二天开张 | 不提供攻略，记录是否主动再做一张、首次停手在哪一步、第二天还想不想来 |
+
+The browser checks use real pointer events in isolated profiles. Physical phone feel, player enjoyment and return rates still require observation.
+
 ## v0.22.0 · 再来一张 / One more pancake
 
 [首日四单](MECHANICS_PLAYTEST.md) · [复现方法](../CONTRIBUTING.md) · [开发日志](../DEVLOG.md)

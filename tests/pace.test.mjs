@@ -33,6 +33,45 @@ test('splits compare the same ticket even with a miss, including a faster but le
  assert.ok(retry.finish(false));
 });
 
+test('chasing the same ticket uses the cumulative clock, preserves misses and never recycles the final time',()=>{
+ for(const mode of ['classic','tianjin']){
+  const first=new Pace(mode);
+  assert.equal(first.firstMiss,0);
+  assert.ok(first.record(1,168,8.25));
+  assert.ok(first.record(2,168,15.2));
+  assert.ok(first.record(3,338,23.2));
+  assert.equal(first.firstMiss,2);
+  const previous=first.finish(false),retry=new Pace(mode,338,previous);
+  assert.deepEqual(retry.chase(0,0),{seconds:8.3,missed:false});
+  assert.deepEqual(retry.chase(0,8.25-1e-12),{seconds:0,missed:false});
+  assert.deepEqual(retry.chase(0,8.4),{seconds:-.1,missed:false});
+  assert.ok(retry.record(1,174,5));
+  assert.deepEqual(retry.chase(1,5),{seconds:10.2,missed:true});
+  assert.ok(retry.record(2,358,10));
+  assert.deepEqual(retry.chase(2,12),{seconds:11.2,missed:false});
+  assert.ok(retry.record(3,552,15));
+  assert.equal(retry.chase(3,15),null);
+  assert.equal(retry.firstMiss,0);
+  assert.equal(retry.finish(true),null);
+ }
+});
+
+test('chasing ignores an invalid clock, a stale ticket index and a score without matching splits',()=>{
+ const prior=new Pace('classic');
+ prior.record(1,0,5);prior.record(2,174,10);prior.record(3,174,15);
+ const raw=prior.finish(false),p=new Pace('classic',174,raw);
+ assert.equal(prior.firstMiss,1);
+ assert.deepEqual(p.chase(0,0),{seconds:5,missed:true});
+ assert.ok(p.record(1,174,6));
+ for(const dt of [-1,NaN,Infinity,5.9,90.01])assert.equal(p.chase(1,dt),null);
+ for(const i of [0,2,NaN,1.1])assert.equal(p.chase(i,6),null);
+ assert.deepEqual(p.chase(1,6),{seconds:4,missed:false});
+ for(const invalid of [new Pace('classic',174),new Pace('classic',176,raw),new Pace('tianjin',174,raw)]){
+  assert.equal(invalid.chase(0,0),null);
+  assert.equal(invalid.firstMiss,0);
+ }
+});
+
 test('older score-only saves can gain splits on a tie, never by overwriting a newer best or on early exit',()=>{
  const pace=new Pace('tianjin',174);
  pace.record(1,174,4);
@@ -82,6 +121,7 @@ test('stale, malformed and cross-menu splits cannot create a comparison or damag
    JSON.stringify({v:1,mode:'tianjin',splits:[[50,174],[100,358]]}),
    JSON.stringify({v:2,mode:'classic',splits:[[50,174],[100,358]]})]){
   const pace=new Pace('classic',358,invalid);
+  assert.equal(pace.chase(0,0),null);
   pace.record(1,174,6);
   assert.equal(pace.delta,null);
   assert.equal(pace.best,358);

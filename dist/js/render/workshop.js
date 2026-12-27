@@ -1,3 +1,4 @@
+import { claySeam } from './clay.js';
 import { charm, patienceMultiplier } from '../systems/progress.js';
 import { getLanguage } from '../i18n.js';
 const seasonal = [112, 145, 160, 213], prize = [754, 154, 174, 204];
@@ -221,7 +222,7 @@ export function upgradeArt(id) {
 }
 // Use the same street and counter as service. Hardware and decorations stay separate from the wood.
 export function paintRoom(canvas, street, room) {
-    const c = canvas.getContext('2d'), decor = room === 'shop', seam = Math.round(street.naturalHeight * .595);
+    const c = canvas.getContext('2d'), decor = room === 'shop', seam = Math.round(street.naturalHeight * claySeam);
     const fill = (x, y, w, h, color) => {
         c.fillStyle = color;
         c.fillRect(x, y, w, h);

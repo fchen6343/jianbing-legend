@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.22.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
-v0.22.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
+v0.23.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.23.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 
@@ -66,6 +66,12 @@ The swatter starts unowned on older profiles. Enabled IDs are restricted to owne
 其他键 / Other keys: `jianbing-legend:language`, `jianbing-legend:muted`, `jianbing-legend:last-day`. 最近一天成绩不是完整经营档案。数据只存本浏览器，不跨设备同步。
 The last-day record is not a full game save. Data stays in this browser without cross-device synchronization.
 
+
+## v0.23.0 · 招牌与手势 / House specials and gestures
+
+继续使用 `story.signature` 的 `egg` 或 `crisp`，存档版本仍为 1。第一段收摊后和第四段试吃前可以改选。若招牌字段损坏，且备份中同一段的选择有效，仅读回招牌，保留主档新收入。访客、锅中的饼、未入账的回铲与双脆动作都不跨刷新。每张已完成订单仍单独保存。
+
+The version 1 profile keeps the same signature choices. If a damaged signature can be recovered from a backup for the same chapter, the primary wallet and completed tickets stay intact. Unpaid gestures and the active queue do not persist.
 
 ## v0.22.0 · 摊饼圆环 / Spreading guide
 

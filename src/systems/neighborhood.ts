@@ -2,7 +2,14 @@ import type {Customer,Recipe} from './game.js';
 
 // A story day may span several shifts. Bits identify individual tickets so serving
 // the queue out of order, changing pans or reloading never duplicates a delivery.
-export interface Neighborhood {step:number;served:number;signature:'egg'|'crisp'}
+export type Special='egg'|'crisp';
+export interface Neighborhood {step:number;served:number;signature:Special}
+export function canChooseSpecial(s:Neighborhood){
+ return (s.step===2||s.step===4)&&s.served===0;
+}
+export function specialRecipe(signature:Special):Recipe{
+ return {batter:1,egg:1,sweet:1,crisp:1,[signature]:2};
+}
 const storySizes=[0,4,1,3,2,3,0];
 export function readNeighborhood(value?:Partial<Neighborhood>):Neighborhood{
  const rawStep=value?.step,rawMask=value?.served;
@@ -32,8 +39,8 @@ export function storyProgress(s:Neighborhood,zh:boolean){
 }
 export function storyIntro(s:Neighborhood,zh:boolean){
  const special=storySignature(s,zh);
- const cn=['','做好四张入门单。攒够 12 元就能买保温台。','老李又来了。葱花、薄脆，照旧不要香菜。','三位街坊赶早班，认准标着早班的订单。','选一款招牌，做给两位街坊尝尝。','老李带了两位朋友来！三份'+special+'，小料各不相同。','街坊记住了你的'+special+'饼。接下来，自由经营。'];
- const en=['','Serve four starter tickets. ¥12 buys a warmer.','Mr Li wants scallions and a crisp. No cilantro.','Serve the three rush tickets before work.','Pick a special for two neighbors to taste.','Three '+special.toLowerCase()+' orders, each with different toppings.','Your '+special.toLowerCase()+' is a local favorite. Keep cooking!'];
+ const cn=['','做好四张入门单。攒够 12 元就能买保温台。','老李要葱花薄脆，不加香菜。同事想试你的招牌，选哪款？','三位街坊赶早班，认准标着早班的订单。','选一款招牌，做给两位街坊尝尝。','老李带了两位朋友来！三份'+special+'，小料各不相同。','街坊记住了你的'+special+'饼。接下来，自由经营。'];
+ const en=['','Serve four starter tickets. ¥12 buys a warmer.','Mr Li wants scallions and a crisp. Pick a special for his friend!','Serve the three rush tickets before work.','Pick a special for two neighbors to taste.','Three '+special.toLowerCase()+' orders, each with different toppings.','Your '+special.toLowerCase()+' is a local favorite. Keep cooking!'];
  if(s.step===4&&storyCount(s)===1)return zh?'再做一份'+special+'，让第二位街坊尝尝。':'Make one more '+special.toLowerCase()+' for the second taster.';
  if(s.step<=5&&storyCount(s)===storySizes[s.step])return zh?'目标完成！收摊后开启下一段。':'Goal met! Close to move on.';
  return (zh?cn:en)[s.step];
@@ -63,14 +70,13 @@ export class StoryShift {
   return undefined;
  }
  ticket(slot:number):{recipe:Recipe;look:number}{
-  const base:Recipe={batter:1,egg:1,sweet:1,crisp:1};
+  const base:Recipe=this.step>=4?specialRecipe(this.state.signature):{batter:1,egg:1,sweet:1,crisp:1};
   const look=[2,1,0][slot];
   if(this.step===2)return {recipe:{...base,scallion:1},look:2};
   if(this.step===3){
    const orders:Recipe[]=[{...base,scallion:1},{...base,egg:2,cilantro:1},{batter:1,egg:1,sweet:1,chili:1,youtiao:1}];
    return {recipe:orders[slot],look:[1,0,2][slot]};
   }
-  base[this.state.signature]=2;
   if(slot===0)base.scallion=1;
   if(slot===1)base.cilantro=1;
   if(slot===2)base.chili=1;

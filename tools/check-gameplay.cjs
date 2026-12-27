@@ -89,14 +89,32 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
  }
  const session=phone?await ctx.newCDPSession(page):null;
  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
- async function drag(...path){
+ async function dragChecked(path,observe){
   for(const [i,pos] of path.entries()){
    const pt=map(pos);
    if(phone)await touch(i?'touchMove':'touchStart',[pt]);
    else{await page.mouse.move(pt.x,pt.y);if(!i)await page.mouse.down();}
+   if(observe)await observe(i);
   }
   if(phone)await touch('touchEnd',[]);else await page.mouse.up();
   await page.waitForTimeout(40);
+ }
+ const drag=(...path)=>dragChecked(path);
+ async function pressWrap(){
+  await expectLabel(/按住饼身/);
+  await shot('quick-toast');
+  await dragChecked([[640,507]],async()=>{
+   await expectLabel(/滋啦！/,800);await shot('press');
+   await expectLabel(/回铲接饼\+2/,2100);
+  });
+ }
+ async function flipCatch(side=1){
+  const edge=[640+side*226,505],middle=[640,505];
+  await dragChecked([...points(edge,middle,7),...points(middle,edge,6).slice(1)],async i=>{
+   if(i!==7)return;
+   await expectLabel(/拉回锅边|Pull back/,650);await shot('catch-turn');
+  });
+  await expectLabel(/回铲接住|Nice catch/);await shot('caught');
  }
  async function tap(pos){
   const {x,y}=map(pos);
@@ -184,7 +202,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   await page.waitForTimeout(240);
  }
  const close=async()=>{assert.deepEqual(errors,[]);await ctx.close();};
- return {ctx,page,load,startFromTitle,label,click,tap,size,drag,shot,expectLabel,audio,rows,store,batter,circle,egg,flip,sauce,deliver,sweep,close};
+ return {ctx,page,load,startFromTitle,label,click,tap,size,drag,pressWrap,shot,expectLabel,audio,rows,store,batter,circle,egg,flip,flipCatch,sauce,deliver,sweep,close};
 }
 async function rushRun(browser,phone=false,full=false){
  const kit=await setup(browser,phone);
@@ -224,7 +242,14 @@ async function rushRun(browser,phone=false,full=false){
     await sauce(cart.includes('chili')?'chili':'sweet',cart.includes('both'),i===0,i>3);
     if(i===0||i===3)await shot('sauce'+i);
    }
-   for(const id of ['crisp','youtiao','lettuce','pork','ham','chicken','sausage'])if(cart.includes(id))await tap(id);
+   if(i===0){
+    // Miss the crisp and use its ticket cell to unfold. Both the coating
+    // and the real rush clock must survive the correction.
+    await drag(...foldPath);await expectLabel(/点薄脆，展开补上/);await shot('ticket-rescue');
+    await tap('ticketCrisp2');await expectLabel(/展开补上啦/);await expectLabel(/刷酱 100%/);
+   }else{
+    for(const id of ['crisp','youtiao','lettuce','pork','ham','chicken','sausage'])if(cart.includes(id))await tap(id);
+   }
    if(i===0){
     await tap('crisp');await expectLabel(/夹走多放的料/);await shot('extra');
     await tap('ticketCrisp2');await expectLabel(/已夹走一份/);
@@ -282,7 +307,8 @@ async function rushRun(browser,phone=false,full=false){
   await click('rush-start');await expectLabel(/倒糊开表/);
   await expectLabel(/^×0$/);
   if(full){
-   await batter();await flip();await sauce();await tap('crisp');await deliver();
+   await expectLabel(/首单目标/);await batter();await expectLabel(/追平还剩|同单慢/);await shot('chase');
+   await flip();await sauce();await tap('crisp');await deliver();
    await expectLabel(/同单/);await shot('compare');
   }
   await click('pause');await click('end-day');
@@ -471,7 +497,7 @@ async function edgeGuide(browser,phone){
  }catch(e){await shot('guide-failure');console.error(await kit.rows());throw e;}
  finally{await kit.close();}
 }
-async function secondOrder(browser,phone){
+async function secondOrder(browser,phone,continueShift=false,swap=false){
  const kit=await setup(browser,phone);
  const {page,click,startFromTitle,store,size,drag,tap,expectLabel,egg,flip,sauce,deliver,shot,circle}=kit;
  const progress=async()=>JSON.parse(await store('progress'));
@@ -518,6 +544,58 @@ async function secondOrder(browser,phone){
   const close=await page.locator('#finish-intro').boundingBox();
   if(phone)assert.ok(close.y>=frame.y+frame.height*328/1360&&close.y+close.height<frame.y+frame.height*416/1360);
   else assert.ok(close.x+close.width<frame.x+frame.width*360/1280);
+  if(continueShift){
+   await expectLabel(/再连对 1 张/);await expectLabel(/绕圈摊白饼/);await shot('fifth');
+   await circle(phone);await expectLabel(/拉回接住/);await page.waitForTimeout(220);await shot('catch-ready');
+   assert.equal(await page.locator('#finish-intro').isVisible(),false);
+   await kit.flipCatch(phone?1:-1);
+   // Immediately fold to the guest. A fast flip can leave several seconds of raw batter.
+   await drag([640,573],...(phone?[[608,532],[535,342]]:[]),'guest');
+   await kit.pressWrap();
+   await expectLabel(/回铲接饼\+2/,5100);await expectLabel(/街坊好评/);await expectLabel(/得福字/);
+   await shot('five-paid');
+   const fifth=await progress();
+   assert.equal(fifth.wallet,81);assert.equal(fifth.recordStreak,5);
+   assert.equal(fifth.events.spring,5);assert.equal(fifth.story.served,15);
+   await click('finish-intro');const bill=page.locator('#day-receipt');await bill.waitFor();
+   assert.match(await bill.innerText(),/新招奖励\s*\+¥5/);
+   assert.match(await bill.innerText(),/其中回铲\s*\+¥2/);
+   const special=phone!==swap?'egg':'crisp';
+   assert.equal((await progress()).story.step,2);
+   await click('special-'+(phone?'crisp':'egg'));await click('special-'+special);
+   assert.equal((await progress()).story.signature,special);
+   assert.equal(await page.locator('#special-'+special).getAttribute('aria-pressed'),'true');
+   await shot('five-day');
+   await click('open-day');await size();await circle();
+   await egg();await tap('scallion');await flip();await sauce();
+   // Forgot the crisp on Mr Li's regular order. Recover without losing the coat.
+   await drag(...foldPath);await expectLabel(/点薄脆，展开补上/);await shot('li-missing');
+   await tap('crisp');await drag(...foldPath);await expectLabel(/直接把饼拖给客人/);
+   await drag([640,498],[590,416],'ticketTitle');
+   await page.waitForTimeout(280);assert.equal((await progress()).wallet,81);
+   await drag([646,515],[577,451],[540,378],'guest');
+   await page.locator('#finish-intro').waitFor();
+   const li=await progress();
+   assert.equal(li.wallet,95);assert.equal(li.story.served,1);
+   assert.ok(li.owned.includes('spring-reward'));await shot('li-paid');
+   // No wait for a scheduled arrival. The next circle must be accepted now.
+   await circle();assert.equal(await page.locator('#finish-intro').isVisible(),false);
+   await expectLabel(special==='egg'?/双蛋同摊/:/按订单加蛋/);await shot('li-next');
+   await egg(special==='egg');await flip();await sauce();
+   if(special==='egg')await tap('crisp');
+   else{
+    await expectLabel(/双脆咔嚓/);await shot('snap-hint');
+    await drag('crisp',[639,508],[684,506],[743,505]);
+    await expectLabel(/咔嚓！招牌/);await shot('snap');
+   }
+   await deliver();
+   await expectLabel(special==='egg'?/双蛋同摊\+1/:/双脆咔嚓\+1/,3000);
+   const friend=await progress();
+   assert.equal(friend.story.served,1);assert.equal(friend.wallet,111);
+   await shot('friend-paid');await shot('friend-'+special);
+   console.log('PASS: '+kit.label+' fifth flip catch, ¥81, stamp, close, day two rescue, decoration, '+special+' special, ¥111');
+   return;
+  }
   await click('finish-intro');const receipt=page.locator('#day-receipt');await receipt.waitFor();
   assert.match(await receipt.innerText(),/新招奖励\s*\+¥3/);await shot('move-day');
   assert.equal((await progress()).story.step,2);
@@ -527,11 +605,13 @@ async function secondOrder(browser,phone){
 }
 
 module.exports=async (browser,test='all')=>{
- if(!['all','wide','full','phone','opening','tianjin','first','second','guide','resume'].includes(test))throw new Error('Unknown gameplay check '+test);
+ if(!['all','wide','full','phone','opening','tianjin','first','second','guide','resume','after','swap'].includes(test))throw new Error('Unknown gameplay check '+test);
  if(test==='first'||test==='all')for(const phone of [false,true])await freshStart(browser,phone);
  if(test==='resume'||test==='all')await resumeSecond(browser);
  if(test==='guide'||test==='all')for(const phone of [false,true])await edgeGuide(browser,phone);
  if(test==='second'||test==='all')for(const phone of [false,true])await secondOrder(browser,phone);
+ if(test==='swap')for(const phone of [true,false])await secondOrder(browser,phone,true,true);
+ if(test==='after'||test==='all')for(const phone of [false,true])await secondOrder(browser,phone,true);
  if(test==='wide'||test==='full'||test==='all')await rushRun(browser,false,test!=='wide');
  if(test==='phone'||test==='all')await rushRun(browser,true);
  if(test==='opening'||test==='all')await opening(browser);

@@ -1,6 +1,6 @@
 # 一摊，二翻，三开饭！
 
-[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.22.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
+[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.23.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
 
 ## 先赚第一笔 13 元
 
@@ -10,7 +10,7 @@
 4. **刷。** 从甜面酱碗拖到饼上，从上到下横着来回刷。亮点提示最后的空白。反复刷同一处不会扣钱，也不能替你刷完其他地方。双酱只要合起来涂满整张饼，并且两种都实际刷过。
 5. **递。** 加薄脆，按住下沿向上折，装袋后点顾客。熟练了可以直接从纸袋起手，划过饼底和饼心，拖到橙色名牌的客人身上松手。漏配料先看小票，多放的大料点红色图标可夹走，已用库存不会退回。
 
-第一张配方正确、趁热交付的饼原价 12 元，蛋和酱都涂满再加 1 元。前四张折早了，装袋前可以点亮起的食材展开补上。火候、原有涂抹和已经放下的料都保留。
+第一张配方正确、趁热交付的饼原价 12 元，蛋和酱都涂满再加 1 元。折早了，装袋前可以点食材盘或小票里缺少的配料，展开补上。蛋要在翻面前摊好。火候、原有涂抹和已经放下的料都保留。
 
 ## 接着摊第二张
 
@@ -23,9 +23,28 @@
 | 3 · 老李不要香菜 | 只撒葱花。刷酱、放薄脆后，按住饼底向上折，拖到老李身上松手 | 13 | 1 | 2 | 1 | ¥17 |
 | 4 · 双蛋加葱 | 敲开两颗蛋，划过两个蛋黄，把两颗蛋都摊满 | 14 | 1 | 3 | 1 | ¥19 |
 
-新招只在指定入门单多给 1 元。分开点两份小料、分步装袋交餐、两颗蛋逐个摊都能过关。连续四单都用分步操作可得 63 元，用上三招可得 66 元。练习和早市挑战不发经营奖金。
+这三招在对应的入门单各多给 1 元。分开点两份小料、分步装袋交餐、两颗蛋逐个摊都能过关。连续四单都用分步操作可得 63 元，用上三招可得 66 元。练习和早市挑战不发经营奖金。
 
-四单后可收摊看 12 元的保温台，或留下来试做一张白饼。白饼不用打蛋，摊好就能翻，烙熟再装袋。
+## 第五张白饼，敢不敢接？
+
+白饼只要面糊。沿锅的左边或右边向中间划，铲背会挑起饼边。**划到饼心后别松手，顺原路拉回锅边。** 在 0.95 秒内接住，配方和火候都对就多赚 2 元。松手仍然能正常翻面。手动回铲从四单入门后开放，关掉自动翻铲就能试。
+
+做得快，折完还没熟？配料齐了，按住折好的饼身快烙，熟了就松手。也可以把折好的饼直接拖到客人手上。练习、早市和普通经营的生饼交付规则不同，只有看到「熟了自动递出」时才会等火候。
+
+| 接下来的三份 | 这次怎么做 | 实收 | 从零起步的钱包 |
+| --- | --- | --- | --- |
+| 第五张白饼 | 原价 9 元，连单小费 4 元，回铲 2 元 | ¥15 | ¥81 |
+| 第二天老李 | 一个蛋、甜面酱、薄脆、葱花。满涂，不加香菜 | ¥14 | ¥95 |
+| 老李的同事 | 一蛋双脆或双蛋一脆，甜面酱。满涂、小费、招牌动作各 1 元 | ¥16 | ¥111 |
+
+这是一条示例路线，假设没有购物，用普通翻面做完第二天两单。收摊后连单和小费重新起算。第二天做好老李的饼就能收摊，他的同事是可选订单。
+
+## 明早卖哪款？
+
+- **双蛋同摊**　先把两颗蛋都敲开，再划过两个蛋黄一起涂满。
+- **双脆咔嚓**　按住薄脆盘，拖到饼心再横划。天津模式用果篦儿。只点一下只加一份，分两次点也能完成订单。
+
+第一天收摊后能选，第四段试吃前还能改。试吃单完成一份就锁定。招牌动作奖励可和回铲叠加。五段结束后，自由经营每四位客人里有一位会特地点你的招牌。
 
 ## 试试第二局能不能更快
 
@@ -55,5 +74,7 @@
 Trace a circle on the title griddle. Crack an egg in the center, pull sideways and sweep back through the yolk. Cover the egg, flip from the rim and brush sweet sauce over the pancake. Add a crisp, fold from the bottom edge and bag the pancake. Serve it hot for ¥12 plus ¥1 for complete coverage. After four guided orders, close the day or try an eggless plain pancake.
 
 After a sale, circle the empty griddle to keep going. Swipe across both herb trays on order two. On order three, drag the bottom edge up to Mr Li and release over him. On order four, crack both eggs before spreading. Each move adds ¥1 to the matching starter order if the recipe and heat are right. All three moves are optional. Tap a missing topping to unfold and add it before bagging.
+
+On ticket five, make a plain pancake. Swipe from either rim to the center and back in one motion to catch it. Hold a correctly filled fold to toast it faster. Drag the fold straight to the guest, or use a bag. A clean catch adds ¥2. At closing, choose a house special for Mr Li’s colleague. Spread both yolks together or drag a crisp to the center and swipe sideways to place two. A clean signature move adds ¥1.
 
 Morning Rush starts at the first pour. Finish all 90 seconds to save your best. Classic and Tianjin have separate records. For a fast handoff, sweep from the paper bag through the lower edge and center to the guest. Play your beat after the run or save an instrumental WAV.

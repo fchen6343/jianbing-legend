@@ -1,7 +1,8 @@
+import { claySeam, handoffPose, paintBust } from './clay.js';
 import { inHerbTray, serviceBadge, showReview } from '../ui.js';
-import { stampName } from '../systems/receipt.js';
+import { stampName, receiptParts } from '../systems/receipt.js';
 import { storyProgress } from '../systems/neighborhood.js';
-import { foods, cookTimes, customerComment } from '../systems/game.js';
+import { foods, customerComment } from '../systems/game.js';
 import { getLanguage, foodLabel, t } from '../i18n.js';
 import { coatingReview, coatingStatus, serviceLine, serviceStats, rushGoalText, stationRect, toolRect, toolIds, nextAction, ticketHeader, ticketMark, ingredientStatus, clawGeometry } from '../ui.js';
 // Render the same working griddle and guests in a taller arrangement. The inverse
@@ -73,13 +74,13 @@ export function portraitPoint(g, x, y) {
         return centerOf(stationRect(foods.findIndex(([id]) => id === cell.id)));
     return { x: -100, y: -100 };
 }
-function phoneHeat(p, zh) {
+function phoneHeat(p, zh, pressing) {
     if (p.stage === 'empty')
         return '';
     if (p.stage === 'bagged')
         return zh ? '已装袋' : 'Packed';
     if (p.doneness === 'raw')
-        return (zh ? '再烙 ' : 'Cook ') + Math.max(.1, cookTimes.ready - p.heat).toFixed(1) + 's';
+        return (zh ? '再烙 ' : 'Cook ') + Math.max(.1, p.secondsUntilReady(pressing)).toFixed(1) + 's';
     if (p.doneness === 'charred')
         return zh ? '已糊透' : 'Burnt';
     if (p.doneness === 'scorched')
@@ -90,7 +91,7 @@ function phoneHeat(p, zh) {
 }
 export function drawPortrait(canvas, view, g) {
     const c = canvas.getContext('2d'), zh = getLanguage() === 'zh', p = g.cooking;
-    const action = nextAction(g), source = view.canvas;
+    const action = nextAction(g, view.returning, view.queued), source = view.canvas;
     const patch = (from, to) => c.drawImage(source, from.x, from.y, from.w, from.h, to.x, to.y, to.w, to.h);
     const box = (x, y, w, h, color, r = 10) => {
         c.beginPath();
@@ -137,21 +138,28 @@ export function drawPortrait(canvas, view, g) {
             // During the first orders the street between the guest and the stall
             // owner is empty. Keep their faces, order and restock status visible.
             const badge = serviceBadge(g, r, zh);
-            const y = badge ? 110 : 125;
-            box(195, y, 342, badge ? 103 : 73, '#fff1d9f7');
-            label(review, 366, y + 29, 22, 322, '#733d25');
-            label(serviceLine(g, r, zh), 366, y + 59, 22, 322, '#285c44');
-            if (badge)
-                label(badge, 366, y + 88, 21, 322, '#993a1d');
+            const { paid, parts, tricks } = receiptParts(r.receipt, zh);
+            // Four short baselines instead of squeezing a long formula into one.
+            // The faces on either side stay clear, including at 320 CSS pixels.
+            box(203, 90, 365, 144, '#fff1d9fa', 15);
+            paintBust(c, view.neighbors, r.customer.look, handoffPose(r), 248, 97, 79, 80);
+            label(review, 423, 119, 21, 267, '#70321c');
+            label(paid, tricks.length ? 355 : 425, 154, r.receipt.practice ? 22 : 28, tricks.length ? 135 : 267, '#1f5540');
+            if (tricks.length)
+                label(tricks[0], 493, 152, 21, 130, '#91391b');
+            label(parts.join('  '), 386, 190, 22, 344, '#4b3926');
+            if (badge || tricks[1])
+                label([tricks[1], badge].filter(Boolean).join(' · '), 386, 220, 22, 346, '#963618');
         }
         else {
-            box(8, 119, 704, 68, '#fff1d9f7');
-            label(review, 23, 146, 22, r.stamp || r.bonus ? 500 : 662, '#733d25', 'left');
-            label(serviceLine(g, r, zh), 23, 176, 22, 662, '#285c44', 'left');
-            if (r.stamp || r.bonus) {
-                const reward = r.stamp ? '★ ' + stampName(r.stamp, zh) : '+' + r.bonus + (zh ? ' 连单分' : ' combo pts');
-                label(reward, 615, 146, 20, 160, '#993a1d');
-            }
+            // A crowded queue needs its faces, orders and the restock button free.
+            const { paid, parts, tricks } = receiptParts(r.receipt, zh);
+            box(0, 82, 720, 40, '#fff2dafa', 0);
+            label(paid, 12, 111, 27, 141, '#214f3a', 'left');
+            label([...parts, ...tricks].join(' '), 164, 110, 22, 402, '#724423', 'left');
+            const reward = r.stamp ? '★ ' + stampName(r.stamp, zh) : r.bonus ? '+' + r.bonus + (zh ? ' 连单分' : ' combo pts') : '';
+            if (reward)
+                label(reward, 643, 110, 21, 137, '#993a1d');
         }
     }
     // Leave the order strip visible as a customer reacts and the next order arrives.
@@ -159,7 +167,7 @@ export function drawPortrait(canvas, view, g) {
     if (g.target) {
         const cells = portraitTicketCells(g);
         if (!cells.length)
-            label(zh ? '摊匀  ›  翻面  ›  烤熟后折饼' : 'Spread  ›  Flip  ›  Cook and fold', 428, 296, 26, 524, '#876134');
+            label(zh ? '摊匀  ›  翻面  ›  折饼递出' : 'Spread  ›  Flip  ›  Fold and serve', 428, 296, 26, 524, '#876134');
         const header = ticketHeader(g, zh);
         label(header.top, 76, 278, 24, 137, '#65422e');
         label(header.bottom, 76, 310, 22, 137, header.alert ? '#a23823' : '#365d3c');
@@ -186,7 +194,7 @@ export function drawPortrait(canvas, view, g) {
             view.ctx = saved;
         }
     }
-    const status = phoneHeat(p, zh), coat = coatingStatus(p, zh), sauce = coat?.text;
+    const status = phoneHeat(p, zh, view.pressing), coat = coatingStatus(p, zh), sauce = coat?.text;
     const warning = p.heat >= p.scorchAt - 8;
     const width = g.tutorial ? 518 : g.shortShiftAvailable ? 465 : 684;
     const firstPour = g.rush && !g.rushLive && p.stage === 'empty';
@@ -225,7 +233,7 @@ export function drawPortrait(canvas, view, g) {
     finally {
         view.ctx = desktop;
     }
-    const wood = view.background, seam = Math.round(wood.naturalHeight * .595);
+    const wood = view.background, seam = Math.round(wood.naturalHeight * claySeam);
     c.drawImage(wood, 0, seam, wood.naturalWidth, wood.naturalHeight - seam, 0, 850, 720, 510);
     c.fillStyle = '#50261147';
     c.fillRect(0, 850, 720, 510);

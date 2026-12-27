@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {Game,missingBrush} from '../dist/js/systems/game.js';
 import {freshProfile} from '../dist/js/systems/progress.js';
 import {receiptLine} from '../dist/js/systems/receipt.js';
+import {rushGoalText,rushResultText} from '../dist/js/ui.js';
 import {completeFold,spreadEgg} from './helpers.mjs';
 
 // Drive the service clock in tenths through every delivery.
 function ticks(g,count){
  for(let i=0;i<count;i++)g.tick(.1);
 }
-function startRush(mode){
- const g=Game.rushHour(mode);
+function startRush(mode,best=0,trail=null){
+ const g=Game.rushHour(mode,best,trail);
  g.started=true;
  g.newCustomer();
  return g;
@@ -159,7 +160,74 @@ test('an ordinary shift and untimed practice retain the short frame cap',()=>{
  }
 });
 
+function retryRush(prior){
+ prior.tick(90);
+ const trail=prior.pace.finish(false);
+ assert.ok(trail);
+ return startRush(prior.profile.mode,prior.rush.score,trail);
+}
+const paceLabels=g=>[rushGoalText(g,true),rushGoalText(g,false)];
+
 for(const mode of ['classic','tianjin']){
+ test(mode+' chase starts with the pour, freezes on pause and keeps ticking through a discard',()=>{
+  const prior=startRush(mode);
+  assert.deepEqual(paceLabels(prior),['目标 150 分','Goal 150']);
+  pack(prior,{wait:30});assert.ok(prior.serve());
+  assert.deepEqual(paceLabels(prior),['目标 350 分','Goal 350']);
+  const g=retryRush(prior);
+  g.tick(20);
+  assert.deepEqual(paceLabels(g),['首单目标 8.0 秒','First goal 8.0s']);
+  g.addFood('batter');g.tick(1.2);
+  assert.deepEqual(paceLabels(g),['追平还剩 6.8 秒','Match in 6.8s']);
+  g.paused=true;g.tick(30);
+  assert.deepEqual(paceLabels(g),['追平还剩 6.8 秒','Match in 6.8s']);
+  g.paused=false;assert.ok(g.discard());g.tick(2.1);
+  assert.deepEqual(paceLabels(g),['追平还剩 4.7 秒','Match in 4.7s']);
+  pack(g);
+  assert.deepEqual(paceLabels(g),['同单慢 0.3 秒','0.3s behind']);
+  assert.ok(g.serve());
+  assert.deepEqual(paceLabels(g),['同单差 2 分','-2 vs best']);
+  g.tick(1.7);
+  assert.deepEqual(paceLabels(g),['差 4 分破纪录','4 to beat best']);
+  assert.deepEqual(paceLabels(startRush(mode,170)),['目标 150 分','Goal 150']);
+ });
+
+ test(mode+' a faster miss or incomplete coating never earns a speed compliment',()=>{
+  const prior=startRush(mode);
+  pack(prior,{wait:30});assert.ok(prior.serve());
+  const miss=retryRush(prior);
+  pack(miss,{actual:{batter:1,sweet:1},wait:2});
+  assert.equal(miss.serve(),false);
+  assert.deepEqual(miss.pace.delta,{seconds:2.8,points:-170});
+  assert.deepEqual(paceLabels(miss),['同单差 170 分','-170 vs best']);
+  assert.match(rushResultText(miss,true),/第 1 单没得分/);
+  assert.match(rushResultText(miss,false),/Order 1 scored 0/);
+  const partial=retryRush(prior);
+  pack(partial,{paint:p=>stripe(p,'sweet',80)});assert.ok(partial.serve());
+  assert.deepEqual(paceLabels(partial),['同单差 46 分','-46 vs best']);
+ });
+
+ test(mode+' a best-run miss invites recovery, then the next ticket chases its own delivery time',()=>{
+  const prior=startRush(mode);
+  pack(prior,{wait:5});assert.ok(prior.serve());
+  pack(prior,{actual:{...prior.target.recipe,crisp:1}});assert.equal(prior.serve(),false);
+  pack(prior);assert.ok(prior.serve());
+  const g=retryRush(prior);
+  pack(g);assert.ok(g.serve());
+  assert.deepEqual(paceLabels(g),['同单快 0.5 秒','0.5s ahead']);
+  g.addFood('batter');
+  assert.deepEqual(paceLabels(g),['这单可追分','Chance to gain!']);
+  assert.ok(g.discard());pack(g);assert.ok(g.serve());
+  assert.deepEqual(paceLabels(g),['同单 +184 分','+184 vs best']);
+  g.tick(2);
+  assert.deepEqual(paceLabels(g),['追平还剩 3.5 秒','Match in 3.5s']);
+  const again=retryRush(prior);
+  pack(again);assert.ok(again.serve());
+  pack(again,{actual:{...again.target.recipe,crisp:1}});assert.equal(again.serve(),false);
+  assert.deepEqual(paceLabels(again),['同单失手','Missed order']);
+  assert.match(rushResultText(again,true),/第 2 单没得分/);
+ });
+
  test(mode+' rush starts on batter, excludes pauses and counts the wait after a new arrival',()=>{
   const g=startRush(mode);
   assert.equal(g.pans.length,1);

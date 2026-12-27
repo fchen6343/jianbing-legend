@@ -11,7 +11,7 @@ const sdk='<script>window.GamePixConfig={lifecycle:"manual"};</script>\n'+
  '<script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js"></script>\n'+
  '<script>'+integration+'</script>\n';
 writeFileSync(output+'/index.html',html.replace('viewport-fit=cover','viewport-fit=cover,user-scalable=no').replace('<title>',()=>sdk+'<title>'));
-const files=[manifest.art,manifest.code].map(name=>basename(name));
+const files=[manifest.art,manifest.code,...manifest.extras].map(name=>basename(name));
 for(const file of files)copyFileSync('docs/'+file,output+'/'+file);
 const archive=resolve('output/jianbing-gamepix.zip');
 execFileSync('python3',['-m','zipfile','-c',archive,'index.html',...files],{cwd:output});

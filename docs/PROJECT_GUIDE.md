@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-**v0.22.0 · 再来一张 / One more pancake**
+**v0.23.0 · 黏土早市 / Clay Street Breakfast**
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -21,10 +21,14 @@ Each shift advances the calendar. A chapter advances at closing only after its r
 | 任务 | 要做什么 | What to look for |
 | --- | --- | --- |
 | 1 · 第一笔生意 | 四单练手，第三单不要香菜，第四单双蛋。第一单赚够 ¥12 就能在收摊后买保温台。 | Serve four starter orders. Watch tickets three and four for special requests. |
-| 2 · 老李的老样子 | 给老李加葱花和薄脆，记得不要香菜。 | Mr Li likes scallions and crisp, with no cilantro. |
+| 2 · 老李的老样子 | 老李要葱花和薄脆，不要香菜。同事另点你收摊时选的招牌，可以不接。 | Mr Li wants scallions and a crisp without cilantro. His friend orders your special as an optional extra. |
 | 3 · 早高峰 | 三位早班客人间隔约三秒到达。认准早班名牌。 | Serve three rush tickets in any order. |
 | 4 · 招牌试吃 | 选双蛋或双脆。交出第一份正确的试吃单后选择锁定，接着做第二份。 | Choose a special before service. The first accepted tasting locks it in. |
 | 5 · 街坊团单 | 三张单沿用上次的招牌，分别加葱花、香菜、辣酱。 | Keep the same special but check each guest’s toppings. |
+
+每段目标完成后，所有锅清空就能收摊。退出时没有做完的街坊单下次还能接。自由经营里，每四位客人有一位会点招牌。
+
+Close any completed chapter when every pan is empty. Unfinished story tickets return. Every fourth guest in free play orders the house special.
 
 ## 操作 / Controls
 
@@ -36,10 +40,13 @@ Each shift advances the calendar. A chapter advances at closing only after its r
 | 摊蛋 / Spread egg | 开壳后划回蛋黄摊开。双蛋单可先敲两颗再划过两个蛋黄。 | Swipe back through the yolk. For twin eggs, crack both before sweeping through the two yolks. |
 | 撒料 / Herbs | 同时缺葱花和香菜时，在两盘之间滑动能各撒一份。也可以分开点。 | Swipe between both requested herb trays or tap them separately. |
 | 翻面 / Flip | 有蛋时从蛋黄开始摊。手动操作每颗至少摊到 65% 可翻面，练习和自动翻面需摊满。无蛋单摊好面糊即可。点铲子或从锅侧向内划。 | Start at each yolk. Manual flips unlock at 65% per egg. Practice and the automatic flipper require a full coat. On eggless orders, just finish the batter. Tap the spatula or swipe inward from either rim. |
+| 回铲 / Catch | 入门四单后，从锅边划至饼心再拉回，翻面后 0.95 秒内接住。手动完成且配方、火候都对，多收 ¥2。 | After four starters, sweep from rim to center and return within 0.95 seconds of flipping. A correct, hot catch adds ¥2. |
+| 双脆 / Snap | 从脆片盘拖到饼心，再横划。一次放两份，耗两份库存。 | Drag a crisp to the center and swipe across. This uses both portions. |
 | 刷酱 / Sauce | 选酱后横刷各处，尽量补齐亮点。双酱各刷一笔，可点已加过的酱碗换刷。 | Brush across the surface and fill any highlighted gaps. For a two-sauce bonus, use both colors. Tap a loaded bowl to switch back. |
 | 纠错 / Fix extras | 折起前点小票上的红色整片配料可以夹走一份，库存不会退回。 | Tap a red filling on the ticket to lift one extra portion before folding. Used stock stays spent. |
 | 折饼 / Folds | 从发光的饼底边向上连续拖一次。左右两翼和下缘随拖动合拢；半途松手会回落，点折叠工具可以展开。 | Drag the highlighted lower edge up once. The sides and bottom follow the drag; short releases roll back. Tap Fold to unwrap. |
-| 漏料 / Missing food | 入门单折早了，在装袋前点亮起的食材即可展开补上。 | For starter orders, tap a missing ingredient before packing to reopen the pancake and add it. |
+| 漏料 / Missing food | 装袋前点缺料的格子或托盘即可展开补上。翻面后不能补蛋。 | Tap a missing topping on the ticket or tray to reopen a fold. Eggs must go on before the flip. |
+| 按压 / Press | 普通经营里，配料齐全但还没熟的折饼可按住快烙，熟后停止加速。 | Hold a correctly filled fold to triple the remaining cooking rate until ready during regular service. |
 | 交餐 / Serve | 折好后点纸袋，再点顾客。配料齐了也可从饼底直接上划到客人，或从纸袋起手划过饼底送出。 | Fold, bag and tap the guest. A complete order can also go straight to the guest in a single upward drag from the lower edge or through it from the bag. |
 | 补货 / Restock | 点击右侧老板，五秒搬货补齐；库存不够时可在教程中补货。 | Ask the boss to fetch and refill stock in five seconds; practice also supports restocking. |
 | 偷吃 / Theft | 横屏点夹头或握柄，竖屏点红色提醒，避免丢失最多两份库存。 | Tap the claw in landscape or the red warning in portrait to stop theft of up to two portions. |
@@ -60,6 +67,8 @@ Switch Classic or Tianjin mode and choose a festival between shifts. Charm incre
 The regular griddle cooks in four seconds, scorches at 48 and burns at 78. Guests refuse raw and burnt pancakes and pay less for scorched edges. Practice prevents scorching. The metered brush changes trail length. Cover each requested layer for a ¥1 skill bonus on a properly cooked, correct order. Successive clean orders earn tips and unlock stamps at 3, 5 and 10.
 
 入门单第 2、3、4 张分别可用双料连撒、一笔出餐、双蛋同摊。每张配方和火候都对且完成指定动作，多收 1 元。详见[首日四单收据](MECHANICS_PLAYTEST.md)。
+
+在带招牌的单上，双蛋同摊或双脆横划可多得 1 元，能与回铲奖励叠加。练习与早市不发钱包奖励。
 
 The herb swipe, fold-and-serve and twin eggs each add ¥1 on their own starter ticket with the right recipe and heat. See the [sample receipts](MECHANICS_PLAYTEST.md).
 
@@ -91,6 +100,8 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 | `src/systems/audio.ts` | 有生命周期上限的本机 Web Audio 声音 / Local Web Audio with bounded lifetimes |
 | `src/systems/upgrades.ts` | 价格、解锁条件、购买和启用检查 / Pricing, prerequisites, purchase and activation rules |
 | `src/render/workshop.ts` | 摊位布景、物件绘图、标签、试摆和营业共用素材 / Upgrade scenes and reusable object art |
+| `src/render/clay.ts` | 顾客表情、工具贴图和搪瓷碗 / Clay poses, utensils and enamel bowls |
+| `src/render/flex.ts` | 弧长固定的饼皮截面、铲背与折边投影 / Fixed-length cross sections and projected folds |
 | `src/render/scene.ts` | 卡通 Canvas、实物命中、局部涂抹、折叠与遮挡 / Cartoon Canvas, physical hits, spatial coating, folds and occlusion |
 | `src/render/portrait.ts` | 竖屏灶台布局与触控映射 / Portrait layout and touch mapping |
 | `src/ui.ts` | 可测试的引导、状态和几何 / Testable guidance, readiness and geometry |
@@ -99,9 +110,9 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 | `assets/*.webp` | 原创卡通街景、四人、食材与短手工具图集 / Original street, four-character, food and short-hand atlases |
 | `tools/build.mjs` | 具名导入 TS 产物的离线打包 / Offline packaging of compiled named-import modules |
 
-Pages 从 main 分支的 `docs` 提供游戏。脚本与美术并行下载，下载完毕后统一解码开场。离线版内嵌资源。只有 [GamePix 测试版](GAMEPIX.md) 加载平台 SDK。
+Pages 从 main 分支的 `docs` 提供游戏。首屏并行下载脚本和七张必要图片，合并图包为 393,840 字节。新玩家进摊后，浏览器再低优先级下载高清成品图。老玩家可在主菜单出现后加载。即使图片下载失败，顾客仍会出现在结算页，开摊和收摊都不受影响。离线版内嵌全部图片。只有 [GamePix 测试版](GAMEPIX.md) 使用平台 SDK。
 
-Pages downloads the program and art in parallel and waits for all artwork before showing the title. The offline build embeds both. Only the separate portal archive loads the GamePix SDK.
+Pages fetches the script and seven startup images in parallel. The serving plate loads separately after first input or after the returning player’s menu appears. A failed plate request leaves the stall usable. Offline HTML includes every image.
 
 ## 存档与限制 / Saves and limits
 

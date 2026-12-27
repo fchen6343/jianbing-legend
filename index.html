@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="application-version" content="0.22.0">
+<meta name="application-version" content="0.23.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34271f">
 <title>煎饼摊传奇 · 街角烟火</title>
@@ -347,6 +347,35 @@ dialog.stall-room{
  #first-serve{top:35%;width:43%;right:.4%}
  #first-tip{font-size:2.07cqw}
  #pace-recap{font-size:2cqw}
+}
+/* The first order sits with the controls so the guests can lean over the griddle. */
+@media(orientation:landscape){
+ #game-shell[data-first=true] #lobby{width:41%;height:96%;top:2%;left:5.5%}
+ #game-shell[data-first=true] #street-card{position:static;width:94%;padding:.85em 1em;margin:0 0 1.15em;font-size:clamp(11px,1.27cqw,18px)}
+ #first-serve{top:38.3%;width:51%;right:0}
+ #game-shell[data-first=true] #management{margin-top:1.2em}
+}
+@media(orientation:landscape) and (max-width:920px){
+ #game-shell[data-first=true] #lobby{width:44%;left:3%}
+ #game-shell[data-first=true] #street-card{width:100%;padding:.5em .8em;font-size:clamp(10px,1.7cqw,15px);margin-bottom:.78em}
+ #game-shell[data-first=true] #street-intro{line-height:1.35;margin-top:.26em;padding-top:.26em}
+ #game-shell[data-first=true] #management{margin-top:.7em}
+ #game-shell[data-first=true] #management button{padding:.46em .62em}
+}
+#game-shell[data-first=true] #street-card{border:1px solid #ffe1a7;box-shadow:inset 0 -3px 0 #c292622e,0 3px 0 #764628,0 5px 18px #2d130f59;background:linear-gradient(155deg,#fff6e0,#f7dfb7)}
+#game-shell[data-first=true] h1{text-shadow:0 2px 0 #8c4d21,0 3px 0 #4f2a1b,0 5px 11px #30170a}
+#first-tip{color:#ffefbd;background:linear-gradient(#60391f,#472715);box-shadow:inset 0 2px 0 #ffffff22,0 3px 0 #2e160d,0 5px 9px #381a1177}
+#toolbar button{border:1px solid #ad7551;box-shadow:inset 0 1px 1px #ffebc466,0 2px 1px #41211988;background:linear-gradient(#684329,#41271b)}
+/* Keep the day, signature and upgrade choices together on compact phones. */
+@media(orientation:portrait) and (max-height:700px){
+ #game-shell[data-screen=summary] #lobby h1{font-size:7.5cqw}
+ #game-shell[data-screen=summary] #lobby-summary{margin:.06em 0}
+ #game-shell[data-screen=summary] #day-receipt{padding:.95cqw 0;gap:.3cqw 4cqw}
+ #game-shell[data-screen=summary] #festival-goal{margin-bottom:.4em}
+ #game-shell[data-screen=summary] #street-card{padding:.42em .75em;margin-bottom:.55em}
+ #game-shell[data-screen=summary] #street-intro{margin-top:.3em;padding-top:.3em}
+ #game-shell[data-screen=summary] #stamps{margin-top:.22em}
+ #game-shell[data-screen=summary] #beat-actions{margin-top:1.9cqw}
 }
 </style>
 <main id="game-shell"><div id="loading"><div class="loading-inner"><p id="loading-status" role="status">正在加载摊位…</p><progress id="loading-progress" aria-label="加载进度" value="0" max="100"></progress><span id="loading-percent" aria-hidden="true">0%</span><button type="button" id="retry" hidden>重新加载</button></div></div><canvas id="game" width="1280" height="720" aria-label="煎饼摊传奇：点击食材、拖动摊饼、点击工具和顾客" tabindex="0"></canvas><canvas id="portrait" width="720" height="1360" tabindex="0" hidden></canvas>

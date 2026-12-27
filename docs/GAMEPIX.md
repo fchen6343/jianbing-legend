@@ -9,7 +9,7 @@ npm run build:gamepix
 python3 -m zipfile -t output/jianbing-gamepix.zip
 ```
 
-The archive root contains `index.html`, a fingerprinted script and the matching art file. Upload the archive only after reviewing it in the official testing environment. Never upload the repository, play.html or the entire output folder. Do not add tracking scripts or a second ad SDK.
+The archive root contains `index.html`, a fingerprinted script, the matching startup atlas and the optional plate image. Upload the archive only after reviewing it in the official testing environment. Never upload the repository, play.html or the entire output folder. Do not add tracking scripts or a second ad SDK.
 
 ## Suggested listing
 
