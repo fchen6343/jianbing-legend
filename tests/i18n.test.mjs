@@ -40,8 +40,15 @@ test('Pages reuses the artwork independently of code and the offline version inc
  assert.ok(Buffer.byteLength(shell)<11_000);
  const offline=fs.readFileSync('play.html','utf8');
  const images=Array.from(offline.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g),m=>Buffer.from(m[1],'base64'));
- assert.equal(images.length,7);
- assert.deepEqual(Buffer.concat(images),atlas);
+ assert.equal(manifest.images.length,7);
+ assert.equal(manifest.extras.length,1);
+ assert.equal(images.length,manifest.images.length+manifest.extras.length);
+ assert.deepEqual(Buffer.concat(images.slice(0,manifest.images.length)),atlas);
+ const plate=manifest.extras[0];
+ assert.match(plate,/^\.\/plate-[0-9a-f]{12}\.webp$/);
+ assert.ok(source.includes(plate));
+ assert.deepEqual(images.at(-1),fs.readFileSync('docs/'+plate));
+ assert.deepEqual(images.at(-1),fs.readFileSync('dist/assets/clay-plate.webp'));
  assert.ok(fs.existsSync('docs/.nojekyll'));
 });
 

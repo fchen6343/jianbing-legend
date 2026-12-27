@@ -5,6 +5,7 @@ import type {Mode} from './progress.js';
 type Split=[tenths:number,score:number];
 const paceLimit=32; // A 90-second shift at four seconds per pancake fits easily.
 const paceMilestones=[150,350,550,750];
+const tenths=(seconds:number)=>Math.round(seconds*10+1e-8);
 function validPaceScore(score:number){
  return Number.isSafeInteger(score)&&score>=0&&score<=paceLimit*224;
 }
@@ -42,10 +43,26 @@ export class Pace {
 
  record(orders:number,score:number,elapsed:number){
   if(orders!==this.splits.length+1||orders>paceLimit||!Number.isFinite(elapsed)||elapsed>90)return false;
-  const split:Split=[Math.round(elapsed*10+1e-8),score];
+  const split:Split=[tenths(elapsed),score];
   if(!validSplit(split,this.splits[orders-2]))return false;
   this.splits.push(split);
   return true;
+ }
+
+ // Compare the next handoff to the elapsed time of that same ticket in
+ // the best run. Waiting and retries use the same clock as the score.
+ chase(orders:number,elapsed:number){
+  const row=this.previous[orders];
+  if(!row||orders!==this.splits.length||!Number.isFinite(elapsed)||elapsed<0||elapsed>90)return null;
+  const now=tenths(elapsed);
+  if(now<(this.splits[orders-1]?.[0]??0))return null;
+  const [time,score]=row;
+  const missed=score===(this.previous[orders-1]?.[1]??0);
+  return {seconds:(time-now)/10,missed};
+ }
+
+ get firstMiss(){
+  return this.splits.findIndex(([,score],i)=>score===(this.splits[i-1]?.[1]??0))+1;
  }
 
  // Positive values mean faster or more points at the same handoff.

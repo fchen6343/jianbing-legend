@@ -1,3 +1,4 @@
+import {claySeam} from './clay.js';
 import {Game} from '../systems/game.js';
 import {charm,patienceMultiplier} from '../systems/progress.js';
 import {Room,Upgrade,UpgradeId} from '../systems/upgrades.js';
@@ -221,7 +222,7 @@ export function upgradeArt(id:UpgradeId){
 
 // Use the same street and counter as service. Hardware and decorations stay separate from the wood.
 export function paintRoom(canvas:HTMLCanvasElement,street:HTMLImageElement,room:Room){
- const c=canvas.getContext('2d')!,decor=room==='shop',seam=Math.round(street.naturalHeight*.595);
+ const c=canvas.getContext('2d')!,decor=room==='shop',seam=Math.round(street.naturalHeight*claySeam);
  const fill=(x:number,y:number,w:number,h:number,color:string|CanvasGradient)=>{
   c.fillStyle=color;c.fillRect(x,y,w,h);
  };

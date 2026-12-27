@@ -47,7 +47,20 @@ export class ProfileStore {
    this.storage=getStorage();
    raw=this.expected=this.storage.getItem(progressKey);
    const state=snapshotState(raw);
-   if(state==='newer')this.status='newer';
+   if(state==='ok'&&raw){
+    // An otherwise intact save can have a damaged house-special field.
+    // Keep its newer sales. Restore only a matching day's actual choice.
+    const record=JSON.parse(raw),day=record.story;
+    if(day&&day.signature!=='crisp'&&day.signature!=='egg'){
+     const backup=this.storage.getItem(backupKey);
+     if(backup&&snapshotState(backup)==='ok'){
+      const old=JSON.parse(backup).story;
+      if(old&&old.step===day.step&&(old.signature==='crisp'||old.signature==='egg')){
+       day.signature=old.signature;raw=JSON.stringify(record);this.status='restored';
+      }
+     }
+    }
+   }else if(state==='newer')this.status='newer';
    else if(state!=='ok'){
     const backup=this.storage.getItem(backupKey);
     if(snapshotState(backup)==='ok'){

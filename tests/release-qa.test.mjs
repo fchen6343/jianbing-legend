@@ -217,3 +217,39 @@ test('a permanent 404 yields a usable retry button without looping',async()=>{
  assert.equal(calls,2);assert.equal(retry.hidden,false);
  retry.onclick();assert.equal(reloads,1);
 });
+
+
+test('a damaged signature is recovered for the same day without rolling back newer sales',()=>{
+ const {open,key,data}=localSaves(),original=open();
+ original.profile.story={step:4,served:1,signature:'egg'};
+ original.profile.wallet=95;assert.ok(original.save());
+ const raw=JSON.parse(data.get(key));raw.story.signature='bad';raw.wallet=111;
+ data.set(key,JSON.stringify(raw));
+ const restored=open();
+ assert.equal(restored.status,'restored');assert.equal(restored.profile.wallet,111);
+ assert.equal(restored.profile.story.signature,'egg');assert.equal(restored.profile.story.served,1);
+ assert.ok(restored.save());assert.equal(open().status,'ok');
+ raw.story.step=5;data.set(key,JSON.stringify(raw));
+ assert.equal(open().profile.story.signature,'crisp','old choices from another day are never substituted');
+ delete raw.story;data.set(key,JSON.stringify(raw));assert.equal(open().status,'ok');
+});
+
+test('the deferred serving photo loads independently, refreshes once and permits a retry after failure',async t=>{
+ const {Scene}=await import('../dist/js/render/scene.js');
+ const ImageBefore=globalThis.Image;
+ t.after(()=>{if(ImageBefore===undefined)delete globalThis.Image;else globalThis.Image=ImageBefore;});
+ let calls=0,paints=0;
+ globalThis.Image=class{
+  decode(){
+   calls++;assert.equal(this.fetchPriority,'low');
+   assert.equal(this.src,'./assets/clay-plate.webp');
+   return calls===1?Promise.reject(Error('optional photo unavailable')):Promise.resolve();
+  }
+ };
+ const view=Object.create(Scene.prototype);
+ const refresh=()=>paints++;
+ view.preparePlate(refresh);view.preparePlate(refresh);await new Promise(setImmediate);
+ assert.equal(calls,1);assert.equal(paints,0);
+ view.preparePlate(refresh);await new Promise(setImmediate);view.preparePlate(refresh);
+ assert.equal(calls,2);assert.equal(paints,1);
+});
