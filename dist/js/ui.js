@@ -1,24 +1,41 @@
 import { foodLabel, getLanguage } from './i18n.js';
 import { rotorWorking } from './systems/equipment.js';
 import { foods, cookTimes, stockCapacity, isPlain, theftReach, foldTarget, missingBrush } from './systems/game.js';
-import { receiptLine, stampName } from './systems/receipt.js';
+import { receiptLine, stampName, stampLevels } from './systems/receipt.js';
+import { decorations } from './systems/progress.js';
 import { circleToPour, wantsHerbPair } from './systems/first.js';
 export { foldTarget };
 export function rushGoalText(g, zh) {
     const pace = g.pace;
     if (!pace)
         return zh ? '挑战得分' : 'Rush score';
-    const { target, remaining, personal } = pace.goal;
     const delta = pace.delta;
-    if (g.reaction && delta) {
+    if (g.reaction && delta && g.cooking.stage === 'empty') {
+        // A faster miss must not look like a lead. Compare points first.
+        if (delta.points < 0)
+            return zh ? '同单差 ' + (-delta.points) + ' 分' : delta.points + ' vs best';
+        if (!g.reaction.points)
+            return zh ? '同单失手' : 'Missed order';
+        if (delta.points > 0)
+            return zh ? '同单 +' + delta.points + ' 分' : '+' + delta.points + ' vs best';
         if (delta.seconds !== 0) {
             const seconds = Math.abs(delta.seconds).toFixed(1);
             return zh ? '同单' + (delta.seconds > 0 ? '快 ' : '慢 ') + seconds + ' 秒' : seconds + 's ' + (delta.seconds > 0 ? 'ahead' : 'behind');
         }
-        if (delta.points !== 0)
-            return (zh ? '同单 ' : 'Vs best ') + (delta.points > 0 ? '+' : '') + delta.points;
         return zh ? '追平同单' : 'On pace';
     }
+    const chase = g.rush && !g.ended && g.target && pace.chase(g.rush.orders, g.rush.duration - g.time);
+    if (chase) {
+        if (chase.missed)
+            return zh ? '这单可追分' : 'Chance to gain!';
+        const seconds = Math.abs(chase.seconds).toFixed(1);
+        if (!g.rushLive)
+            return zh ? '首单目标 ' + seconds + ' 秒' : 'First goal ' + seconds + 's';
+        if (chase.seconds < 0)
+            return zh ? '同单慢 ' + seconds + ' 秒' : seconds + 's behind';
+        return zh ? '追平还剩 ' + seconds + ' 秒' : 'Match in ' + seconds + 's';
+    }
+    const { target, remaining, personal } = pace.goal;
     if (personal)
         return zh ? '差 ' + remaining + ' 分破纪录' : remaining + ' to beat best';
     return zh ? '目标 ' + target + ' 分' : 'Goal ' + target;
@@ -27,7 +44,10 @@ export function rushResultText(g, zh) {
     if (!g.pace || !g.rush)
         return '';
     if (!g.rush.orders)
-        return zh ? '先试一张甜酱薄脆，刷满就过 150 分' : 'Try a fully brushed crisp for 150+';
+        return zh ? '先试一张甜酱薄脆，刷满能拿 150 分起' : 'Try a fully brushed crisp for 150+';
+    const missed = g.pace.firstMiss;
+    if (missed)
+        return zh ? '第 ' + missed + ' 单没得分，下次看准配料和火候' : 'Order ' + missed + ' scored 0. Check toppings and heat.';
     if (g.rush.perfect < g.rush.correct)
         return zh ? '下次刷满蛋和酱，每单多拿 50 分' : 'Cover the egg and sauce for +50';
     if (g.rush.correct < g.rush.orders)
@@ -72,13 +92,33 @@ export function serviceLine(g, r, zh) {
 export function showReview(g) {
     // The next pan is playable immediately. Don't keep pitching it once the
     // player has accepted it, or change the duration in the timed challenge.
-    return !g.guidedOrder || g.cooking.stage === 'empty';
+    return !!g.rush || g.tutorial || g.cooking.stage === 'empty';
+}
+// At most one achievable reward on the next real service. A previously
+// earned sticker, a skipped streak or a practice ticket cannot promise one.
+export function nextReward(g, zh) {
+    if (!g.started || g.tutorial || g.rush || g.ended || g.guidedOrder || !g.target || g.cooking.stage !== 'empty')
+        return '';
+    const stamp = stampLevels.find(n => n === g.streak + 1 && n > g.profile.recordStreak);
+    if (stamp)
+        return zh ? '再连对 1 张 · ' + stampName(stamp, true) : 'Chain +1 · ' + stampName(stamp, false);
+    const { events, festival, owned } = g.profile;
+    if (events[festival] === 5 && !owned.includes(festival + '-reward')) {
+        const gift = decorations.find(d => d.id === festival + '-reward');
+        return zh ? '再做对 1 张 · 得' + gift.zh.split(' · ').pop() : '1 more · ' + gift.en.split(' · ').pop();
+    }
+    return '';
 }
 export function serviceBadge(g, r, zh) {
     if (g.rush || g.tutorial)
         return '';
     if (r.stamp)
         return '★ ' + stampName(r.stamp, zh) + (r.bonus ? '  ·  +' + r.bonus + (zh ? ' 连单分' : ' combo pts') : '');
+    if (r.receipt.special)
+        return zh ? '招牌做对啦！' : 'House special!';
+    if (g.target?.special && r.customer.storySlot === 0 && g.story?.step === 2) {
+        return g.target.special === 'egg' ? (zh ? '同事来了，试试双蛋同摊' : 'Next · Twin eggs') : (zh ? '同事来了，试试双脆咔嚓' : 'Next · Snap crisps');
+    }
     if (r.customer.storySlot === 0 && g.openingMove === 'herbs' && g.streak === 1) {
         return (zh ? '下一张最高 ¥' : 'Next up to ¥') + g.openingCeiling + (zh ? ' · 连对有小费' : ' · Chain tip!');
     }
@@ -110,6 +150,89 @@ export function rimSweep(start, end) {
     const inward = (end.x - start.x) * Math.sign(griddle.x - start.x);
     return rimGrab(start) && inward >= 74 && Math.abs(end.y - start.y) < 65 && insideGriddle(end.x, end.y);
 }
+export class CrispSnap {
+    constructor(pan, guest) {
+        this.pan = pan;
+        this.guest = guest;
+        this.origin = null;
+        this.done = false;
+    }
+    // The initial press already added one piece. A single tap must always
+    // stay a single tap, even on tickets that ask for two.
+    static start(g) {
+        return !g.rush && !g.tutorial && g.target?.recipe.crisp === 2 &&
+            g.cooking.ingredients.crisp === 1 && g.inventory.stock.crisp > 0 && g.cooking.stage === 'flipped' ?
+            new CrispSnap(g.cooking, g.target.id) : null;
+    }
+    get aimed() { return !!this.origin; }
+    advance(g, point) {
+        if (this.done || this.pan !== g.cooking || g.target?.id !== this.guest ||
+            !g.started || g.ended || g.paused || this.pan.stage !== 'flipped' ||
+            this.pan.ingredients.crisp !== 1 || !g.inventory.stock.crisp) {
+            this.done = true;
+            return false;
+        }
+        const { x, y } = point;
+        if (!insideGriddle(x, y)) {
+            this.origin = null;
+            return false;
+        }
+        if (!this.origin) {
+            if (Math.abs(x - 640) < 46 && Math.abs(y - 502) < 46)
+                this.origin = { x, y };
+            return false;
+        }
+        if (Math.abs(y - this.origin.y) > 48) {
+            this.origin = null;
+            return false;
+        }
+        if (Math.abs(x - this.origin.x) < 72 || Math.abs(x - 640) < 66)
+            return false;
+        this.done = true;
+        const stock = g.inventory.stock.crisp;
+        g.addFood('crisp');
+        if (g.inventory.stock.crisp !== stock - 1)
+            return false;
+        this.pan.snappedFor = this.guest;
+        return true;
+    }
+}
+// The ordinary inward stroke always flips. Keeping that same finger down
+// through the centre and drawing the blade back under the pancake is optional.
+export class FlipReturn {
+    constructor(pan, guest, side) {
+        this.pan = pan;
+        this.guest = guest;
+        this.side = side;
+        this.finished = false;
+        this.reached = false;
+    }
+    static start(g, from, to) {
+        return g.catchAvailable && g.target && g.cooking.canFlip(g.requiredEggs) && rimSweep(from, to) ?
+            new FlipReturn(g.cooking, g.target, Math.sign(from.x - griddle.x)) : null;
+    }
+    live(g) {
+        return !this.finished && g.catchAvailable && this.pan === g.cooking && this.guest === g.target &&
+            this.pan.stage === 'flipped' && this.pan.flippedFor <= FlipReturn.windowSeconds && !this.pan.caughtFor;
+    }
+    advance(g, p) {
+        const depth = (p.x - griddle.x) * this.side;
+        if (!this.live(g) || !Number.isFinite(p.x + p.y) || Math.abs(p.y - griddle.y) > 64 || Math.abs(depth) > 266) {
+            this.finished = true;
+            return false;
+        }
+        if (depth <= FlipReturn.reach)
+            this.reached = true;
+        if (!this.reached || depth < FlipReturn.back)
+            return false;
+        this.finished = true;
+        this.pan.caughtFor = this.guest.id;
+        return true;
+    }
+}
+FlipReturn.windowSeconds = .95;
+FlipReturn.reach = 48;
+FlipReturn.back = 139;
 // Only a stroke which already touched the iron can use the small lip.
 // Leaving it completely still breaks contact and prevents a painted bridge.
 export function brushContact(p) {
@@ -123,13 +246,32 @@ export function brushContact(p) {
 // A swift tray-to-iron motion can pass through the centre between samples.
 // Project the contact onto that actual path. The player still has to pull
 // the shell apart and return to the yolk to start spreading the egg.
+const eggDistance = (p) => Math.hypot(p.x - 640, (p.y - 502) * 1.45);
 export function carriedEggContact(start, end) {
     if (!insideGriddle(end.x, end.y))
         return null;
     const dx = end.x - start.x, dy = (end.y - start.y) * 1.45;
     const k = Math.max(0, Math.min(1, ((640 - start.x) * dx + (502 - start.y) * 1.45 * dy) / (dx * dx + dy * dy || 1)));
     const x = start.x + k * dx, y = start.y + k * (end.y - start.y);
-    return Math.hypot(x - 640, (y - 502) * 1.45) < 34 ? { x, y } : null;
+    return eggDistance({ x, y }) < 34 ? { x, y } : null;
+}
+// The first contact cracks the shell once. While a tray drag is still
+// approaching the centre, move its anchor to the closest point the finger
+// actually reached. Otherwise slow drags leave the yolk on the entry rim.
+export function carryEgg(pan, from, to, crack) {
+    const held = pan.heldEgg;
+    if (!held)
+        return false;
+    const hit = carriedEggContact(from, to);
+    if (held.phase === 'held')
+        return !hit || crack(hit);
+    if (!hit || pan.eggGrabX === null)
+        return false;
+    if (eggDistance(hit) < eggDistance(held)) {
+        held.x = pan.eggGrabX = hit.x;
+        held.y = hit.y;
+    }
+    return true;
 }
 export function yolkCrossing(start, end, yolk) {
     // A fast return through the yolk can fall between two pointer samples.
@@ -149,9 +291,13 @@ export function edgeDirection(start, end) {
 // A bag can pick up a complete pancake in one upward sweep. Keep the
 // ordinary fold available even on an unfinished or deliberately wrong order.
 export function canSweep(g) {
-    const p = g.cooking, guest = g.target;
-    return !!guest && g.started && !g.ended && !g.paused && !g.tutorial && p.canFold() &&
-        !missingBrush(p) && foods.every(([id]) => (guest.recipe[id] || 0) === (p.ingredients[id] || 0));
+    const p = g.cooking;
+    return g.started && !g.ended && !g.paused && !g.tutorial && p.canFold() && !missingBrush(p) && g.matchesTicket;
+}
+// The folded bundle is shorter than the full pancake. Keep the tool rail,
+// the next pan and the ticket strip outside this direct pickup area.
+export function onFold(p) {
+    return Math.abs(p.x - 640) <= 125 && Math.abs(p.y - 503) <= 69;
 }
 // The bag has to touch the pancake. Interpolate at the crease so an angled
 // throw to a guest is judged on the folding part of its path only.
@@ -224,6 +370,7 @@ export function idleGesture(g, seconds, action = nextAction(g)) {
     if (t >= 1.85)
         return null;
     const p = g.cooking, held = p.heldEgg, path = [];
+    let duration = 1.38;
     const point = (x, y) => path.push({ x, y });
     if (held) {
         if (held.phase === 'held') {
@@ -234,6 +381,12 @@ export function idleGesture(g, seconds, action = nextAction(g)) {
             point(held.x, held.y - 19);
             point(held.x + (held.x > 650 ? -89 : 89), held.y - 19);
         }
+    }
+    else if (action.focus.includes('flip') && g.catchAvailable && p.canFlip(g.requiredEggs) && !action.focus.includes('scrape')) {
+        duration = 1.02;
+        point(414, 505);
+        point(640, 505);
+        point(447, 505);
     }
     else if (action.focus.includes('fold:edge')) {
         point(foldTarget.x, foldTarget.y);
@@ -279,19 +432,48 @@ export function idleGesture(g, seconds, action = nextAction(g)) {
     if (path.length < 2)
         return null;
     const opacity = Math.min(1, t * 6, (1.85 - t) * 4);
-    return { path, progress: Math.min(1, Math.max(0, (t - .16) / 1.38)), opacity };
+    return { path, progress: Math.min(1, Math.max(0, (t - .16) / duration)), opacity };
 }
-export function nextAction(g) {
+export function nextAction(g, turn, queued = false) {
     if (g.tutorial)
         return tutorialAction(g);
+    if (turn?.live(g))
+        return { step: 2, key: '回铲接饼', detail: turn.reached ? '别松手，拉回起手的锅边' : '保持按住，往饼心划', focus: [], progress: 0 };
     const p = g.cooking, c = g.target;
     if (p.heldEgg)
         return eggAction(g, 2);
+    if (g.started && !g.ended && !c && (p.stage === 'empty' || p.stage === 'egg')) {
+        const reserved = g.customers[0];
+        return { step: p.stage === 'empty' ? 1 : 2, key: reserved ? '订单在另一口锅' : '等客人到摊',
+            detail: reserved ? '点客人，回到接单的锅' : '客人来了再看订单加蛋', focus: reserved ? ['customer:' + reserved.id] : [], progress: 0 };
+    }
+    if (c && g.missedEgg && p.doneness !== 'charred') {
+        const change = g.customers.length > 1;
+        return { step: p.stage === 'flipped' ? 3 : 4, key: '翻面后不能补蛋', detail: p.stage === 'bagged' ? '点对的客人交餐，错单会折价' : change ? '点回原来的客人，或重做' : '可折价出餐，或点两次丢弃',
+            focus: [], progress: 0 };
+    }
+    if (c && !g.guidedOrder && !g.rush && (p.stage === 'flipped' || p.stage === 'egg' && p.canFlip(g.requiredEggs))) {
+        const flip = p.stage === 'egg', focus = flip ? ['flip'] : ['fold:edge'];
+        if (p.doneness === 'charred')
+            return { step: 3, key: '饼糊透了', detail: '点两次丢弃，重新摊一张', focus: ['discard'], progress: 0 };
+        if (g.fixedExtra && !g.extraFilling && isPlain(c.recipe))
+            return { step: flip ? 2 : 3, key: '白饼多放了料',
+                detail: flip ? '可翻面折价卖，或点两次丢弃' : '可折价出餐，或点两次丢弃', focus, progress: 1 };
+        if (p.doneness === 'scorched' && (flip || isPlain(c.recipe)))
+            return { step: flip ? 2 : 3, key: '边缘焦了',
+                detail: flip ? '快翻面，焦边没有小费' : '趁热出餐，焦边没有小费', focus, progress: 1 };
+    }
     if (p.stage === 'empty') {
         if (!g.inventory.stock.batter && !g.rush)
             return { step: 1, key: '面糊用完了', detail: g.inventory.refill ? '补货车正在路上' : '点右侧老板补货', focus: ['boss'], progress: 0 };
         const move = g.openingMove;
         const pour = circleToPour(g);
+        if (c && pour && g.catchAvailable && isPlain(c.recipe)) {
+            return { step: 1, key: '白饼 · 回铲接饼', detail: '只摊面糊，翻面时试试回铲', focus: ['food:batter'], progress: 0 };
+        }
+        if (c?.special && pour)
+            return { step: 1, key: c.special === 'egg' ? '招牌 · 双蛋同摊' : '招牌 · 双脆咔嚓',
+                detail: c.special === 'egg' ? '绕圈起饼，两蛋一起摊满 +¥1' : '绕圈起饼，双脆一划放齐 +¥1', focus: ['food:batter'], progress: 0 };
         const [key, detail] = !pour ? ['倒入面糊', '从面糊壶拖到铁板，顺势绕圈'] :
             move === 'herbs' ? ['第 2 张 · 双料连撒', '摊好蛋，从葱花划到香菜'] :
                 move === 'sweep' ? ['第 3 张 · 一笔出餐', '别放香菜，饼底上划递给老李'] :
@@ -306,14 +488,14 @@ export function nextAction(g) {
     if (p.stage === 'batter')
         return { step: 1, key: '摊开煎饼', detail: '按住铁板绕圈移动，让面糊铺满', focus: ['scrape'], progress: p.spread };
     if (p.stage === 'egg') {
-        if (g.openingMove === 'eggs' && g.needsEgg && p.eggSpread === 0)
+        if ((g.openingMove === 'eggs' || c?.special === 'egg') && g.needsEgg && p.eggSpread === 0)
             return {
                 step: 2, key: p.eggLayers.length ? '再来一颗蛋' : '双蛋同摊', detail: '先打两颗蛋，再一起摊满', focus: ['food:egg'], progress: 0
             };
         if (c && !g.requiredEggs && !p.ingredients.egg) {
             return g.flipperActive ?
                 { step: 2, key: '无蛋自动翻面', detail: '这单不加蛋，摊匀就会翻面', focus: [], progress: 1 } :
-                { step: 2, key: '不用加蛋', detail: '从饼侧向内一铲，或点铲子翻面', focus: ['flip'], progress: 1 };
+                { step: 2, key: '不用加蛋', detail: g.catchAvailable ? '锅边划到饼心，拉回接住 +¥2' : '从饼侧向内一铲，或点铲子翻面', focus: ['flip'], progress: 1 };
         }
         if (g.flipperActive && c) {
             if (g.needsEgg)
@@ -330,13 +512,15 @@ export function nextAction(g) {
             return { step: 2, key: '双料连撒', detail: '从葱花划到香菜，也能分开点', focus: ['food:scallion', 'food:cilantro'], progress: 1 };
         const herbs = foods.filter(([id]) => ['scallion', 'sesame', 'cilantro'].includes(id) && (c?.recipe[id] || 0) > (p.ingredients[id] || 0)).map(([id]) => 'food:' + id);
         return herbs.length ? { step: 2, key: '撒上小料', detail: '现在撒煎出香味，翻面后也能加', focus: herbs, progress: 1 } :
-            { step: 2, key: '可以翻面了', detail: '从饼侧向内一铲，或点铲子翻面', focus: ['flip'], progress: 1 };
+            { step: 2, key: '可以翻面了', detail: g.catchAvailable ? '锅边划到饼心，拉回接住 +¥2' : '从饼侧向内一铲，或点铲子翻面', focus: ['flip'], progress: 1 };
     }
     if (p.stage === 'flipped') {
         const extra = g.extraFilling;
         if (extra)
             return { step: 3, key: '夹走多放的料', detail: '点小票里的红色食材，可取下一份', focus: ['order:' + extra], progress: 0 };
         if (c && isPlain(c.recipe) && !p.ingredients.egg) {
+            if (g.protectRaw && canSweep(g) && p.doneness === 'raw')
+                return { step: 3, key: '一笔出餐', detail: '饼底上划到客人，熟了自动递出', focus: ['fold:edge', 'bag'], progress: 0 };
             return p.doneness === 'raw' ?
                 { step: 3, key: '白饼还没熟', detail: '等饼面变金黄再装袋，生饼不收钱', focus: [], progress: 0 } :
                 { step: 3, key: '白饼可以折了', detail: '不用加料，从饼底向上折', focus: ['fold', 'fold:edge'], progress: 0 };
@@ -353,6 +537,10 @@ export function nextAction(g) {
         }
         if (wantsHerbPair(g))
             return { step: 3, key: '双料连撒', detail: '从葱花划到香菜，也能分开点', focus: needed, progress: 0 };
+        if (c?.recipe.crisp === 2 && !g.rush && !g.tutorial && needed.includes('food:crisp') &&
+            needed.every(k => k === 'food:crisp') && !p.ingredients.crisp && g.inventory.stock.crisp >= 2) {
+            return { step: 3, key: '双脆咔嚓', detail: getLanguage() === 'zh' ? '拖' + foodLabel('crisp', g.profile.mode === 'tianjin') + '到饼心，再横划' : 'Drag to center, then swipe across', focus: needed, progress: 0 };
+        }
         if (!needed.length && canSweep(g) && g.openingMove === 'sweep') {
             return { step: 3, key: '一笔出餐', detail: '从饼底向上划到老李，松手递出', focus: ['fold:edge'], progress: 0 };
         }
@@ -364,17 +552,24 @@ export function nextAction(g) {
     const missed = g.foldOmissions;
     if (missed.length && !p.foldDragging) {
         const id = missed[0], name = foodLabel(id, g.profile.mode === 'tianjin'), zh = getLanguage() === 'zh';
-        if (!g.inventory.stock[id])
-            return { step: 3, key: '还缺配料', detail: '点右侧老板补货', focus: ['boss'], progress: 0 };
+        if (missed.some(food => !g.inventory.stock[food])) {
+            if (g.rush)
+                return { step: 3, key: '还缺配料', detail: '食材用完了，点两次丢弃重做', focus: ['discard'], progress: 0 };
+            return { step: 3, key: '还缺配料', detail: g.inventory.refill ? '补货车正在路上' : '点右侧老板补货', focus: ['boss'], progress: 0 };
+        }
         return { step: 3, key: '还缺配料', detail: zh ? '点' + name + '，展开补上' : 'Tap ' + name + ' to unfold and add it',
             focus: [...missed.map(food => 'food:' + food), 'fold'], progress: 0 };
     }
     if (p.stage === 'folding')
         return foldAction(g);
+    if (g.canPressFold)
+        return { step: 4, key: queued ? '熟了自动递出' : '再烙一会儿',
+            detail: queued ? '按住饼身，加快烙熟' : '按住饼身加热，上拖给客人', focus: [], progress: p.heat / cookTimes.ready };
     if (p.stage === 'folded' && g.protectRaw && p.doneness === 'raw')
-        return waitForHeat(g);
+        return queued ?
+            { ...waitForHeat(g), detail: '熟了自动递出' } : waitForHeat(g);
     if (p.stage === 'folded')
-        return { step: 4, key: p.foldTime < .22 ? '正在折叠' : '装进纸袋', detail: p.foldTime < .22 ? '稍等一下，热煎饼马上包好' : '点击纸袋，或把纸袋拖给顾客', focus: p.foldTime < .22 ? [] : ['bag'], progress: Math.min(1, p.foldTime / .22) };
+        return { step: 4, key: p.foldTime < .22 ? '正在折叠' : '装进纸袋', detail: p.foldTime < .22 ? '稍等一下，热煎饼马上包好' : g.canCarryFold ? '直接把饼拖给客人，或点纸袋' : '点击纸袋，或把纸袋拖给顾客', focus: p.foldTime < .22 ? [] : ['bag'], progress: Math.min(1, p.foldTime / .22) };
     return { step: 5, key: '交给这位顾客', detail: '点击橙色名牌的顾客交餐', focus: g.target ? ['customer:' + g.target.id] : [], progress: 1 };
 }
 export function ingredientStatus(g, id) { const expected = g.target?.recipe[id] || 0, actual = g.cooking.ingredients[id] || 0; return actual > expected ? 'extra' : actual >= expected && expected > 0 ? 'done' : 'needed'; }

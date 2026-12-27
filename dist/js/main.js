@@ -1,16 +1,16 @@
 import { ProfileStore, decorations } from './systems/progress.js';
-import { storyProgress, storyIntro, storySignature } from './systems/neighborhood.js';
+import { storyProgress, storyIntro, canChooseSpecial } from './systems/neighborhood.js';
 import { getLanguage, setLanguage, t, initialLanguage, foodLabel } from './i18n.js';
 import { warmerCost, equipmentPreparation, tickRotor, rotorWorking, setBrushDose } from './systems/equipment.js';
 import { upgradeItems, applyUpgrade } from './systems/upgrades.js';
 import { workshopPaints, workshopSlot, workshopDetails, paintRoom, festivalMenu } from './render/workshop.js';
 import { Game, Cooking, cookTimes, customerComment, missingBrush } from './systems/game.js';
 import { Sound, beatStep, beatWav } from './systems/audio.js';
-import { stampLevels, stampName } from './systems/receipt.js';
+import { moveTip, stampLevels, stampName } from './systems/receipt.js';
 import { rushCall } from './systems/rush.js';
 import { FirstPan, firstPoint, offerFirstPan, PourArc, batterPoint, circleToPour, beginHerbSlide, wantsHerbPair } from './systems/first.js';
 import { RushRecord } from './systems/pace.js';
-import { brushContact, carriedEggContact, rushResultText, canSweep, sweepFold, pullToGuest, inHerbTray } from './ui.js';
+import { onFold, brushContact, carryEgg, rushResultText, canSweep, sweepFold, pullToGuest, inHerbTray } from './ui.js';
 import { Scene } from './render/scene.js';
 import { drawPortrait, portraitPoint, portraitPull, portraitTicketFood, phoneHerbHit } from './render/portrait.js';
 const portal = globalThis.stallPortal;
@@ -20,7 +20,7 @@ const tall = globalThis.matchMedia?.('(orientation: portrait)');
 let portrait = false;
 let pendingDiscard = null;
 let discardDeadline = 0;
-import { yolkCrossing, edgeDirection, rimGrab, rimSweep, insideGriddle, trialPoint, nextAction, tutorialAllows, toolEnabled } from './ui.js';
+import { FlipReturn, CrispSnap, yolkCrossing, edgeDirection, rimGrab, rimSweep, insideGriddle, trialPoint, nextAction, tutorialAllows, toolEnabled } from './ui.js';
 const canvas = document.querySelector('#game');
 const languageButton = document.querySelector('#language');
 const pauseButton = document.querySelector('#pause');
@@ -38,10 +38,10 @@ let pickup = null;
 let sweepPan = null;
 let circleStart = null, herbSlide = null;
 let edgePass = null;
-let queuedSweep = null;
+let snap = null;
 let rimStart = null;
+let flipReturn = null;
 let queuedBag = null;
-let bagTarget = 0;
 let deliveryPoint = null;
 let replayUntil = 0, replayRequest = 0;
 let replayStart = 0;
@@ -98,16 +98,16 @@ function streetCard(zh, summary) {
     const stamps = stampLevels.filter(n => n <= profile.recordStreak);
     element('stamps').hidden = screen === 'home' || !stamps.length;
     element('stamps').textContent = stamps.map(n => '★ ' + stampName(n, zh)).join('　');
-    choice.hidden = state.step !== 4 || state.served !== 0;
+    choice.hidden = !canChooseSpecial(state);
     for (const signature of ['egg', 'crisp']) {
         const button = element('special-' + signature);
-        button.textContent = storySignature({ ...state, signature }, zh);
+        button.textContent = signature === 'egg' ? bi('双蛋同摊', 'Twin eggs') : bi('双脆咔嚓', 'Snap crisps');
         button.setAttribute('aria-pressed', String(signature === state.signature));
     }
 }
 element('street-choice').addEventListener('click', e => {
     const signature = e.target.closest('button')?.dataset.signature;
-    if (screen === 'service' || profile.story.step !== 4 || profile.story.served !== 0)
+    if (screen === 'service' || !canChooseSpecial(profile.story))
         return;
     if (signature !== 'egg' && signature !== 'crisp')
         return;
@@ -181,6 +181,8 @@ function toolbar() {
             game.movesEarned ? [bi('新招奖励', 'Move bonus'), '+¥' + game.movesEarned] : [bi('手艺奖励', 'Skill bonus'), '¥' + game.crafted],
             [bi('最高连对', 'Best streak'), game.bestStreak], [bi('连单分', 'Combo pts'), game.bonusPoints],
         ];
+        if (!rushSummary && game.catches)
+            fields.push([bi('回铲接饼', 'Flip catches'), game.catches], [bi('其中回铲', 'From catches'), '+¥' + game.catches * moveTip('catch')]);
         receipt.innerHTML = fields.map(([title, value]) => '<div>' + title + '<b>' + value + '</b></div>').join('');
     }
     else {
@@ -285,8 +287,11 @@ function saveNotice() {
 }
 function saveProgress() { const saved = saves.save(); saveNotice(); return saved; }
 function stopGesture(released = false) {
+    flipReturn = null;
+    scene.returning = null;
     circleStart = null;
     herbSlide = null;
+    snap = null;
     edgePass = null;
     pendingEdge = null;
     pickup = null;
@@ -308,11 +313,7 @@ function stopGesture(released = false) {
         pan.finishStroke();
     else {
         pan.endStroke();
-        queuedSweep = null;
-        if (queuedBag === pan) {
-            queuedBag = null;
-            bagTarget = 0;
-        }
+        queuedBag = null;
     }
 }
 function begin(tutorial = false, rush = false) {
@@ -322,7 +323,6 @@ function begin(tutorial = false, rush = false) {
     stopReplay();
     beatLog.length = 0;
     queuedBag = null;
-    bagTarget = 0;
     newRushBest = false;
     const record = rushRecords[profile.mode];
     if (rush)
@@ -362,6 +362,7 @@ function begin(tutorial = false, rush = false) {
     }
     drawService(0);
     portal?.start();
+    scene.preparePlate(() => { lobbyBackdrop = ''; });
 }
 const bi = (zh, en) => getLanguage() === 'zh' ? zh : en;
 function firstCaption() {
@@ -458,7 +459,7 @@ element('mode-options').addEventListener('click', e => { const m = e.target.clos
 element('mode-close').addEventListener('click', () => modeDialog.close());
 element('rush-start').addEventListener('click', () => { if (screen !== 'service')
     begin(false, true); });
-element('finish-intro').addEventListener('click', () => { if (screen === 'service' && game.finishIntro())
+element('finish-intro').addEventListener('click', () => { if (screen === 'service' && activePointer === null && game.finishIntro())
     settle(); });
 function playBeatLabel() {
     const seconds = (sound.ctx?.currentTime ?? 0) - replayStart;
@@ -561,7 +562,7 @@ element('open-day').addEventListener('click', async () => {
     begin(false);
 });
 element('retry').addEventListener('click', () => location.reload());
-tall?.addEventListener('change', () => { stopFirst(); queuedBag = null; bagTarget = 0; stopGesture(); toolbar(); if (screen === 'service')
+tall?.addEventListener('change', () => { lobbyBackdrop = ''; stopFirst(); queuedBag = null; stopGesture(); toolbar(); if (screen === 'service')
     drawService(0); });
 function pauseService(paused) {
     if (screen !== 'service' || game.ended || game.paused === paused)
@@ -569,7 +570,6 @@ function pauseService(paused) {
     game.paused = paused;
     pendingDiscard = null;
     queuedBag = null;
-    bagTarget = 0;
     stopGesture();
     toolbar();
     if (!paused) {
@@ -585,7 +585,6 @@ element('pans').addEventListener('click', e => {
         return;
     if (game.switchPan(Number(button.dataset.pan))) {
         queuedBag = null;
-        bagTarget = 0;
         stopGesture();
         pendingDiscard = null;
         scene.toastAge = 0;
@@ -932,6 +931,8 @@ function turnPancake() {
         sound.callout(bi('二翻！', 'Flip!'), getLanguage(), false);
         hint(bi('二翻！拿甜酱刷匀', 'Flip! Spread the sweet sauce'), 1.35, 'flip');
     }
+    else if (flipReturn)
+        scene.toastAge = scene.touchAge = 0;
     else
         hint(nextAction(game).detail, .65, 'flip');
     drawService(0);
@@ -945,22 +946,29 @@ function packPancake() {
     return true;
 }
 function checkQueuedBag() {
-    if (!queuedBag)
+    const order = queuedBag;
+    if (!order)
         return;
-    const valid = queuedBag === game.cooking && queuedBag.stage === 'folded' && !game.ended && !game.paused;
-    if (valid && !packPancake())
+    const { pan, guest, sweep } = order;
+    if (pan !== game.cooking || pan.stage !== 'folded' || game.ended || game.paused || guest && guest !== game.target?.id) {
+        queuedBag = null;
+        return;
+    }
+    if ((guest || sweep) && pan.doneness === 'raw')
+        return;
+    if (!packPancake())
         return;
     queuedBag = null;
-    if (valid && bagTarget && game.target?.id === bagTarget)
-        serveTicket(queuedSweep === game.cooking);
-    queuedSweep = null;
-    bagTarget = 0;
+    if (guest)
+        serveTicket(sweep);
+}
+function pressingFold() {
+    return edgePass?.fromFold && edgePass.pan === game.cooking && edgePass.guest === game.target?.id &&
+        game.canPressFold && onFold(scene.pointer) ? edgePass : undefined;
 }
 function bagPress(e) {
     const pan = game.cooking;
-    bagTarget = 0;
     queuedBag = null;
-    queuedSweep = null;
     if (e && canSweep(game)) {
         pickup = 'wrap';
         sweepPan = pan;
@@ -968,7 +976,8 @@ function bagPress(e) {
         hint(bi('沿饼底向上划，一口气递给客人', 'Swipe up through the pancake to your guest'), 1.35);
         return;
     }
-    if (pan.stage !== 'bagged' && !packPancake()) {
+    const brownFirst = sweepPan === pan && pan.doneness === 'raw';
+    if (pan.stage !== 'bagged' && (brownFirst || !packPancake())) {
         if (pan.stage !== 'folded') {
             hint('先把饼折好再装袋');
             return;
@@ -978,10 +987,10 @@ function bagPress(e) {
             return;
         }
         // Buffer a deliberate early tap through the last fold frames and final browning.
-        queuedBag = pan;
-        const wait = Math.max(0, cookTimes.ready - pan.heat);
+        queuedBag = { pan, sweep: sweepPan === pan };
+        const wait = pan.secondsUntilReady();
         if (sweepPan === pan && wait > .35)
-            hint(bi('接住了！饼熟就递出', 'Got it! Serving when cooked'), wait);
+            hint(bi('拖到客人，熟了自动递出', 'Drop on a guest to serve when cooked'), wait);
         else
             hint(bi('纸袋就位，马上装好', 'Bag ready · Packing soon'), .6);
     }
@@ -1051,6 +1060,14 @@ function onPress(e) {
             hint('按住饼的下沿，向上拖拢');
         return;
     }
+    if (!id && onFold(p) && game.canCarryFold) {
+        edgePass = { pan, guest: game.target.id, fromFold: true };
+        capture(e);
+        scene.toastAge = scene.touchAge = 0;
+        if (!game.canPressFold && !queuedBag)
+            hint(bi('往上拖给客人', 'Drag up to the guest'), .65);
+        return;
+    }
     if (pan.stage === 'bagged' && Math.abs(p.x - 640) < 108 && p.y >= 416 && p.y < 602) {
         pickup = 'bag';
         capture(e);
@@ -1059,6 +1076,7 @@ function onPress(e) {
     if (!id && rimGrab(p) && toolEnabled(game, 'flip') && tutorialAllows(game, 'flip')) {
         pickup = 'flip';
         rimStart = p;
+        scene.setBlade(pan, p.x);
         capture(e);
         return;
     }
@@ -1130,11 +1148,8 @@ function onPress(e) {
             sound.play('error');
             return;
         }
-        if (topUp) {
+        if (topUp)
             queuedBag = null;
-            queuedSweep = null;
-            bagTarget = 0;
-        }
         const toFold = game.guidedOrder && canSweep(game) && pan.sauce === 1;
         const response = toFold ? nextAction(game).detail : topUp ? bi('展开补上啦！', 'Added to the open pancake!') : message;
         hint(response, toFold ? 1.15 : game.rush ? .38 : .62, food === 'egg' ? '' : id);
@@ -1149,7 +1164,9 @@ function onPress(e) {
                 pickup = 'spread';
         }
         herbSlide = link;
-        if (pickup || herbSlide)
+        if (food === 'crisp')
+            snap = CrispSnap.start(game);
+        if (pickup || herbSlide || snap)
             capture(e);
         drawService(0);
         return;
@@ -1160,7 +1177,6 @@ function onPress(e) {
             return;
         if (oldPan !== game.activePan) {
             queuedBag = null;
-            bagTarget = 0;
             scene.toastAge = 0;
             scene.touchAge = 0;
             drawService(0);
@@ -1169,8 +1185,12 @@ function onPress(e) {
         }
         if (pan.stage === 'bagged')
             serveTicket();
-        else if (queuedBag === pan)
-            bagTarget = selected;
+        else if (queuedBag?.pan === pan) {
+            if (queuedBag.guest && queuedBag.guest !== selected)
+                queuedBag = null;
+            else
+                queuedBag.guest = selected;
+        }
         else
             hint('已接单，请看铁板上方的完整订单');
         return;
@@ -1192,7 +1212,6 @@ function onPress(e) {
     }
     else if (id === 'fold') {
         queuedBag = null;
-        bagTarget = 0;
         const undo = ['folding', 'folded'].includes(pan.stage), success = undo ? pan.undoFold() : pan.fold();
         hint(success ? (undo ? '已展开，可以重新折饼' : '按住饼的下沿，向上拖拢') : nextAction(game).detail);
         if (!success)
@@ -1211,7 +1230,6 @@ function onPress(e) {
         }
         pendingDiscard = null;
         queuedBag = null;
-        bagTarget = 0;
         stopGesture();
         if (game.discard())
             hint(game.rush ? bi('重做这一单，计时继续', 'Same ticket · Clock still running') : '清空铁板，已用食材不会退回');
@@ -1261,7 +1279,7 @@ function progressCues() {
             sound.reward('egg');
             if (wantsHerbPair(game))
                 hint(bi('摊蛋 100% · 从葱花划到香菜', 'Egg 100% · Swipe across both herbs'), .84);
-            else if (game.achievedMove === 'eggs')
+            else if (game.achievedMove === 'eggs' || game.houseTrick === 'egg')
                 hint(bi('摊蛋 100% · 双蛋同摊！', 'Egg 100% · Twin eggs!'), .84);
             else if (nextAction(game).key === '撒上小料')
                 hint(bi('摊蛋 100% · 趁热撒小料', 'Egg 100% · Sprinkle the herbs'), .65);
@@ -1273,7 +1291,8 @@ function progressCues() {
         prior.sauce = true;
         cookSound('brush');
         sound.reward('sauce');
-        hint(bi('刷酱 100% · 涂匀了！', 'Sauce 100% · Even coat!'), .63);
+        const next = nextAction(game);
+        hint(next.key === '双脆咔嚓' ? bi('刷酱 100% · ', 'Sauce 100% · ') + next.detail : bi('刷酱 100% · 涂匀了！', 'Sauce 100% · Even coat!'), .63);
     }
 }
 function hitNextHerb(e, point, id) {
@@ -1292,7 +1311,7 @@ function moveGesture(e) {
         return;
     if (activePointer !== null && activePointer !== e.pointerId)
         return;
-    const p = position(e, !!edgePass || pickup === 'wrap' || pickup === 'egg'), pan = game.cooking, canCook = game.started && !game.ended;
+    const p = position(e, !!edgePass || pickup === 'wrap' || pickup === 'egg' || !!snap), pan = game.cooking, canCook = game.started && !game.ended;
     scene.pointer = p;
     if (canCook && activePointer === e.pointerId) {
         if (circleStart) {
@@ -1301,6 +1320,17 @@ function moveGesture(e) {
                 dragging = true;
                 cookSound('pour');
                 hint(bi('顺着圈继续摊', 'Keep circling'), .48, 'food:batter');
+            }
+            last = p;
+            return;
+        }
+        if (snap) {
+            if (snap.advance(game, p)) {
+                snap = null;
+                scene.crunch(pan, p.x);
+                cookSound('crisp');
+                hint(game.houseTrick ? bi('咔嚓！招牌做对多赚 ¥1', 'Snap! +¥1 on a correct special') : bi('咔嚓！两份放齐了', 'Snap! Both crisps in'), .78, 'food:crisp');
+                drawService(0);
             }
             last = p;
             return;
@@ -1338,6 +1368,7 @@ function moveGesture(e) {
             }
         }
         if (pickup === 'flip' && rimStart && rimSweep(rimStart, p)) {
+            flipReturn = FlipReturn.start(game, rimStart, p);
             pickup = null;
             rimStart = null;
             turnPancake();
@@ -1347,9 +1378,17 @@ function moveGesture(e) {
             startStroke(p);
         }
         else if (pickup === 'egg') {
-            const contact = carriedEggContact(last, p);
-            if (contact && openShell(contact))
+            if (!carryEgg(pan, last, p, openShell))
                 pickup = null;
+        }
+        if (flipReturn) {
+            if (flipReturn.advance(game, p)) {
+                scene.catchLanded(pan, flipReturn.side);
+                sound.catchPan();
+                hint(bi('接住了！做对这张多赚 ¥2', 'Caught! Serve it right for +¥2'), .95);
+            }
+            if (!flipReturn.live(game))
+                flipReturn = null;
         }
     }
     if (foldDragging && canCook && (edgePass ? pullToGuest(pan, last, p) : pan.pullFold(p.x, p.y))) {
@@ -1364,10 +1403,11 @@ function moveGesture(e) {
     if (eggDragging && canCook) {
         const eggPull = p.x - (pan.eggGrabX ?? p.x);
         if (pan.pullEgg(p.x, p.y, game.inventory)) {
+            pickup = null;
             eggDragging = false;
             returnToYolk = true;
             scene.dropEgg(pan, eggPull);
-            if (game.openingMove === 'eggs' && game.needsEgg)
+            if ((game.openingMove === 'eggs' || game.target?.special === 'egg') && game.needsEgg)
                 hint(bi('先别摊，再敲一颗！', 'Crack another before spreading!'), .85);
             else
                 hint('鸡蛋落到饼上了，从蛋黄开始摊匀', .55);
@@ -1416,21 +1456,25 @@ for (const surface of [canvas, phoneCanvas]) {
         if (activePointer !== e.pointerId)
             return;
         const p = position(e);
-        if (herbSlide || edgePass || pickup === 'wrap' || pickup === 'egg' || p.x !== last.x || p.y !== last.y)
+        if (snap || herbSlide || edgePass || pickup === 'wrap' || pickup === 'egg' || p.x !== last.x || p.y !== last.y)
             moveGesture(e);
         // A regular release leaves the folded pancake on the iron. Only a
         // deliberate drop on the same guest requests bagging and handoff.
         if (edgePass && edgePass.pan === game.cooking && edgePass.pan.stage === 'folded' &&
             !game.paused && !game.ended && edgePass.guest === game.target?.id && pointerHit(p, e) === 'customer:' + edgePass.guest) {
-            sweepPan = edgePass.pan;
-            bagPress();
+            // A second pickup is a convenient handoff, not a one-stroke bonus.
+            // Pressing an already queued sweep must not revoke its original credit.
+            queuedBag = { pan: edgePass.pan, guest: edgePass.guest, sweep: !edgePass.fromFold ||
+                    queuedBag?.pan === edgePass.pan && queuedBag.guest === edgePass.guest && queuedBag.sweep };
+            scene.toastAge = scene.touchAge = 0;
+            checkQueuedBag();
         }
         if (pickup === 'bag' && !game.paused && !game.ended) {
             const id = pointerHit(p, e);
             if (id === 'customer:' + game.target?.id) {
                 if (queuedBag) {
-                    bagTarget = game.target.id;
-                    queuedSweep = sweepPan;
+                    queuedBag.guest = game.target.id;
+                    scene.toastAge = 0;
                 }
                 else
                     serveTicket(sweepPan === game.cooking);
@@ -1457,7 +1501,6 @@ function silence() {
     stopGesture();
     stopReplay();
     queuedBag = null;
-    bagTarget = 0;
     if (benchGame) {
         benchGame.cooking.endStroke();
         benchPointer = null;
@@ -1497,6 +1540,11 @@ if (portal) {
     };
 }
 function drawService(dt) {
+    scene.lifting = !!rimStart;
+    scene.crispAim = snap?.pan === game.cooking ? snap : null;
+    scene.returning = flipReturn?.live(game) ? flipReturn : null;
+    scene.pressing = !!pressingFold();
+    scene.queued = !!queuedBag?.guest && queuedBag.pan === game.cooking && queuedBag.guest === game.target?.id;
     scene.priming = circleStart?.previewTurn ?? null;
     scene.idleSeconds = activePointer !== null || game.paused || reducedMotion?.matches ? 0 : scene.idleSeconds + dt;
     scene.dragging = dragging;
@@ -1559,7 +1607,7 @@ function frame(now) {
             else if (!game.paused) {
                 const wasRefilling = game.inventory.refill > 0;
                 const wasSpreadingEgg = game.cooking.stage === 'egg' || game.cooking.stage === 'batter', wasBlocked = game.theft?.slapped;
-                game.tick(game.rush ? elapsed : dt);
+                game.tick(game.rush ? elapsed : dt, pressingFold());
                 if (!game.ended) {
                     progressCues();
                     checkQueuedBag();
@@ -1578,7 +1626,7 @@ function frame(now) {
                 if (game.ended && !saved)
                     settle();
                 else if (!game.ended) {
-                    sound.tick(dt, !['empty', 'bagged'].includes(game.cooking.stage), dragging, game.cooking.stage === 'flipped', game.cooking, game.streak, !!game.rush);
+                    sound.tick(dt, !['empty', 'bagged'].includes(game.cooking.stage), dragging || !!pressingFold(), game.cooking.stage === 'flipped', game.cooking, game.streak, !!game.rush);
                     lobbyBackdrop = '';
                     drawService(dt);
                     renderPanControls();
@@ -1597,8 +1645,13 @@ function frame(now) {
             if (firstFinger !== null)
                 sound.activity(true, true, false, first.pan);
         }
-        if (!loading.hidden)
+        if (!loading.hidden) {
             loading.hidden = true;
+            // A returning player can see the finished dish on the menu. New
+            // players won't even request it until they enter a shift.
+            if (!first)
+                requestAnimationFrame(() => scene.preparePlate(() => { lobbyBackdrop = ''; }));
+        }
     }
     requestAnimationFrame(frame);
 }

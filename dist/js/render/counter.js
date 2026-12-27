@@ -1,7 +1,8 @@
+import { claySprite, enamelCup } from './clay.js';
 import { stockCapacity } from '../systems/game.js';
 const frames = {
-    pan: [2, 2, 592, 318], tray: [600, 2, 310, 142], jug: [917, 2, 152, 174], bowl: [1078, 2, 158, 115],
-    carton: [600, 149, 210, 134], cutlet: [816, 179, 220, 104], egg: [1084, 150, 52, 66], crepe: [2, 324, 408, 178],
+    tray: [600, 2, 310, 142], jug: [917, 2, 152, 174],
+    carton: [600, 149, 210, 134], cutlet: [816, 179, 220, 104], egg: [1084, 150, 52, 66],
     sweetGlaze: [962, 325, 108, 60], chiliOil: [1077, 325, 108, 60], scallion: [416, 325, 170, 61], cilantro: [592, 325, 176, 60], sesame: [774, 325, 178, 49],
 };
 const turn = Math.PI * 2;
@@ -34,11 +35,8 @@ function contactShadow(c, x, y, w, h) {
     c.drawImage(shadowStamp, x, y, w, h);
 }
 export function drawIron(c, atlas) {
-    contactShadow(c, 365, 599, 549, 32);
-    const [x, y, w, h] = frames.pan;
-    // The circular cooking surface projects further into depth than the front of the burner.
-    c.drawImage(atlas, x, y, w, 272, 380, 399, 520, 211);
-    c.drawImage(atlas, x, y + 272, w, h - 272, 380, 610, 520, 16);
+    contactShadow(c, 354, 585, 576, 53);
+    claySprite(c, atlas, 'iron', 364, 387, 552, 240);
 }
 function stockPhase(m, clock) {
     return m.duration ? Math.max(0, Math.min(1, (clock - m.since) / m.duration)) : 1;
@@ -163,14 +161,14 @@ function paintBowl(c, atlas, chili, level, wave, u) {
     c.save();
     c.translate(3, 15);
     c.scale(.94, .84);
-    drawProp(c, atlas, 'bowl', 0, 0, 100, 100);
+    enamelCup(c);
     if (level > 0) {
         c.save();
         c.globalAlpha = Math.min(1, level / .055);
         c.beginPath();
-        c.ellipse(50, 38.8, 43.4, 33.7, 0, 0, turn);
+        c.ellipse(50, 34, 43.4, 31.8, 0, 0, turn);
         c.clip();
-        const cx = 50, cy = 57.8 - 17 * level, rx = 13 + 29.4 * Math.sqrt(level), ry = 8.2 + 23.7 * Math.sqrt(level);
+        const cx = 50, cy = 53 - 19 * level, rx = 13 + 29.4 * Math.sqrt(level), ry = 8.2 + 23.7 * Math.sqrt(level);
         c.translate(cx, cy);
         c.rotate(wave * .08);
         const glaze = c.createRadialGradient(-rx * .4, -ry * .44, 0, 0, 0, rx);

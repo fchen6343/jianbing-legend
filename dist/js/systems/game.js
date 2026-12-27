@@ -2,9 +2,9 @@ import { freshProfile, patienceMultiplier, rewardService } from './progress.js';
 import { RushRun, rushCall } from './rush.js';
 import { Pace } from './pace.js';
 import { OrderDeck } from './orders.js';
-import { StoryShift, storyCount } from './neighborhood.js';
+import { StoryShift, storyCount, specialRecipe } from './neighborhood.js';
 import { tickRotor } from './equipment.js';
-import { priceOrder, streakStamp } from './receipt.js';
+import { moveTip, priceOrder, streakStamp } from './receipt.js';
 import { foodLabel, getLanguage } from '../i18n.js';
 export const foods = [
     ['batter', '面糊', '#efcf84'], ['egg', '鸡蛋', '#ffca46'], ['scallion', '葱花', '#74a638'], ['cilantro', '香菜', '#397842'], ['sesame', '芝麻', '#f6dd9c'], ['sweet', '甜面酱', '#814127'], ['chili', '辣椒酱', '#ce472c'], ['crisp', '薄脆', '#e5a243'], ['ham', '火腿', '#d97d70'], ['pork', '里脊', '#b97945'], ['sausage', '烤肠', '#a94d30'], ['lettuce', '生菜', '#83ad43'], ['chicken', '鸡柳', '#dca154'], ['youtiao', '果子', '#dba751']
@@ -131,13 +131,19 @@ export const swatAt = 3 - .42;
 export function theftReach(remaining) { return remaining < .8 ? Math.max(0, remaining / .8) : Math.min(1, (3 - remaining) / 1.1); }
 const eggSettleTime = .28;
 export const cookTimes = { ready: 4, scorch: 48, char: 78 };
+const pressHeatRate = 3;
 export class Cooking {
-    get eggsTogether() { return this.twoFreshEggs && this.eggLayers.length === 2 && this.eggSpread === 1; }
-    constructor(meteredBrush = false, heavyPlate = false, brushLimit = 1) {
+    get eggsTogether() { return this.mixedFor !== undefined && this.eggLayers.length === 2 && this.eggSpread === 1; }
+    mixedEggsFor(id) { return this.eggsTogether && this.mixedFor === id; }
+    constructor(meteredBrush = false, heavyPlate = false, brushLimit = 1, orderId) {
         this.meteredBrush = meteredBrush;
         this.heavyPlate = heavyPlate;
         this.brushLimit = brushLimit;
+        this.orderId = orderId;
         this.herbPairFor = 0;
+        this.snappedFor = 0;
+        // A catch lives on this pancake and belongs to the guest at lift-off.
+        this.caughtFor = 0;
         this.twoFreshEggs = false;
         this.flippedFor = 1;
         this.stage = 'empty';
@@ -175,6 +181,10 @@ export class Cooking {
         this.rotorAngle = 0;
         this.rotorDeploy = 0;
         this.rollingBack = false;
+    }
+    secondsUntilReady(pressing = false) {
+        const rate = pressing && this.stage === 'folded' ? pressHeatRate : 1;
+        return Math.max(0, cookTimes.ready - this.heat) / rate;
     }
     get scorchAt() { return cookTimes.scorch + (this.heavyPlate ? 20 : 0); }
     get charAt() { return cookTimes.char + (this.heavyPlate ? 25 : 0); }
@@ -452,6 +462,9 @@ export class Cooking {
                 // After a yolk is broken the tool carries enough egg to restart in a
                 // bare patch. An isolated sample after a lift still draws no bridge.
                 if (!egg.loaded && (near(egg.x, egg.y) || egg.broken && connected)) {
+                    // Attribute buffered strokes at pickup, not at a later settling tick.
+                    if (!egg.broken)
+                        egg.pickedFor = this.orderId?.() ?? 0;
                     egg.loaded = true;
                     egg.broken = true;
                     move = true;
@@ -482,6 +495,11 @@ export class Cooking {
     mixEggs(joined) {
         // Two yolks picked up by the same sweep flow together. A completed
         // earlier egg cannot give a newly cracked egg its finished mask.
+        // Capture the order once, on contact between two fresh yolks. Merely
+        // finishing two independent masks or changing guests cannot earn it.
+        if (this.twoFreshEggs && joined.length === 2 && this.mixedFor === undefined) {
+            this.mixedFor = joined[0].pickedFor === joined[1].pickedFor ? joined[0].pickedFor ?? 0 : 0;
+        }
         const covered = joined[0].covered;
         for (const egg of joined) {
             if (egg.covered === covered)
@@ -721,6 +739,26 @@ export class Game {
         run.pace = new Pace(mode, best, trail);
         return run;
     }
+    get fixedExtra() {
+        const p = this.cooking, c = this.target;
+        if (!c)
+            return;
+        return foods.find(([id]) => !removableFillings.includes(id) && (p.ingredients[id] || 0) > (c.recipe[id] || 0))?.[0];
+    }
+    get catchAvailable() {
+        return this.started && !this.paused && !this.ended && !this.tutorial && !this.rush &&
+            !this.guidedOrder && !this.flipperActive && !!this.target &&
+            this.cooking.heat < this.cooking.scorchAt && !this.fixedExtra;
+    }
+    get matchesTicket() {
+        const p = this.cooking, c = this.target;
+        return !!c && foods.every(([id]) => (p.ingredients[id] || 0) === (c.recipe[id] || 0));
+    }
+    get canCarryFold() {
+        return this.started && !this.paused && !this.ended && !this.tutorial &&
+            this.cooking.stage === 'folded' && this.matchesTicket;
+    }
+    get canPressFold() { return !this.rush && this.cooking.doneness === 'raw' && this.canCarryFold; }
     // Tie the invitation to the real story ticket, not total sales or streak.
     // A mistake repeats this ticket, and a reload restores it from the story mask.
     get openingMove() {
@@ -746,11 +784,22 @@ export class Game {
         return priceOrder({ base: ticketPrice(c.recipe), move, correct: true, taste: { doneness: 'ready' },
             warmth: 100, charring: 0, streak: this.streak + 1, full: true, practice: false }).earned;
     }
+    get houseTrick() {
+        const c = this.target, p = this.cooking;
+        if (!c?.special || this.rush || this.tutorial)
+            return;
+        if (c.special === 'egg' && p.mixedEggsFor(c.id))
+            return 'egg';
+        if (c.special === 'crisp' && p.snappedFor === c.id && p.ingredients.crisp === 2)
+            return 'crisp';
+    }
     get achievedMove() {
         const move = this.openingMove, p = this.cooking;
+        if (this.catchAvailable && p.caughtFor === this.target?.id)
+            return 'catch';
         if (move === 'herbs' && p.herbPairFor === this.target?.id)
             return move;
-        if (move === 'eggs' && p.eggsTogether)
+        if (move === 'eggs' && this.target && p.mixedEggsFor(this.target.id))
             return move;
         return undefined;
     }
@@ -765,8 +814,7 @@ export class Game {
         this.panOrders[this.activePan] = this.cooking.stage === 'empty' ? 0 : this.next;
         this.activePan = index;
         const old = this.panOrders[index];
-        const free = this.freeCustomer();
-        this.next = this.customers.find(c => c.id === old)?.id ?? free?.id ?? this.customers[0]?.id ?? 0;
+        this.next = this.customers.find(c => c.id === old)?.id ?? this.freeCustomer()?.id ?? 0;
         return true;
     }
     static openStall(profile, random = Math.random) {
@@ -784,6 +832,7 @@ export class Game {
         this.reaction = null;
         this.cleanServed = 0;
         this.movesEarned = 0;
+        this.catches = 0;
         this.closedEarly = false;
         this.pans = [];
         this.activePan = 0;
@@ -807,12 +856,21 @@ export class Game {
         this.openingCompleted = 0;
         this.theft = null;
         this.message = '开摊啦！点击顾客接单，照着订单做一张热煎饼。';
-        this.introServedAt = -1;
+        this.plainPending = false;
+        this.colleaguePending = false;
+        this.houseRegulars = false;
         this.deck = new OrderDeck(random);
+        this.houseRegulars = storyMode && !tutorial && profile.story.step === 6;
+        this.colleaguePending = storyMode && !tutorial && profile.story.step === 2 && profile.story.served === 0;
         if (storyMode && !tutorial && profile.story.step <= 5) {
             this.story = new StoryShift(profile.story);
-            if (openingService)
+            if (openingService) {
                 this.openingCompleted = storyCount(profile.story);
+                // The fifth guest is a one-time invitation after completing the intro.
+                // A restored, completed shift resumes the normal deck, even on roll zero.
+                if (this.story.complete)
+                    this.deck.remember({ batter: 1 });
+            }
         }
         if (openingService)
             this.time = 240;
@@ -821,7 +879,12 @@ export class Game {
         this.inventory = new Inventory(!tutorial && profile.kitchenEnabled.includes('supplyCart') ? 3 : 5);
         this.pans = Array.from({ length: tutorial ? 1 : profile.panCount }, () => this.newPan());
     }
-    newPan() { const enabled = this.profile.kitchenEnabled; return new Cooking(!this.tutorial && enabled.includes('meteredBrush'), !this.tutorial && enabled.includes('heavyPlate'), [.62, 1, 1.32][this.profile.brushSetting - 1]); }
+    newPan() {
+        const enabled = this.profile.kitchenEnabled;
+        const owner = () => pan === this.cooking ? this.target?.id ?? 0 : this.panOrders[this.pans.indexOf(pan)] ?? 0;
+        const pan = new Cooking(!this.tutorial && enabled.includes('meteredBrush'), !this.tutorial && enabled.includes('heavyPlate'), [.62, 1, 1.32][this.profile.brushSetting - 1], owner);
+        return pan;
+    }
     closeDay() {
         if (!this.started || this.ended || !this.paused || this.tutorial)
             return false;
@@ -831,15 +894,19 @@ export class Game {
         this.ended = true;
         return true;
     }
-    // On the four starter orders, a player can tap a forgotten topping
-    // before packing. A real portion is still needed. Keep the same pan,
-    // coating, time on the iron and opportunity to earn the original price.
+    // Only the fillings still possible on this side can reopen a pancake.
+    // Use the actual ticket, so a double portion and both sauces work too.
     get foldOmissions() {
         const p = this.cooking, c = this.target;
-        if (!this.started || this.paused || this.ended || !this.guidedOrder || !c ||
+        if (!this.started || this.paused || this.ended || this.tutorial || !c || p.foldDragging ||
             (p.stage !== 'folded' && p.stage !== 'folding'))
             return [];
-        return ['sweet', 'scallion', 'cilantro', 'crisp'].filter(id => (p.ingredients[id] || 0) < (c.recipe[id] || 0));
+        return foods.filter(([id]) => id !== 'batter' && id !== 'egg' &&
+            (p.ingredients[id] || 0) < (c.recipe[id] || 0)).map(([id]) => id);
+    }
+    get missedEgg() {
+        const stage = this.cooking.stage;
+        return !!this.target && this.needsEgg && (stage === 'flipped' || stage === 'folding' || stage === 'folded' || stage === 'bagged');
     }
     get requiredEggs() { const ticket = this.target; return ticket ? (ticket.recipe.egg ?? 0) : 1; }
     // A second touch can reload an existing brush. It must not silently
@@ -867,6 +934,8 @@ export class Game {
             parts[id] = left;
         else
             delete parts[id];
+        if (id === 'crisp' && left < 2)
+            this.cooking.snappedFor = 0;
         // Anything that has touched the griddle stays out of the fresh tray.
         return true;
     }
@@ -881,8 +950,9 @@ export class Game {
     }
     get needsEgg() { return this.requiredEggs > (this.cooking.ingredients.egg || 0); }
     get shortShiftAvailable() {
-        return this.started && !this.tutorial && !this.ended && !this.paused && this.story?.step === 1 &&
-            this.story.complete && this.pans.every(pan => pan.stage === 'empty') && this.introServedAt === this.served;
+        return this.started && !this.tutorial && !this.rush && !this.ended && !this.paused && this.time > 0 &&
+            !!this.story?.complete && this.story.step === this.profile.story.step &&
+            this.pans.every(pan => pan.stage === 'empty');
     }
     finishIntro() {
         if (!this.shortShiftAvailable)
@@ -901,6 +971,8 @@ export class Game {
     addFood(id) {
         if (this.ended || this.paused)
             return '请先继续营业';
+        if (id === 'egg' && this.missedEgg)
+            return '翻面后不能补蛋';
         if (id === 'egg' && !this.cooking.heldEgg && this.pans.filter(p => p.heldEgg).length >= this.inventory.stock.egg)
             return '用完了，叫右侧老板补货';
         if (this.target && !this.requiredEggs && this.cooking.stage === 'egg' &&
@@ -933,26 +1005,33 @@ export class Game {
         }
         return this.deck.next(this.profile.days, this.profile.mode);
     }
-    newCustomer() {
-        if (this.rush && (this.customers.length || this.ended))
+    newCustomer(keepSchedule = false) {
+        if (this.ended || this.time <= 0 || this.paused || (this.rush && this.customers.length))
             return;
-        // Schedule every arrival here, including the interval after the first guest.
-        this.spawn = this.story?.rush ? 3 : this.profile.shop ? 5 : 9;
+        // An early walk-in fills an idle griddle without postponing the next
+        // scheduled arrival. Fast cooks can still build a queue for other pans.
+        if (!keepSchedule || this.spawn <= 0)
+            this.spawn = this.story?.rush ? 3 : this.profile.shop ? 5 : 9;
         if (this.guidedOrder && this.customers.length)
             return;
         const slot = this.story?.nextSlot(this.customers);
         const special = slot !== undefined && !this.guidedOrder ? this.story?.ticket(slot) : undefined;
         // A quiet fifth order teaches the egg-free path without replacing the
         // double egg or cilantro requests in the four introductory tickets.
-        const firstPlain = this.openingService && !this.guidedOrder && this.introServedAt < 0;
-        if (firstPlain)
-            this.introServedAt = this.served;
-        const recipe = firstPlain ? { batter: 1 } : special?.recipe ?? this.makeRecipe();
-        if (firstPlain || special || this.guidedOrder)
+        const firstPlain = this.plainPending;
+        this.plainPending = false;
+        // Li's friend takes the next open place in the queue. This is a paid
+        // walk-in, never a second story requirement or a reason to delay closing.
+        const visiting = slot === undefined && (this.colleaguePending || this.houseRegulars && this.serial % 4 === 3);
+        if (visiting)
+            this.colleaguePending = false;
+        const signature = visiting || (special && (this.story?.step ?? 0) >= 4) ? this.profile.story.signature : undefined;
+        const recipe = firstPlain ? { batter: 1 } : special?.recipe ?? (visiting ? specialRecipe(this.profile.story.signature) : this.makeRecipe());
+        if (firstPlain || special || visiting || this.guidedOrder)
             this.deck.remember(recipe);
-        const look = special?.look ?? (this.guidedOrder ? [1, 0, 2, 1][this.openingCompleted] : (this.serial + 1) % 3);
+        const look = special?.look ?? (visiting && this.story?.step === 2 ? 0 : this.guidedOrder ? [1, 0, 2, 1][this.openingCompleted] : (this.serial + 1) % 3);
         const max = 100 * patienceMultiplier(this.profile);
-        const c = { id: ++this.serial, look, storySlot: slot, recipe, patience: max, max, noCilantro: !recipe.cilantro && !isPlain(recipe) && (this.rush ? !!recipe.egg && !!recipe.scallion && this.rush.orders > 1 : !this.guidedOrder || this.openingCompleted >= 2) };
+        const c = { id: ++this.serial, look, storySlot: slot, special: signature, recipe, patience: max, max, noCilantro: !recipe.cilantro && !isPlain(recipe) && (this.rush ? !!recipe.egg && !!recipe.scallion && this.rush.orders > 1 : !this.guidedOrder || this.openingCompleted >= 2) };
         if (this.tutorial)
             c.noCilantro = true;
         this.customers.push(c);
@@ -969,7 +1048,7 @@ export class Game {
         c.noCilantro = (!this.guidedOrder || this.openingCompleted >= 2) && !c.recipe.cilantro;
     } this.message = '模式已切换，顾客已重新点单'; return true; }
     freeCustomer() {
-        return this.customers.find(c => !this.panOrders.some((id, i) => i !== this.activePan && id === c.id && this.pans[i].stage !== 'empty')) || this.customers[0];
+        return this.customers.find(c => !this.panOrders.some((id, i) => i !== this.activePan && id === c.id && this.pans[i].stage !== 'empty'));
     }
     get target() { return this.customers.find(c => c.id === this.next) || this.freeCustomer(); }
     // A reserved order stays with the griddle already cooking it.
@@ -989,7 +1068,7 @@ export class Game {
             return false;
         }
         const actual = { ...p.ingredients }, taste = { doneness: p.doneness };
-        const correct = foods.every(([id]) => (c.recipe[id] || 0) === (actual[id] || 0));
+        const correct = this.matchesTicket;
         const refused = taste.doneness === 'raw' || taste.doneness === 'charred', accepted = correct && !refused;
         const cleanOrder = accepted && taste.doneness === 'ready';
         const craft = craftResult(p, c.recipe);
@@ -1013,9 +1092,13 @@ export class Game {
         }
         const chain = Math.max(0, this.streak - 1), bonus = this.rush ? 0 : Math.min(4, chain) * 10;
         const move = oneStroke && this.openingMove === 'sweep' ? 'sweep' : this.achievedMove;
-        const receipt = priceOrder({ base, move, correct, taste, warmth: this.servingWarmth, charring: p.charring, streak: this.streak, full: craft.full, practice: this.tutorial || !!this.rush });
-        if (receipt.move)
+        const receipt = priceOrder({ base, move, special: this.houseTrick, correct, taste, warmth: this.servingWarmth, charring: p.charring, streak: this.streak, full: craft.full, practice: this.tutorial || !!this.rush });
+        if (receipt.special)
             this.movesEarned++;
+        if (receipt.move)
+            this.movesEarned += moveTip(receipt.move);
+        if (receipt.move === 'catch')
+            this.catches++;
         const earned = receipt.earned;
         this.bonusPoints += bonus;
         const zh = getLanguage() === 'zh';
@@ -1030,8 +1113,10 @@ export class Game {
             this.profile.tutorial = true;
         if (accepted)
             this.story?.record(c);
-        if (accepted && this.guidedOrder)
+        if (accepted && this.guidedOrder) {
             this.openingCompleted++;
+            this.plainPending = !this.guidedOrder;
+        }
         this.served++;
         this.ratings.push(rating);
         const remark = customerComment(c, actual, taste);
@@ -1054,15 +1139,18 @@ export class Game {
             this.inventory = new Inventory();
             this.newCustomer();
         }
-        else if ((this.openingService || (this.story && !this.story.complete)) && !this.tutorial && !this.customers.length)
-            this.newCustomer();
+        else if (this.started && !this.tutorial && !this.next) {
+            // All guests left in the queue, if any, are cooking on other irons.
+            // Starter tickets and the three-person early shift keep their own pace.
+            this.newCustomer(!this.guidedOrder && !this.plainPending && !this.story?.rush);
+        }
         return accepted;
     }
     get flipperActive() { return !this.tutorial && this.profile.flipperOwned && this.profile.flipperOn; }
     get swatterActive() { return !this.tutorial && this.profile.kitchenOwned.includes('swatter') && this.profile.kitchenEnabled.includes('swatter'); }
     slap() { if (this.paused || this.ended || !this.theft || this.theft.slapped)
         return false; this.theft.reach = theftReach(this.theft.remaining); this.theft.slapped = true; this.theft.remaining = .65; this.message = this.swatterActive ? '啪！苍蝇拍护住了食材' : '叮！夹子收回去，想吃得先点单！'; return true; }
-    tick(dt) {
+    tick(dt, press) {
         if (!this.started || this.ended || this.paused || !Number.isFinite(dt) || dt <= 0)
             return;
         // Charge the full visible frame to the rush clock, never more than the
@@ -1103,6 +1191,11 @@ export class Game {
             const order = index === this.activePan ? this.target : this.customers.find(c => c.id === this.panOrders[index]);
             if (this.flipperActive && order)
                 pan.flip(order.recipe.egg ?? 0, true);
+        }
+        // The spatula speeds up contact only until the centre is cooked.
+        // Do not advance the rest of the kitchen, age the ticket or heat another iron.
+        if (press && press.pan === this.cooking && this.canPressFold && press.guest === this.target?.id) {
+            press.pan.heat = Math.min(cookTimes.ready, press.pan.heat + (pressHeatRate - 1) * dt);
         }
         this.spawn -= dt;
         if (this.customers.length < (this.profile.shop ? 5 : 3) && this.spawn <= 0) {
