@@ -5,6 +5,75 @@ export function offerFirstPan(profile) {
     return profile.days === 1 && profile.story.step === 1 && profile.story.served === 0 &&
         !profile.rotorOn && profile.panCount === 1;
 }
+// A separate flag remembers a preview even before the first paid order.
+// Never write a new wallet when the visitor has only opened the menu.
+const traceSeenKey = 'jianbing-legend:first-trace-seen';
+export class FirstTrace {
+    constructor(profile, storage) {
+        this.profile = profile;
+        this.active = false;
+        this.seen = false;
+        this.dish = null;
+        this.fade = 0;
+        this.enabled = true;
+        try {
+            this.storage = storage();
+            const read = (key) => this.storage.getItem(key);
+            this.enabled = read('jianbing-legend:ghost-guide') !== 'false';
+            if (read(traceSeenKey) === '1')
+                profile.firstTraceSeen = true;
+            this.active = offerFirstPan(profile) && !profile.firstTraceSeen &&
+                read('jianbing-legend:progress') === null && read('jianbing-legend:progress:backup') === null;
+        }
+        catch {
+            this.active = false;
+        }
+    }
+    setEnabled(on) {
+        this.enabled = on;
+        try {
+            this.storage?.setItem('jianbing-legend:ghost-guide', String(on));
+        }
+        catch { }
+    }
+    transfer(pan) { if (this.active && !this.fade)
+        this.dish = pan; }
+    retire() { this.active = false; this.dish = null; }
+    opacity(p, dt, reduced = false) {
+        if (!this.active)
+            return 0;
+        if (this.dish && this.dish !== p) {
+            this.retire();
+            return 0;
+        }
+        if (p.stage !== 'empty' && p.stage !== 'batter') {
+            if (!this.seen || p.spread < 1 || p.stage !== 'egg' || reduced || !!p.heldEgg) {
+                this.retire();
+                return 0;
+            }
+            this.fade = Math.min(1, this.fade + Math.max(0, dt) / .36);
+            if (this.fade >= 1)
+                this.retire();
+            return this.enabled ? 1 - this.fade * this.fade * (3 - 2 * this.fade) : 0;
+        }
+        if (!this.enabled || this.fade)
+            return 0;
+        if (!this.seen) {
+            try {
+                if (this.storage?.getItem(traceSeenKey) === '1') {
+                    this.retire();
+                    return 0;
+                }
+                this.storage?.setItem(traceSeenKey, '1');
+            }
+            catch { /* The profile still remembers the first sighting. */ }
+            this.profile.firstTraceSeen = true;
+            this.seen = true;
+            this.dish = p;
+        }
+        return 1;
+    }
+}
 export const firstView = { x: 340, y: 360, w: 600, h: 284 };
 export function firstPoint(u, v) {
     const x = u * firstView.w + firstView.x, y = v * firstView.h + firstView.y;

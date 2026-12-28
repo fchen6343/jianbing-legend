@@ -1,6 +1,7 @@
-import { DoughSurface, rollLid } from './flex.js';
+import { DoughSurface, rollLid, wingArc, tuckPose, followFold, flapProfile } from './flex.js';
 import { paintBust, customerPose, handoffPose, claySeam, claySprite } from './clay.js';
 import { moveLabel } from '../systems/receipt.js';
+import { regularName, regularLine, regularReply } from '../systems/regulars.js';
 import { firstView, circleToPour } from '../systems/first.js';
 import { batterGaps, showReview, serviceBadge, brushBeforeFold, rushGoalText, canSweep, idleGesture, openingRequest, restockStatus, FlipReturn, nextReward } from '../ui.js';
 import { storyProgress, storyGuest } from '../systems/neighborhood.js';
@@ -13,14 +14,16 @@ import { t, getLanguage, foodLabel } from '../i18n.js';
 import { foods, eggAreas, cookTimes, customerComment, swatAt, isPlain } from '../systems/game.js';
 import { coatingReview, coatingStatus, serviceLine, serviceStats, trialView, stationRect, ticketSpace, toolRect, toolIds, nextAction, ticketHeader, ticketMark, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
 const herbStyles = {
-    scallion: { w: 12, h: 8, flight: .155, settle: .112 },
-    cilantro: { w: 18, h: 12, flight: .236, settle: .066 },
-    sesame: { w: 6, h: 3.5, flight: .137, settle: .128 },
+    scallion: { w: 14, h: 10, flight: .166, settle: .132 },
+    cilantro: { w: 21, h: 15, flight: .25, settle: .078 },
+    sesame: { w: 7.7, h: 4.6, flight: .143, settle: .158 },
 };
 const herbs = Object.keys(herbStyles);
-const sprinkleTime = .26;
+const sprinkleTime = .235;
 function pinchPoint(u) {
-    return { x: 466 + 348 * u, y: 446 - 21 * Math.sin(Math.PI * u) };
+    // The fingers travel over the back half of the iron, clear of the order.
+    const swing = Math.sin(Math.PI * u);
+    return { x: 489 + 302 * u, y: 444 - 15 * swing + 2.5 * Math.sin(4 * Math.PI * u), floor: 505 - 13 * swing };
 }
 // A pinch covers all four quarters. Choose the sparsest of several candidate
 // spots, including previous pinches, instead of stamping concentric rings.
@@ -28,7 +31,7 @@ function scatterPlan(id) {
     let seed = (herbs.indexOf(id) + 1) * 7933;
     const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
     const used = [];
-    return Array.from({ length: 5 }, () => Array.from({ length: 25 }, (_, i) => {
+    const portions = Array.from({ length: 5 }, () => Array.from({ length: 25 }, (_, i) => {
         const quadrant = (i - 1) % 4;
         let x = 0, y = 0, best = -1;
         for (let j = 0; j < 7; j++) {
@@ -46,15 +49,58 @@ function scatterPlan(id) {
         }
         used.push({ x, y });
         const u = Math.min(1, Math.max(0, .5 + .46 * x + .10 * (random() - .5)));
-        return { x: 640 + 190 * x, y: 502 + 79 * y, angle: (random() - .5) * (id === 'scallion' ? .94 : 3.1),
-            size: .78 + .36 * random(), delay: sprinkleTime * u, origin: pinchPoint(u), spin: (random() < .5 ? -1 : 1) * (.65 + .35 * random()) };
+        const angle = (random() - .5) * (id === 'scallion' ? .94 : 3.1), size = .78 + .36 * random(), spin = (random() < .5 ? -1 : 1) * (.65 + .35 * random());
+        // A paired swipe releases both herbs at once. The green rings fall ahead
+        // of the leaves, even if both trays were touched in the same frame.
+        const release = Math.min(1, Math.max(0, (u - .14) / .76));
+        const flight = herbStyles[id].flight + .022 * (size - .74) + .012 * (y + 1) * .5;
+        return { x: 640 + 190 * x, y: 502 + 79 * y, angle, size, spin, flight, delay: sprinkleTime * release, origin: pinchPoint(release) };
     }).sort((a, b) => a.delay - b.delay));
+    // Every added portion releases its first piece immediately, even if all
+    // of that portion's sampled positions fall a little right of the rim.
+    for (const pieces of portions) {
+        const earliest = pieces[0].delay;
+        if (earliest > 0)
+            for (const piece of pieces) {
+                piece.delay -= earliest;
+                piece.origin = pinchPoint(piece.delay / sprinkleTime);
+            }
+    }
+    return portions;
 }
 const herbPlans = new Map();
 export function herbScatter(id, portion) {
     if (!herbPlans.has(id))
         herbPlans.set(id, scatterPlan(id));
     return herbPlans.get(id)[portion];
+}
+// The second skip is shorter and lower. Landing exactly on the ground at
+// both contacts keeps the shadow attached even at a low frame rate.
+function rebound(t, second) {
+    const u = t < .66 ? t / .66 : (t - .66) / .34;
+    return 4 * u * (1 - u) * (t < .66 ? 1 : second);
+}
+export function herbMotion(id, p, age) {
+    const { origin, flight, spin } = p, settle = herbStyles[id].settle;
+    if (age >= flight + settle)
+        return { x: p.x, y: p.y, floor: p.y, lift: 0, angle: p.angle, width: 1, height: 1, back: false };
+    const t = Math.max(0, Math.min(1, age / flight)), air = 1 - t;
+    const landing = Math.max(0, (age - flight) / settle), drag = 1 - easeFold(landing);
+    const arc = 4 * t * air, hop = rebound(landing, id === 'sesame' ? .35 : id === 'scallion' ? .18 : .04);
+    const leaf = id === 'cilantro', seed = id === 'sesame';
+    const flutter = leaf ? Math.sin(3 * Math.PI * t) * arc : 0;
+    const slide = seed ? 8 : leaf ? 2 : 5;
+    const x = origin.x * air + p.x * t + spin * (arc * (seed ? 21 : leaf ? 6 : 12) + flutter * 9 - t * drag * slide);
+    const floor = origin.floor * air + p.y * t + spin * arc * 6;
+    const lift = (origin.floor - origin.y) * air + arc * ((seed ? 26 : leaf ? 17 : 21) + 6 * spin)
+        + flutter * 3 + hop * (seed ? 7 : leaf ? 1.8 : 4.8);
+    // The hollow scallion rolls on its edge, the light leaf rocks back and
+    // forth and the narrower seed turns end over end before its two skips.
+    const roll = leaf ? Math.cos(5.1 * air + flutter * .95) : Math.cos(air * (seed ? 8.6 : 5.9) * spin);
+    const angle = p.angle + spin * ((leaf ? 2.65 : seed ? 7.4 : 3.9) * air + flutter * .68 + (leaf ? .16 : seed ? 1.28 : 1.02) * drag);
+    const scale = 1 + .28 * lift / 74;
+    return { x, y: floor - lift, floor, lift, angle, width: scale,
+        height: scale * ((leaf ? .22 : .37) + (leaf ? .78 : .63) * Math.abs(roll)), back: roll < 0 };
 }
 // Stagger adjacent lanes so the scored sausages stay visible on either side
 // of the center stick. Each triple is the local center and tilt of one slice.
@@ -80,13 +126,50 @@ const pieceCuts = {
 };
 function easeFold(value) { const u = Math.max(0, Math.min(1, value)); return u * u * (3 - 2 * u); }
 export function packingPose(time, thickness = 0) {
-    const lift = easeFold(time / .32), insert = easeFold((time - .32) / .38);
-    // The paper opens while the cook raises the folded pancake. Only the paper flexes on entry.
-    const opening = easeFold((time - .06) / .24), settle = Math.sin(Math.PI * insert);
-    const full = Math.min(1, thickness / 32), spread = opening * (1 - .12 * insert) + .08 * settle;
-    return { scale: 1 - .41 * lift, centerY: 502 - 78 * lift + (66 - full * 4) * insert + 2 * settle,
-        bagY: 595 - 135 * lift + 2 * settle, opacity: lift, opening: spread,
-        width: .8 + (.22 + .045 * full) * spread, lipDrop: (7 + 4 * full) * spread };
+    const t = Math.max(0, Math.min(.7, time)), full = Math.max(0, Math.min(1, thickness / 32));
+    const lift = easeFold(t / .32), arc = Math.sin(Math.PI * lift), align = easeFold(t / .26);
+    const unfold = easeFold((t - .045) / .255), insert = easeFold((t - .32) / .224);
+    // The bottom buckles on impact. The creases relax a beat later than the food.
+    const press = Math.sin(Math.PI * easeFold((t - .465) / .15));
+    const rebound = Math.sin(Math.PI * easeFold((t - .551) / .149));
+    const compression = press - .31 * rebound, opening = unfold * (1 - .25 * insert + .13 * compression);
+    return {
+        centerX: 640 - 10 * lift - 21 * arc + 2 * compression, centerY: 502 - 74 * lift + (63 - 6 * full) * insert + 4 * compression,
+        scale: 1 - .394 * lift, tilt: -.155 * arc + .095 * lift - .105 * insert + .04 * compression,
+        blade: easeFold(t / .085) * (1 - easeFold((t - .34) / .11)),
+        bagX: 630 + 40 * (1 - align), bagY: 571 - 107 * lift + 4 * compression,
+        angle: .29 * (1 - align) - .022 * align + .042 * compression,
+        opacity: easeFold((t - .015) / .115), opening, insert, compression,
+        width: .5 + (.55 + .034 * full) * unfold + .05 * compression,
+        height: .2 + .8 * lift - .105 * compression, lipDrop: (12 + 4 * full) * opening + 2 * compression
+    };
+}
+export function parcelPose(age, start, hand, held, scale, packed) {
+    const time = Math.max(0, age), t = Math.min(1, time / (held ? .265 : .425));
+    const ease = easeFold(t / .87), arc = Math.sin(Math.PI * ease), side = Math.sign(hand.x - start.x);
+    const shrink = easeFold(t / .95);
+    return {
+        x: start.x + (hand.x - start.x) * ease + side * arc * (held ? 4 : 14),
+        y: start.y + (hand.y - start.y) * ease - arc * (held ? 12 : 58) + 4 * Math.sin(Math.PI * easeFold((t - .76) / .24)),
+        tilt: (held ? -.075 : 0) * (1 - ease) + side * (.16 * arc + .048 * ease),
+        size: scale * (1 - shrink) + .345 * shrink,
+        wrap: Math.min(.7, Math.max(0, packed) + time * 1.95),
+        opacity: 1 - easeFold((t - .71) / .29)
+    };
+}
+// Both lips meet at the gussets. The far one peels away first, while the
+// front dips over the warm roll. The little teeth stay attached to the paper.
+function paperRim(c, pose, front) {
+    const arch = front ? 6 + pose.lipDrop : 3 - 18 * pose.opening;
+    const half = front ? 72 : 72 - 5 * pose.opening;
+    c.beginPath();
+    for (let i = 0; i <= 32; i++) {
+        const x = i / 16 - 1, y = 15 + arch * (1 - x * x) + (i % 2 ? 2.7 : 0);
+        if (i)
+            c.lineTo(x * half, y);
+        else
+            c.moveTo(x * half, y);
+    }
 }
 const fillingOrder = ['lettuce', 'ham', 'pork', 'chicken', 'sausage', 'crisp', 'youtiao'];
 const landingDelay = (id) => id === 'lettuce' ? .12 : .073;
@@ -114,6 +197,40 @@ function placeFilling(id, portion) {
 }
 const fillingPlans = new Map(fillingOrder.map(id => [id, Array.from({ length: 5 }, (_, i) => placeFilling(id, i))]));
 export function fillingPieces(id, portion) { return fillingPlans.get(id)[portion]; }
+// A thin cutlet lands almost flat. Ham and leaves drape, a cylinder
+// rolls, and a rigid wafer rocks briefly on its snapped corner.
+const drops = {
+    ham: { flight: .218, settle: .17, rise: 54, hop: 2.3, slide: 5, bend: 9, tilt: .38, squash: .16 },
+    pork: { flight: .184, settle: .135, rise: 50, hop: 1.4, slide: 4, bend: 4, tilt: .22, squash: .10 },
+    sausage: { flight: .19, settle: .21, rise: 56, hop: 4.6, slide: 13, bend: 0, tilt: .32, squash: .14 },
+    chicken: { flight: .17, settle: .12, rise: 47, hop: 1.7, slide: 3, bend: 0, tilt: .19, squash: .065 },
+    lettuce: { flight: .26, settle: .16, rise: 56, hop: 2.5, slide: 4, bend: 8, tilt: .39, squash: .085 },
+    crisp: { flight: .22, settle: .18, rise: 56, hop: 7.4, slide: 6, bend: 0, tilt: .54, squash: .018 },
+    youtiao: { flight: .21, settle: .2, rise: 58, hop: 4.5, slide: 5, bend: 4.5, tilt: .135, squash: .19 },
+};
+export function fillingMotion(id, p, age) {
+    const d = drops[id];
+    if (age >= d.flight + d.settle)
+        return { x: p.x, y: p.y, floor: p.y, lift: 0, angle: p.angle, width: 1, height: 1, bend: 0 };
+    const t = Math.max(0, Math.min(1, age / d.flight)), air = 1 - t, arc = 4 * t * air;
+    const landing = Math.max(0, (age - d.flight) / d.settle), drag = 1 - easeFold(landing);
+    const leaf = id === 'lettuce', wafer = id === 'crisp', roll = id === 'sausage';
+    const side = id === 'pork' || wafer ? -1 : 1, spin = p.variant === 1 ? -side : side;
+    const flutter = leaf ? arc * Math.sin(3 * Math.PI * t) : 0;
+    const hop = rebound(landing, wafer ? .31 : roll ? .22 : .11);
+    const impact = Math.sin(Math.PI * Math.min(1, landing * 3.6));
+    const drift = side * Math.min(61, 239 - (p.x - 640) * side - p.w / 2);
+    const x = p.x + air * drift + side * d.slide * t * drag + spin * flutter * 11;
+    const floor = 496 * air + p.y * t;
+    const lift = d.rise * air + arc * (leaf ? 13 : wafer ? 18 : 16) + d.hop * hop;
+    const rock = drag * Math.cos(landing * Math.PI * 2.6);
+    const angle = p.angle + spin * (d.tilt * air + (wafer ? .19 : roll ? .075 : .045) * rock + .16 * flutter);
+    const bend = d.bend * (air * (.62 + .38 * Math.sin(Math.PI * t)) + flutter * .45 - .56 * impact + .24 * hop);
+    const tilt = wafer ? Math.abs(Math.cos(4.75 * air)) : leaf ? Math.abs(Math.cos(3 * air + flutter * .8)) : 1;
+    const width = 1 + .10 * air + d.squash * .4 * impact;
+    const height = (.24 + .76 * tilt) * (1 + .22 * air - d.squash * impact + (roll ? .14 * hop : 0));
+    return { x, y: floor - lift, floor, lift, angle, width, height, bend };
+}
 // Keep the same pieces and horizontal spacing when the wings tuck in. A second
 // youtiao adds height along the middle, lettuce lifts the ends, a wafer stays thin.
 const layerThickness = { lettuce: 4, ham: 3, pork: 5, chicken: 7, sausage: 8, crisp: 5, youtiao: 12 };
@@ -193,6 +310,7 @@ export class Scene {
     }
     constructor(canvas, source) {
         this.canvas = canvas;
+        this.traceAlpha = 0;
         this.carrying = false;
         this.sweeping = false;
         this.priming = null;
@@ -220,6 +338,8 @@ export class Scene {
         this.touchAge = 0;
         this.effects = [];
         this.visibleFold = 0;
+        this.creaseAt = -1;
+        this.bagDelay = 0;
         this.counter = new CounterStock();
         this.phoneStock = new CounterStock();
         this.pieces = new Map();
@@ -234,6 +354,11 @@ export class Scene {
         this.arrivals = new Map();
         this.departures = [];
         this.previousCustomers = [];
+        // A lifted or folding surface only captures the food attached to it.
+        this.settleFood = false;
+        // The tray art is painted for a heap. At phone scale a single piece
+        // needs a readable cut edge and a distinct underside while rolling.
+        this.herbFaces = new Map();
         this.ctx = canvas.getContext('2d');
         const picture = (path) => { const img = new Image(); img.src = path; return img; };
         this.market = source?.market ?? picture('./assets/counter-stock.webp');
@@ -402,7 +527,8 @@ export class Scene {
             const x = customerX(i, g.profile.shop), age = (this.arrivals.get(v.id) ?? 0) + dt;
             this.arrivals.set(v.id, age);
             const enter = Math.min(1, age / (g.rush ? .15 : .24)), selected = v.id === g.target?.id;
-            const guest = 'special' in v && v.special && (!('storySlot' in v) || v.storySlot === undefined) ?
+            const visitor = g.customers.find(customer => customer.id === v.id)?.regular;
+            const guest = visitor ? (visitor.daily ? '★ ' : '') + regularName(visitor.id, isChinese) : 'special' in v && v.special && (!('storySlot' in v) || v.storySlot === undefined) ?
                 (v.special === 'egg' ? (isChinese ? '招牌双蛋' : 'Twin eggs') : (isChinese ? '招牌双脆' : 'Two crisps')) :
                 g.story && 'storySlot' in v && typeof v.storySlot === 'number' ? storyGuest(g.story.step, v.storySlot, getLanguage() === 'zh') : '';
             c.save();
@@ -471,6 +597,22 @@ export class Scene {
             }
             c.restore();
         });
+        // A free patch of street, separate from both the plate and the order.
+        // On a full counter the compact nameplate and order take priority.
+        const visitor = g.target?.regular;
+        if (visitor && g.started && !g.ended && !g.theft && !g.rush && !g.tutorial &&
+            !(g.reaction && showReview(g)) && g.customers.length <= 2 && !this.carrying) {
+            const n = g.customers.length === 2;
+            const cx = n ? (g.profile.shop ? 777 : 882) : 776;
+            const w = n ? (g.profile.shop ? 280 : 248) : portrait ? 448 : 326, sz = portrait ? 28 : 19;
+            const y = portrait ? 153 : 161;
+            const who = (visitor.daily ? (isChinese ? '今日单  ·  ' : 'Daily  ·  ') : '') + regularName(visitor.id, isChinese);
+            const h = portrait ? 96 : 70;
+            this.panel(cx - w / 2, y, w, h, '#fff0cffa', 13);
+            this.path([[cx - w / 2 + 17, y + h - 3], [cx - w / 2 + 4, y + h + 10], [cx - w / 2 + 47, y + h - 3]], '#fff0cf', '#fff0cf', 1);
+            this.text(who, cx, y + h * .39, sz * .87, '#9e431f', 'center', w - 24, true);
+            this.text(regularLine(visitor, isChinese), cx, y + h * .81, sz, '#60341c', 'center', w - 24, true);
+        }
         this.previousCustomers = customers.map((v, i) => ({ id: v.id, look: v.look, x: customerX(i, g.profile.shop) }));
         this.departures = this.departures.filter(d => (d.age += dt) < .4);
         for (const d of this.departures) {
@@ -504,22 +646,35 @@ export class Scene {
             this.drawPourGuide(g);
         if (!portrait && action.key === '双料连撒' && !g.paused)
             this.drawHerbLink(c, ['scallion', 'cilantro'].map(id => stationRect(foods.findIndex(([f]) => f === id))));
-        const goal = p.stage === 'folded' ? 1 : p.stage === 'folding' ? p.foldProgress : 0;
-        if (p.stage === 'folded' || p.stage === 'folding') {
-            if (this.foldFaces?.dish !== p)
-                this.visibleFold = p.stage === 'folded' ? Math.min(1, p.foldTime / .22) : 0;
-            this.visibleFold += Math.sign(goal - this.visibleFold) * Math.min(Math.abs(goal - this.visibleFold), dt * 5.5);
+        // Keep the heat, input and payment clocks independent of the presentation.
+        // On an early release the same sheet can settle back on the iron.
+        const packed = p.stage === 'bagged', bent = p.stage === 'folded' || packed;
+        const goal = bent ? 1 : p.stage === 'folding' ? p.foldProgress : 0;
+        if (this.foldDish !== p) {
+            this.visibleFold = packed || p.stage === 'folded' && p.foldTime > .3 ? 1 : 0;
+            this.foldDish = p;
+            this.creaseAt = -1;
+            this.foldFaces = undefined;
         }
-        else {
-            this.visibleFold = 0;
-            if (p.stage !== 'bagged')
-                this.foldFaces = undefined;
+        if (this.reduced)
+            this.visibleFold = goal;
+        if (packed && this.packingDish !== p) {
+            this.packingDish = p;
+            this.bagDelay = (1 - this.visibleFold) / 3.32;
         }
+        const earlier = this.visibleFold;
+        this.visibleFold = followFold(earlier, goal, dt, p.foldDragging);
+        if (earlier < 1 && this.visibleFold === 1)
+            this.creaseAt = this.clock;
+        if (this.visibleFold === 0 && !bent && p.stage !== 'folding')
+            this.foldFaces = undefined;
+        const unfolding = p.stage === 'flipped' && this.visibleFold > 0;
         if (p.stage !== 'empty') {
             c.save();
             const turn = p.stage === 'flipped' ? Math.min(1, p.flippedFor / .38) : 1;
             const ready = action.focus.includes('flip') && p.canFlip(g.requiredEggs, g.tutorial) && !g.flipperActive &&
-                (!p.ingredients.egg || p.eggSpread === 1) && (!this.dragging || this.lifting);
+                (!p.ingredients.egg || p.eggSpread === 1) && (!this.dragging || this.lifting) &&
+                (this.lifting || !this.sprinkling(p));
             if (ready && this.blade?.pan !== p)
                 this.blade = { pan: p, side: 1, since: this.clock };
             const inFlight = turn < 1 && !this.reduced;
@@ -529,17 +684,18 @@ export class Scene {
             c.translate(640, 505 - 9 * springBack);
             c.scale(1 + .025 * settle, 1 - .08 * settle);
             c.translate(-640, -505);
-            if (p.stage === 'bagged') {
+            if (packed && this.visibleFold >= 1) {
                 if (g.warmingActive)
                     this.drawWarmer();
                 if (!this.carrying)
-                    this.drawFilledBag(p);
+                    this.drawFilledBag(p, false, Math.max(0, p.foldTime - this.bagDelay));
             }
-            else if (p.stage === 'folding' || p.stage === 'folded') {
-                const spring = p.stage === 'folded' && p.foldTime < .22 ? Math.sin(p.foldTime / .22 * Math.PI) * (1 - p.foldTime / .22) : 0;
-                c.translate(640, 516);
-                c.scale(1 + .045 * spring, 1 - .08 * spring);
-                c.translate(-640, -516);
+            else if (p.stage === 'folding' || bent || unfolding) {
+                const rest = this.creaseAt < 0 ? 1 : Math.min(1, (this.clock - this.creaseAt) / .18);
+                const spring = this.reduced || this.visibleFold < 1 ? 0 : Math.sin(rest * Math.PI) * (1 - rest);
+                c.translate(640, 540);
+                c.scale(1 + .047 * spring, 1 - .11 * spring);
+                c.translate(-640, -540);
                 if (this.pressing && !this.reduced) {
                     c.translate(640, 543);
                     c.scale(1.035, .9);
@@ -720,11 +876,13 @@ export class Scene {
         }
         if (p.stage === 'batter') {
             const auto = rotorWorking(g);
-            if (this.ringGuide || g.tutorial || auto)
+            if (!this.traceAlpha && (this.ringGuide || g.tutorial || auto))
                 this.drawBatterRing(p, auto ? p.rotorAngle : undefined);
             if (!auto)
                 this.drawWetEdge(p);
         }
+        if (this.traceAlpha)
+            this.drawFirstTrace(p, this.reduced);
         this.drawRotor(g);
         if (!g.paused && !this.lifting && p.stage === 'egg' && this.blade?.pan === p && toolEnabled(g, 'flip') && !this.dragging) {
             c.save();
@@ -764,7 +922,7 @@ export class Scene {
         if (brushing && this.dragging && insideGriddle(this.pointer.x, this.pointer.y)) {
             this.drawSauceBrush(this.pointer.x, this.pointer.y, this.toolAngle, p.activeSauce === 'chili' ? '#ae321a' : '#60301e', p);
         }
-        const demo = !this.ringGuide && !g.tutorial && p.stage === 'batter' ? null : idleGesture(g, this.idleSeconds, action);
+        const demo = !g.tutorial && (this.traceAlpha || p.stage === 'batter') ? null : idleGesture(g, this.idleSeconds, action);
         if (demo)
             this.drawGesture(demo, brushing ? p.activeSauce : undefined);
         if (this.dragging && !p.heldEgg && ['batter', 'egg'].includes(p.stage)) {
@@ -870,7 +1028,8 @@ export class Scene {
             if (portraitRoom)
                 this.person(reaction.customer.look, noteX - 147, 151, badge ? 72 : 58, badge ? 73 : 52, handoffPose(reaction));
             const messageX = noteX + (portraitRoom ? 42 : 0);
-            const title = reaction.shout || customerComment(reaction.customer, reaction.actual, reaction.taste);
+            const title = reaction.regular?.earned ? regularReply(reaction.regular, zh) :
+                reaction.shout || customerComment(reaction.customer, reaction.actual, reaction.taste);
             this.text([title, coatingReview(reaction, zh)].filter(Boolean).join(' · '), messageX, 170, 14, '#583b2d', 'center', 294, true);
             this.text(serviceLine(g, reaction, zh), messageX, 192, 14, '#27543d', 'center', 294, true);
             if (badge)
@@ -1018,9 +1177,11 @@ export class Scene {
         this.hits = [];
         c.clearRect(0, 0, 1280, 720);
         const narrow = globalThis.matchMedia?.('(orientation:portrait)').matches;
-        const horizon = narrow ? 204 : 303;
+        const photo = this.plate, ready = !!(photo?.complete && photo.naturalWidth);
+        const welcome = interactive || !!narrow && !night;
+        const horizon = welcome ? (narrow ? 204 : 303) : narrow ? 203 : 534;
         const street = this.background, seam = Math.round(street.naturalHeight * claySeam);
-        if (interactive) {
+        if (welcome || !ready) {
             c.drawImage(street, 0, 0, street.naturalWidth, seam, 0, 0, 1280, horizon);
         }
         else
@@ -1029,10 +1190,10 @@ export class Scene {
         shade.addColorStop(0, night ? '#202a2bf9' : '#39281efa');
         shade.addColorStop(.45, night ? '#27302ce9' : '#453025eb');
         shade.addColorStop(1, night ? '#28323b81' : '#75452a24');
-        if (interactive) {
+        if (welcome) {
             const y = narrow ? 9 : 57, size = narrow ? 197 : 248;
-            this.person(0, narrow ? 1130 : 1140, y + 15, size - 24, size - 13, 'order');
-            this.person(2, narrow ? 748 : 710, y + 5, size - 3, size, 'watch');
+            this.person(0, narrow ? 1130 : 1140, y + 15, size - 24, size - 13, interactive ? 'order' : 'happy');
+            this.person(2, narrow ? 748 : 710, y + 5, size - 3, size, interactive ? 'watch' : 'happy');
             this.person(1, narrow ? 942 : 928, y, size, size + 4, 'watch');
             c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, horizon, 1280, 720 - horizon);
             if (!narrow) {
@@ -1043,14 +1204,24 @@ export class Scene {
                 c.fillStyle = vignette;
                 c.fillRect(0, 0, 1280, 720);
             }
-            return;
+            if (interactive || !ready)
+                return;
         }
-        c.fillStyle = shade;
-        c.fillRect(0, 0, 1280, 720);
-        const photo = this.plate;
-        if (photo?.complete && photo.naturalWidth) {
-            const x = narrow ? 931 : 935, w = narrow ? (night ? 328 : 442) : 468;
-            const y = narrow ? (night ? 5 : 41) : 310, h = w * 2 / 3;
+        else {
+            if (!ready) {
+                // Even with the optional plate missing, anchor their elbows behind
+                // the counter. Never leave cropped busts floating against the sky.
+                const size = narrow ? 211 : 239, y = horizon - size + 9;
+                this.person(2, 820, y, size, size, 'happy');
+                this.person(0, 1045, y + 5, size, size, 'happy');
+                c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, horizon, 1280, 720 - horizon);
+            }
+            c.fillStyle = shade;
+            c.fillRect(0, 0, 1280, 720);
+        }
+        if (ready && photo) {
+            const x = narrow ? 931 : 935, w = narrow ? (night ? 328 : 416) : 468;
+            const y = narrow ? (night ? 5 : 217) : 310, h = w * 2 / 3;
             c.save();
             c.translate(x, y);
             this.ellipse(0, h * .82, w * .39, h * .1, '#21110b80');
@@ -1059,11 +1230,6 @@ export class Scene {
             c.shadowOffsetY = 10;
             c.drawImage(photo, -w / 2, 0, w, h);
             c.restore();
-        }
-        else {
-            const y = narrow ? 4 : 316, size = narrow ? 211 : 260;
-            this.person(2, 820, y, size, size, 'happy');
-            this.person(0, 1045, y + 5, size, size, 'happy');
         }
     }
     drawFirstPan(p, dt, reduced) {
@@ -1074,31 +1240,10 @@ export class Scene {
         c.translate(-firstView.x, -firstView.y);
         drawIron(c, this.kitchen);
         this.drawPancake(p);
-        if (p.stage === 'batter' && this.ringGuide) {
-            const index = p.batterSectors.indexOf(false);
-            const a = this.dragging || p.spread || reduced ? (index + .5) * Math.PI / 8 : this.clock * 2.7;
-            c.lineCap = 'round';
-            for (let i = 0; i < 16; i++) {
-                c.beginPath();
-                c.ellipse(640, 505, 143, 62, 0, i * Math.PI / 8 + .04, (i + 1) * Math.PI / 8 - .04);
-                c.lineWidth = 5;
-                c.strokeStyle = p.batterSectors[i] ? '#608742' : '#ffe9b5b0';
-                c.stroke();
-            }
-            const x = 640 + Math.cos(a) * 143, y = 505 + Math.sin(a) * 62;
-            if (!this.dragging && !p.spread) {
-                c.beginPath();
-                c.ellipse(640, 505, 143, 62, 0, a - 1.18, a);
-                c.strokeStyle = '#ffcd63';
-                c.lineWidth = 7;
-                c.stroke();
-                this.handArt(0, x - 34, y - 25, 124, 112);
-            }
-            if (!batterGaps(p).length) {
-                this.ellipse(x, y, 10, 10, '#86431b');
-                this.ellipse(x, y, 7, 7, '#fff8bf');
-            }
-        }
+        if (this.traceAlpha)
+            this.drawFirstTrace(p, reduced);
+        else if (p.stage === 'batter' && this.ringGuide)
+            this.drawBatterRing(p);
         this.drawWetEdge(p, reduced);
         c.restore();
     }
@@ -1127,12 +1272,51 @@ export class Scene {
         }
         c.restore();
     }
+    // Only a new stall gets the moving, dashed path. Each section follows
+    // its actual coverage bit, so tracing backwards works without guessing.
+    drawFirstTrace(p, reduced) {
+        const c = this.ctx, a = reduced ? -.31 : this.clock * 2.63;
+        c.save();
+        c.lineCap = 'round';
+        c.globalAlpha *= this.traceAlpha;
+        for (let i = 0; i < 16; i++) {
+            const filled = p.batterSectors[i];
+            c.beginPath();
+            c.ellipse(640, 505, 144, 63, 0, i * Math.PI / 8 + .047, (i + 1) * Math.PI / 8 - .047);
+            c.lineWidth = 9;
+            c.strokeStyle = filled ? '#7138117a' : '#5127059c';
+            c.stroke();
+            c.lineWidth = 4.5;
+            c.strokeStyle = filled ? '#6aa252' : '#fff4c4';
+            c.stroke();
+        }
+        if (!this.dragging && !p.spread && !this.priming) {
+            c.beginPath();
+            c.ellipse(640, 505, 144, 63, 0, a - .97, a);
+            c.lineWidth = 6;
+            c.strokeStyle = '#ffb83d';
+            c.stroke();
+            const x = 640 + 144 * Math.cos(a), y = 505 + 63 * Math.sin(a);
+            this.ellipse(x, y, 12, 12, '#7d360b');
+            this.ellipse(x, y, 8.5, 8.5, '#fff5bf');
+            c.globalAlpha *= .79;
+            this.handArt(0, x - 29, y - 21, 108, 98);
+        }
+        c.restore();
+    }
     drawBatterRing(p, rotor) {
         const c = this.ctx;
         c.save();
-        c.lineWidth = 3;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.ellipse(640, 505, 146, 65, 0, 0, Math.PI * 2);
+        c.strokeStyle = '#ffe9b570';
+        c.stroke();
+        c.lineWidth = 4;
         for (let i = 0; i < 16; i++) {
-            c.strokeStyle = p.batterSectors[i] ? '#c7e5a0' : '#ffe9b580';
+            if (!p.batterSectors[i])
+                continue;
+            c.strokeStyle = '#a7c679';
             c.beginPath();
             c.ellipse(640, 505, 146, 65, 0, i * Math.PI / 8 + .035, (i + 1) * Math.PI / 8 - .035);
             c.stroke();
@@ -1812,13 +1996,15 @@ export class Scene {
         }
         const sheet = this.sheet ?? (this.sheet = new DoughSurface());
         sheet.draw(c, side, level, phase, (surface, egg) => {
-            const current = this.ctx;
+            const current = this.ctx, wasSettled = this.settleFood;
             this.ctx = surface;
+            this.settleFood = true;
             try {
                 this.drawPancake(p, egg);
             }
             finally {
                 this.ctx = current;
+                this.settleFood = wasSettled;
             }
         });
     }
@@ -1878,6 +2064,24 @@ export class Scene {
             this.drawBatterTrail(p);
         c.restore();
     }
+    sprinkling(p) {
+        if (this.reduced || this.settleFood)
+            return false;
+        const times = this.ingredientArrivals.get(p);
+        if (!times)
+            return false;
+        for (const id of herbs) {
+            const from = p.stage === 'egg' ? 0 : p.underside[id] || 0;
+            for (let n = from; n < (p.ingredients[id] || 0); n++) {
+                const start = times.get(id)?.[n];
+                if (start === undefined || this.clock - start >= .6)
+                    continue;
+                if (herbScatter(id, n).some(piece => this.clock - start < piece.delay + piece.flight + herbStyles[id].settle))
+                    return true;
+            }
+        }
+        return false;
+    }
     drawPancake(p, showEggSide = p.stage === 'egg', outside = false) {
         this.drawDough(p);
         if (outside && p.ingredients.egg && p.eggSpread === 1) {
@@ -1893,16 +2097,17 @@ export class Scene {
         const pinchAge = this.drawHerbs(p, showEggSide);
         if (!outside) {
             this.drawFillings(p, showEggSide);
-            if (pinchAge < sprinkleTime + .086 && !this.dragging && !p.heldEgg &&
+            if (pinchAge < sprinkleTime + .09 && !this.dragging && !p.heldEgg &&
                 (p.stage === 'egg' || (p.stage === 'flipped' && p.flippedFor >= .24))) {
-                const hand = pinchPoint(Math.min(1, pinchAge / sprinkleTime));
-                const leave = easeFold((pinchAge - sprinkleTime) / .086);
+                const progress = Math.min(1, pinchAge / sprinkleTime), hand = pinchPoint(progress);
+                const leave = easeFold((pinchAge - sprinkleTime) / .09);
                 const c = this.ctx;
                 c.save();
-                c.globalAlpha *= easeFold(pinchAge / .048) * (1 - leave);
-                c.translate(hand.x + 16 * leave, hand.y - 12 * leave);
-                c.rotate(.12 * Math.sin(2 * Math.PI * pinchAge / sprinkleTime));
-                this.handArt(2, -8, -25, 78, 88);
+                c.globalAlpha *= easeFold(pinchAge / .026) * (1 - leave);
+                this.ellipse(hand.x + 38, hand.floor + 6, 44, 10, '#4e240e24');
+                c.translate(hand.x + 40 * leave, hand.y - 19 * leave);
+                c.rotate(.19 * Math.sin(2 * Math.PI * progress) - .26 * leave);
+                this.handArt(2, -7, -30, 88, 98);
                 c.restore();
             }
         }
@@ -1919,20 +2124,22 @@ export class Scene {
         for (const { id, start, portion } of portions.sort((a, b) => a.start - b.start)) {
             const pieces = fillingPieces(id, portion);
             for (const [i, piece] of pieces.entries()) {
-                const age = this.clock - start - i * landingDelay(id);
+                const age = this.reduced || this.settleFood ? Infinity : this.clock - start - i * landingDelay(id);
                 if (age < 0)
-                    continue;
-                const leaf = id === 'lettuce', drop = Math.min(1, age / (leaf ? .23 : .16));
-                const bounce = Math.sin(Math.PI * Math.min(1, Math.max(0, (age - (leaf ? .23 : .16)) / .095)));
-                const air = 1 - drop, spin = i % 2 ? 1 : -1;
-                const rise = (leaf ? 39 : 29) * (1 - drop * drop) + bounce * (id === 'crisp' ? 3 : 1.6);
-                const { w, h, x, y, angle, mirror, variant } = piece;
-                this.ellipse(x + 2, y + h * .26, w * (.44 - .15 * air), h * .33, drop < .68 ? '#50311b17' : '#50311b38');
+                    break;
+                const { w, h, mirror, variant } = piece, pose = fillingMotion(id, piece, age);
+                const air = Math.min(1, pose.lift / 65);
+                // Oblique light from the upper left. Separate the shadow from the
+                // airborne piece, then sharpen it to a small occlusion at contact.
+                const sx = pose.x + 2 + pose.lift * .17, sy = pose.floor + h * .23;
+                this.ellipse(sx, sy, w * (.51 + .07 * air), h * (.38 + .13 * air), '#5224041d');
+                if (air < .7)
+                    this.ellipse(sx, sy, w * .46, h * .32, air < .08 ? '#54240247' : '#54240222');
                 c.save();
-                c.translate(x + spin * air * (leaf ? 13 : 18), y - rise);
-                c.rotate(angle + spin * (leaf ? .41 : .24) * air);
-                c.scale(mirror ? -1 : 1, 1 - (leaf ? .37 : .12) * air - .06 * bounce);
-                this.drawServingPiece(id, w, h, variant);
+                c.translate(pose.x, pose.y);
+                c.rotate(pose.angle);
+                c.scale(mirror ? -pose.width : pose.width, pose.height);
+                this.drawServingPiece(id, w, h, variant, pose.bend);
                 c.restore();
             }
         }
@@ -1958,14 +2165,123 @@ export class Scene {
         }
         return sprite;
     }
-    drawServingPiece(id, w, h, variant = 0) {
+    herbFace(id, back) {
+        const key = id + (back ? '-back' : '');
+        const cached = this.herbFaces.get(key);
+        if (cached)
+            return cached;
+        const tile = document.createElement('canvas');
+        tile.width = 96;
+        tile.height = 64;
+        const c = tile.getContext('2d');
+        const oval = (x, y, a, b) => {
+            c.beginPath();
+            c.ellipse(x, y, a, b, 0, 0, Math.PI * 2);
+            c.fill();
+        };
+        const glaze = c.createLinearGradient(21, 3, 64, 60);
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+        if (id === 'scallion') {
+            // The wall of a chopped scallion is thickest on the near edge.
+            c.fillStyle = '#305016';
+            oval(48, 37, 47, 26);
+            c.fillStyle = '#53870f';
+            oval(47, 34, 45, 24);
+            glaze.addColorStop(0, back ? '#88be26' : '#e3f598');
+            glaze.addColorStop(.45, back ? '#41802a' : '#97cd2b');
+            glaze.addColorStop(1, '#538315');
+            c.fillStyle = glaze;
+            oval(48, 27, 46, 26);
+            c.fillStyle = '#355a0e';
+            oval(49, 26, 27, 16);
+            c.globalCompositeOperation = 'destination-out';
+            oval(48, 29, 24, 12);
+            c.globalCompositeOperation = 'source-over';
+            c.beginPath();
+            c.ellipse(48, 27, 40, 21, 0, 3.4, 4.9);
+            c.strokeStyle = '#f9ffbe';
+            c.lineWidth = 6;
+            c.stroke();
+        }
+        else if (id === 'cilantro') {
+            glaze.addColorStop(0, back ? '#a6d961' : '#86c62e');
+            glaze.addColorStop(.56, back ? '#66b33f' : '#398919');
+            glaze.addColorStop(1, '#1b5716');
+            c.fillStyle = glaze;
+            c.strokeStyle = '#234d14';
+            c.lineWidth = 3;
+            c.beginPath();
+            c.moveTo(77, 43);
+            c.bezierCurveTo(80, 31, 91, 22, 78, 20);
+            c.bezierCurveTo(77, 6, 62, 10, 57, 24);
+            c.bezierCurveTo(63, 4, 51, -1, 45, 10);
+            c.bezierCurveTo(34, -1, 22, 8, 36, 25);
+            c.bezierCurveTo(17, 9, 4, 18, 11, 28);
+            c.bezierCurveTo(-1, 34, 7, 45, 29, 40);
+            c.bezierCurveTo(13, 56, 26, 63, 38, 53);
+            c.bezierCurveTo(48, 65, 54, 49, 61, 47);
+            c.lineTo(77, 43);
+            c.fill();
+            c.stroke();
+            c.strokeStyle = back ? '#b7df82' : '#a4d856';
+            c.lineWidth = 4;
+            c.beginPath();
+            c.moveTo(92, 59);
+            c.quadraticCurveTo(71, 38, 20, 30);
+            c.moveTo(55, 39);
+            c.lineTo(40, 17);
+            c.moveTo(68, 44);
+            c.lineTo(72, 24);
+            c.moveTo(57, 40);
+            c.lineTo(35, 49);
+            c.stroke();
+        }
+        else {
+            glaze.addColorStop(0, '#fffce8');
+            glaze.addColorStop(.45, back ? '#db9b43' : '#fff2b9');
+            glaze.addColorStop(1, '#bc7129');
+            c.fillStyle = glaze;
+            c.lineWidth = 5;
+            c.strokeStyle = '#955021';
+            c.beginPath();
+            c.moveTo(91, 23);
+            c.bezierCurveTo(73, 1, 10, -4, 5, 27);
+            c.bezierCurveTo(-3, 72, 76, 64, 91, 23);
+            c.fill();
+            c.stroke();
+            c.fillStyle = '#ffffed';
+            oval(33, 20, 15, 6);
+        }
+        this.herbFaces.set(key, tile);
+        return tile;
+    }
+    drawServingPiece(id, w, h, variant = 0, bend = 0) {
         if (!this.foodAtlas.naturalWidth)
             return;
+        if (id === 'scallion' || id === 'cilantro' || id === 'sesame') {
+            this.ctx.drawImage(this.herbFace(id, variant === 1), -w / 2, -h / 2, w, h);
+            return;
+        }
         if (id === 'chicken') {
             drawProp(this.ctx, this.market, 'cutlet', -w / 2, -h / 2, w, h);
             return;
         }
         const c = this.ctx, sprite = this.servingSprite(id);
+        if (Math.abs(bend) > .12) {
+            // Bend only the food that can flex. The slices share their endpoints
+            // so a soft strip of ham can bow and then flatten as its middle lands.
+            const strips = 10, sw = sprite.width / strips, dw = w / strips;
+            for (let i = 0; i < strips; i++) {
+                const a = i * 2 / strips - 1, b = a + 2 / strips, x = dw * i - w / 2;
+                const edge = bend * (.46 - a * a), slope = bend * (a * a - b * b) / dw;
+                c.save();
+                c.transform(1, slope, 0, 1, x, edge);
+                c.drawImage(sprite, sw * i, 0, sw, sprite.height, -.25, -h / 2, dw + .5, h);
+                c.restore();
+            }
+            return;
+        }
         if (id !== 'crisp') {
             c.drawImage(sprite, -w / 2, -h / 2, w, h);
             return;
@@ -1999,41 +2315,20 @@ export class Scene {
             const from = showEggSide ? 0 : under, to = showEggSide ? under : total;
             const style = herbStyles[id];
             for (let n = from; n < to; n++) {
-                const age = this.clock - (times?.get(id)?.[n] ?? -1), pieces = herbScatter(id, n);
+                const age = this.reduced || this.settleFood ? Infinity : this.clock - (times?.get(id)?.[n] ?? -1), pieces = herbScatter(id, n);
                 newest = Math.min(newest, age);
                 for (const piece of pieces) {
                     const elapsed = age - piece.delay;
                     if (elapsed < 0)
                         break;
-                    let { x, y, angle } = piece;
+                    const pose = herbMotion(id, piece, elapsed);
                     const w = style.w * piece.size, h = style.h * piece.size;
-                    if (elapsed < style.flight + style.settle) {
-                        const fall = Math.min(1, elapsed / style.flight), air = 1 - fall;
-                        const land = 1 - easeFold((elapsed - style.flight) / style.settle);
-                        const arc = Math.sin(Math.PI * fall), hop = Math.sin(Math.PI * land), spin = piece.spin;
-                        x += (piece.origin.x - x) * air;
-                        y += (piece.origin.y - y) * (1 - fall * fall) - arc * 14;
-                        if (id === 'cilantro') {
-                            x += spin * 11 * Math.sin(2 * Math.PI * fall);
-                            y -= hop * 1.5;
-                            angle += spin * (air * 4 + hop * .16);
-                        }
-                        else if (id === 'scallion') {
-                            x -= spin * 8 * fall * land;
-                            y -= hop * 3;
-                            angle -= spin * (air * 1.7 + land * 1.3);
-                        }
-                        else {
-                            x += spin * (arc * 24 + fall * land * 4);
-                            y -= hop * 5;
-                            angle += spin * (air * 5 + land * 2);
-                        }
-                        this.ellipse(piece.x, piece.y + 1, w * .43, h * .37, '#49372128');
-                    }
+                    const air = Math.min(1, pose.lift / 70);
+                    this.ellipse(pose.x + 1 + pose.lift * .16, pose.floor + h * .21, w * (.43 + .15 * air), h * (.31 + .14 * air), air > .45 ? '#47200726' : air > .08 ? '#4720073b' : '#47200760');
                     c.save();
-                    c.translate(x, y);
-                    c.rotate(angle);
-                    this.drawServingPiece(id, w, h);
+                    c.translate(pose.x, pose.y);
+                    c.rotate(pose.angle);
+                    this.drawServingPiece(id, w * pose.width, h * pose.height, pose.back ? 1 : 0);
                     c.restore();
                 }
             }
@@ -2042,22 +2337,22 @@ export class Scene {
     }
     foldSurfaces(p) {
         const heatBand = Math.floor(p.browning * 12) + Math.floor(p.charring * 30) * 16;
-        if (this.foldFaces?.dish === p && this.foldFaces.heatBand === heatBand)
+        if (this.foldFaces?.dish === p && this.foldFaces.revision === p.foldRevision && this.foldFaces.heatBand === heatBand)
             return this.foldFaces;
         const paint = (draw) => {
             const surface = document.createElement('canvas');
             surface.width = 420;
             surface.height = 190;
-            const original = this.ctx, now = this.clock;
+            const original = this.ctx, wasSettled = this.settleFood;
             try {
                 this.ctx = surface.getContext('2d');
                 this.ctx.translate(-430, -407);
-                this.clock += 2;
+                this.settleFood = true;
                 draw(this.ctx);
             }
             finally {
                 this.ctx = original;
-                this.clock = now;
+                this.settleFood = wasSettled;
             }
             return surface;
         };
@@ -2066,7 +2361,7 @@ export class Scene {
         const strip = paint(c => this.drawTuckedSides(c, front, back, 1, 1, shape.thickness));
         const filling = paint(c => this.drawFoldCrossSection(c, shape));
         const lid = paint(c => this.drawFoldLid(c, shape, back));
-        return this.foldFaces = { dish: p, heatBand, front, back, strip, filling, lid, shape };
+        return this.foldFaces = { dish: p, revision: p.foldRevision, heatBand, front, back, strip, filling, lid, shape };
     }
     drawFoldCrossSection(c, { edge, layers }) {
         if (!layers.length)
@@ -2165,29 +2460,54 @@ export class Scene {
     drawTuckedSides(c, front, back, left, right, thickness = 0) {
         c.drawImage(front, 106, 0, 208, 190, 536, 407, 208, 190);
         for (const side of [-1, 1]) {
-            const hinge = 640 + side * 104, u = side < 0 ? left : right, theta = Math.PI * u;
-            // The free edge curls over before the crease turns. Each strip presents
-            // its own face and height, so an upright wing still has a visible edge.
-            const bend = (x) => {
-                const d = Math.abs(x - hinge), a = theta - .42 * (1 - d / 106) * Math.sin(theta);
-                return { x: hinge + side * d * Math.cos(a) * (1 - u * thickness / 240),
-                    y: -d * (.32 * Math.sin(a) + thickness * u / 530) };
-            };
-            const start = side < 0 ? 430 : 744, steps = u === 0 || u === 1 ? 1 : 12, w = 106 / steps;
-            let prev = bend(start);
-            for (let i = 0; i < steps; i++) {
-                const x = start + i * w, next = bend(start + (i + 1) * w);
-                const dx = next.x - prev.x, dy = next.y - prev.y;
-                if (Math.abs(dx) > .01) {
-                    c.save();
-                    c.transform(dx / w, dy / w, 0, 1, prev.x, prev.y);
-                    // Overlap the columns by a subpixel to avoid hairline cracks at fractional zoom.
-                    const seam = steps === 1 ? 0 : .6;
-                    c.drawImage(dx > 0 ? front : back, x - 430, 0, w, 190, -seam, 407, w + 2 * seam, 190);
-                    c.restore();
-                }
-                prev = next;
+            const hinge = 640 + side * 104, u = side < 0 ? left : right, swing = Math.sin(Math.PI * u);
+            if (u <= 0) {
+                const start = side < 0 ? 0 : 314;
+                c.drawImage(front, start, 0, 106, 190, start + 430, 407, 106, 190);
+                continue;
             }
+            const arc = wingArc(u, thickness), tip = arc[arc.length - 1];
+            const m = c.getTransform();
+            // Air gap beneath the wing. At rest only the crease keeps its dark edge.
+            c.save();
+            c.translate(hinge + side * tip.run * .43, 505);
+            c.scale(1, 1.55);
+            c.globalAlpha *= .4 * swing;
+            const shade = c.createRadialGradient(0, 0, 3, 0, 0, 62);
+            shade.addColorStop(0, '#411804');
+            shade.addColorStop(1, '#38150000');
+            c.fillStyle = shade;
+            c.fillRect(-62, -62, 124, 124);
+            c.restore();
+            // A fixed length of dough is lifted off the plate and tipped over the
+            // stack. Cover the turn closest to camera last, down to its toasted edge.
+            const pitch = .7 + .14 * u;
+            for (let k = 0; k < arc.length - 1; k++) {
+                const a = arc[k], b = arc[k + 1], dx = b.run - a.run, dy = (a.height - b.height) * pitch;
+                const visible = Math.abs(dx) < .12 ? (dx < 0 ? -.12 : .12) : dx;
+                // Source columns run away from the hinge on both sides.
+                c.setTransform(m);
+                c.transform(visible / 2, side * dy / 2, 0, 1 - .028 * swing * k / 53, hinge + side * a.run, 502 - pitch * a.height);
+                const leftCol = side < 0 ? 104 - 2 * k : 314 + 2 * k;
+                c.drawImage(dx >= 0 ? front : back, leftCol, 0, 2, 190, side < 0 ? -2.45 : -.45, -95, 2.9, 190);
+            }
+            c.setTransform(m);
+            // Cross-light across the crease. Subtle warm bounce light on the underside.
+            c.save();
+            c.translate(hinge, 502);
+            c.scale(-side, 1);
+            c.globalAlpha *= Math.min(1, u * 2.5);
+            const band = c.createLinearGradient(-6, 0, 17, 0);
+            band.addColorStop(0, '#63240600');
+            band.addColorStop(.24, '#6833108c');
+            band.addColorStop(.39, '#ffeda0bb');
+            band.addColorStop(.63, '#ffcd6133');
+            band.addColorStop(1, '#a75f1500');
+            c.fillStyle = band;
+            c.beginPath();
+            c.ellipse(5, -3, 11, 72, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
         }
     }
     drawWrapped(p, t = p.stage === 'folding' ? p.foldProgress : 1) {
@@ -2196,12 +2516,13 @@ export class Scene {
             return;
         }
         const c = this.ctx, { front, back, strip, filling, lid, shape } = this.foldSurfaces(p);
-        const left = easeFold(t / .34), right = easeFold((t - .07) / .34), close = easeFold((t - .41) / .59);
-        if (close === 0) {
+        const grip = p.foldGrip;
+        const { left, right, close } = tuckPose(t, grip);
+        if (close <= 0) {
             this.drawTuckedSides(c, front, back, left, right, shape.thickness);
             return;
         }
-        const crease = 502;
+        const crease = 502, lift = Math.sin(close * Math.PI);
         c.save();
         c.translate(640, crease + 43 * close);
         c.rotate(-.04 * close);
@@ -2209,17 +2530,43 @@ export class Scene {
         c.translate(-640, -crease);
         // Far half stays down. The near half rises, rolls over the mound and settles.
         c.save();
-        c.globalAlpha = easeFold(close / .55);
-        this.ellipse(640, 505 + shape.thickness * .42, 105, 7 + shape.thickness * .16, '#44250d67');
+        c.globalAlpha *= easeFold(close / .55);
+        this.ellipse(640, 505 + shape.thickness * .42, 106, 9 + shape.thickness * .2, '#34180576');
+        this.ellipse(641, 504 + shape.thickness * .37, 95, 6 + shape.thickness * .16, '#240f0666');
         c.restore();
         c.drawImage(strip, 0, 0, 420, 95, 430, 407, 420, 95);
-        if (close > .43) {
+        if (close > .33) {
             c.save();
-            c.globalAlpha = easeFold((close - .43) / .35);
+            c.globalAlpha *= easeFold((close - .33) / .38);
             c.drawImage(filling, 430, 407);
             c.restore();
         }
-        rollLid(c, strip, lid, close, shape.thickness, ((p.foldGrab?.x ?? 640) - 640) / 74);
+        // The player's push is supported by the spatula. Its leading tip slips
+        // behind the flap, then withdraws before the toasted seam lands.
+        if (!this.reduced && close < .88) {
+            const support = flapProfile(close, shape.thickness, grip)[39];
+            const x = 640 + grip * 56 + 77 * easeFold((close - .56) / .32);
+            const y = Math.max(430, Math.min(545, support.y + 5));
+            c.save();
+            c.globalAlpha *= easeFold(close / .1) * (1 - easeFold((close - .58) / .28));
+            c.translate(x, y);
+            c.rotate(2.56 - .78 * close);
+            this.sprite(14, -31, -83, 114, 105);
+            c.restore();
+        }
+        if (lift > .02) {
+            c.save();
+            c.translate(640, 485 - 23 * lift);
+            c.scale(1, .3);
+            c.globalAlpha *= .48 * lift;
+            const shadow = c.createRadialGradient(0, 0, 0, 0, 0, 110);
+            shadow.addColorStop(0, '#542209');
+            shadow.addColorStop(1, '#26110600');
+            c.fillStyle = shadow;
+            c.fillRect(-111, -111, 222, 222);
+            c.restore();
+        }
+        rollLid(c, strip, lid, close, shape.thickness, grip);
         c.restore();
     }
     drawToastMarks(cx, cy, rx, ry, count) {
@@ -2240,6 +2587,46 @@ export class Scene {
             c.restore();
         }
     }
+    passToGuest(g, pan, tall, point) {
+        this.parcel = this.reduced || !g.reaction || g.ended || g.tutorial ? undefined :
+            { ticket: g.reaction, pan, next: g.cooking, tall, drop: point?.over ? { x: point.x, y: point.y } : undefined };
+    }
+    drawParcel(surface, g, tall) {
+        const item = this.parcel, r = g.reaction;
+        if (!item)
+            return;
+        // The new pan is interactive at once. There is no timer in input,
+        // heating or settlement, and a new action preempts the visual tail.
+        if (!r || r !== item.ticket || item.next !== g.cooking || g.cooking.stage !== 'empty' || this.reduced ||
+            this.carrying || g.ended || g.paused || tall !== item.tall || r.age >= .425) {
+            this.parcel = undefined;
+            return;
+        }
+        const { pan, drop } = item, multi = g.pans.length > 1, guest = customerX(r.slot, g.profile.shop);
+        const begin = drop ? { x: Math.max(55, Math.min(surface.width - 55, drop.x)), y: Math.max(75, drop.y - 34) } :
+            tall ? { x: 360, y: multi ? 600 : 583 } : { x: 640, y: 504 };
+        const hand = tall ? { x: (guest - 280) * .72, y: 199 } : { x: guest, y: 272 };
+        const pose = parcelPose(r.age, begin, hand, !!drop, drop ? .62 : tall ? 1.3 : 1, drop ? .31 + pan.foldTime * 1.95 : Math.max(0, pan.foldTime - this.bagDelay));
+        if (pose.opacity <= 0) {
+            this.parcel = undefined;
+            return;
+        }
+        const original = this.ctx, c = surface.getContext('2d');
+        c.save();
+        this.ctx = c;
+        try {
+            c.globalAlpha *= pose.opacity;
+            c.translate(pose.x, pose.y);
+            c.rotate(pose.tilt);
+            c.scale(pose.size, pose.size);
+            c.translate(-640, -504);
+            this.drawFilledBag(pan, true, pose.wrap);
+        }
+        finally {
+            this.ctx = original;
+            c.restore();
+        }
+    }
     drawHandOff(surface, p, touch) {
         // Draw directly in the display's coordinates. The portrait guest and
         // griddle crops are separated by the ticket and hint strip.
@@ -2257,62 +2644,176 @@ export class Scene {
             c.scale(scale, scale);
             c.rotate(-.075);
             c.translate(-640, -504);
-            this.drawFilledBag(p, true);
+            // The wrap is still sliding inside the mouth on a quick pickup.
+            // A re-grab of a settled bag should not restart the insertion.
+            this.drawFilledBag(p, true, Math.min(.7, .31 + p.foldTime * 1.95));
         }
         finally {
             this.ctx = saved;
             c.restore();
         }
     }
-    drawFilledBag(p, held = false) {
+    drawFilledBag(p, held = false, elapsed = held ? .7 : p.foldTime) {
         const c = this.ctx, { shape } = this.foldSurfaces(p);
-        const pose = packingPose(held ? 1 : p.foldTime, shape.thickness);
-        const { scale, centerY, bagY, opacity, opening, width, lipDrop } = pose;
-        // Rear rim and shaded interior are one layer. The illustrated front is cut
-        // along its own serrated lip, so no part of the folded pancake sits on top of it.
-        this.ellipse(640, 579, 87 * opacity, 7 * opacity, '#2b261c48');
-        c.save();
-        c.globalAlpha = opacity;
-        c.translate(640, bagY + 16 * (1 - opening));
-        c.scale(width, .58);
-        c.beginPath();
-        c.moveTo(-71, 31);
-        for (let i = 0; i <= 20; i++) {
-            const u = i / 20;
-            c.lineTo(-69 + 140 * u, 7 + 19 * (1 - u) ** 4 + 10 * u ** 4 + (i % 2 ? 4 : 0));
+        const pose = packingPose(this.reduced ? .7 : elapsed, shape.thickness);
+        const { centerX, centerY, scale, tilt, bagX, bagY, angle, opacity, width, height, opening, compression, insert } = pose;
+        const pleat = 6 + 6 * opening + 8 * compression + (held ? 4 : 0);
+        const positionPaper = () => {
+            c.save();
+            c.globalAlpha *= opacity;
+            c.translate(bagX, bagY);
+            c.rotate(angle);
+            c.scale(width, height);
+            c.lineJoin = 'round';
+            c.lineCap = 'round';
+        };
+        if (!held) {
+            c.save();
+            c.globalAlpha *= opacity;
+            this.ellipse(bagX, bagY + 115 * height, 85 * width, 10, '#28180747');
+            this.ellipse(bagX, bagY + 116 * height, 63 * width, 5 + 3 * insert, '#26150778');
+            c.restore();
         }
-        c.lineTo(74, 25);
-        c.lineTo(67, 77);
-        c.lineTo(-70, 77);
+        // The high back wall and its folded corners stay behind the actual food.
+        positionPaper();
+        paperRim(c, pose, false);
+        c.lineTo(74, 15);
+        c.lineTo(66, 100);
+        c.lineTo(-66, 100);
+        c.lineTo(-74, 15);
         c.closePath();
-        const paper = c.createLinearGradient(0, 9, 0, 68);
-        paper.addColorStop(0, '#d79f65');
-        paper.addColorStop(.58, '#8e522c');
-        paper.addColorStop(1, '#61331c');
-        c.fillStyle = paper;
+        const inside = c.createLinearGradient(0, 0, 0, 43);
+        inside.addColorStop(0, '#ffe2a7');
+        inside.addColorStop(.22, '#be773c');
+        inside.addColorStop(.58, '#7f4123');
+        inside.addColorStop(1, '#452316');
+        c.fillStyle = inside;
         c.fill();
-        c.strokeStyle = '#7e4926';
+        c.strokeStyle = '#774125';
+        c.lineWidth = 3;
+        c.stroke();
+        paperRim(c, pose, false);
+        c.strokeStyle = '#ffdc9b';
         c.lineWidth = 2.3;
         c.stroke();
+        this.ellipse(0, 29, 64, 12, '#461c0f82');
+        for (const side of [-1, 1]) {
+            c.save();
+            c.scale(side, 1);
+            this.path([[67, 14], [75, 15], [72, 70], [62, 49], [72 - pleat, 22]], '#c58449', '#84421e', 1.6);
+            this.path([[75, 15], [72 - pleat, 22], [70, 30]], '#ffe7ab', '#ad612d', 1.3);
+            c.restore();
+        }
         c.restore();
+        if (!held && pose.blade > 0) {
+            // Keep the same spatula under the left corner until the pocket takes the load.
+            c.save();
+            c.globalAlpha *= pose.blade;
+            this.ellipse(centerX, 538, 93 * scale, 14 * scale, '#28150458');
+            c.translate(centerX - 68 * scale - 52 * (1 - pose.blade), centerY + 28 * scale);
+            c.scale(-1, 1);
+            c.rotate(1.12 - tilt);
+            this.sprite(14, -45, -93, 148, 133);
+            c.restore();
+        }
         c.save();
-        c.translate(640, centerY);
+        c.translate(centerX, centerY);
+        c.rotate(tilt);
         c.scale(scale, scale);
         c.translate(-640, -502);
         this.drawWrapped(p, 1);
         c.restore();
-        c.save();
-        c.globalAlpha = opacity;
-        c.translate(640, bagY + lipDrop);
-        c.scale(width, .15 + .43 * opacity);
-        c.translate(-698, -567);
-        const rim = [[608, 730], [629, 595], [637, 596], [643, 603], [651, 600], [658, 607], [665, 604], [673, 612], [680, 607], [687, 613], [694, 609], [701, 615], [709, 610], [716, 616], [723, 612], [730, 617], [739, 609], [747, 601], [754, 598], [765, 585], [772, 584], [790, 735], [732, 772]];
-        c.beginPath();
-        rim.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+        // The rim throws a narrow shadow on the roll only as the roll enters.
+        // Keep the upper cut face visible and let the gussets spread under the load.
+        positionPaper();
+        if (insert > 0) {
+            paperRim(c, pose, true);
+            c.strokeStyle = '#63311446';
+            c.lineWidth = 10 * insert;
+            c.stroke();
+        }
+        paperRim(c, pose, true);
+        c.quadraticCurveTo(76 + compression * 3, 56, 68, 108);
+        c.quadraticCurveTo(67, 116, 59, 116);
+        c.quadraticCurveTo(0, 122, -60, 116);
+        c.quadraticCurveTo(-67, 115, -68, 109);
+        c.quadraticCurveTo(-76 - compression * 3, 56, -72, 15);
         c.closePath();
+        const face = c.createLinearGradient(-73, 0, 73, 0);
+        face.addColorStop(0, '#b96836');
+        face.addColorStop(.12, '#ffc979');
+        face.addColorStop(.34, '#ffe0a0');
+        face.addColorStop(.78, '#f4b866');
+        face.addColorStop(1, '#b46a30');
+        c.fillStyle = face;
+        c.fill();
+        c.strokeStyle = '#783e22';
+        c.lineWidth = 3;
+        c.stroke();
         c.clip();
+        // Use the unprinted centre of the illustrated paper for the fibre texture.
         const im = this.foodAtlas;
-        c.drawImage(im, 607 / 800 * im.naturalWidth, 567 / 800 * im.naturalHeight, 182 / 800 * im.naturalWidth, 204 / 800 * im.naturalHeight, 607, 567, 182, 204);
+        c.save();
+        c.globalAlpha *= .35;
+        c.drawImage(im, 632 / 800 * im.naturalWidth, 631 / 800 * im.naturalHeight, 92 / 800 * im.naturalWidth, 78 / 800 * im.naturalHeight, -74, 15, 148, 104);
+        c.restore();
+        for (const side of [-1, 1]) {
+            c.save();
+            c.scale(side, 1);
+            const pinch = 72 - pleat;
+            this.path([[73, 16], [pinch, 63], [68, 112], [79, 74]], '#994a2480', '#9c55268c', 1.5);
+            this.path([[73, 16], [pinch, 63], [pinch - 5, 73]], '#fff1bf78', '#ffdf9f91', 1);
+            this.path([[68, 112], [pinch, 63], [pinch - 5, 73], [44, 110]], '#8d482524', '#a8613033', 1);
+            c.restore();
+        }
+        this.path([[-70, 96], [0, 106], [70, 96], [69, 116], [0, 121], [-69, 116]], '#b667353e', '#9b50295c', 1.5);
+        this.path([[-70, 96], [0, 105], [70, 96], [69, 99], [0, 108], [-69, 99]], '#ffe6af91', '#f8ce8896', 1);
+        paperRim(c, pose, true);
+        c.strokeStyle = '#af5d2f';
+        c.lineWidth = 7;
+        c.stroke();
+        paperRim(c, pose, true);
+        c.strokeStyle = '#fff0bd';
+        c.lineWidth = 4;
+        c.stroke();
+        this.drawPaperStamp(70 + compression * 3);
+        c.restore();
+    }
+    drawPaperStamp(y) {
+        const c = this.ctx;
+        c.save();
+        c.translate(-2, y);
+        c.rotate(-.075);
+        for (const side of [-1, 1]) {
+            c.save();
+            c.scale(side, 1);
+            c.beginPath();
+            c.moveTo(28, -4);
+            c.lineTo(45, -7);
+            c.moveTo(29, 4);
+            c.lineTo(39, 6);
+            c.strokeStyle = '#c45e38';
+            c.lineWidth = 3.5;
+            c.stroke();
+            c.restore();
+        }
+        // A little toasted pancake seal, printed on the same moving front panel.
+        this.ellipse(1, 2, 23, 22, '#87411a67');
+        this.ellipse(0, 0, 23, 22, '#fff1bc');
+        this.ellipse(0, 0, 21, 20, '#c14b2b');
+        this.ellipse(0, 0, 16, 15, '#ee912a');
+        this.ellipse(-.5, -1, 15.5, 13.5, '#ffdb70');
+        this.ellipse(-5, -10, 4, 1.6, '#fff1a7');
+        for (const s of [-1, 1]) {
+            this.ellipse(s * 6, -2, 1.85, 2.5, '#692e1d');
+            this.ellipse(s * 10, 3, 2.7, 1.65, '#ef8c45');
+        }
+        c.beginPath();
+        c.moveTo(-4, 3);
+        c.quadraticCurveTo(0, 8, 4, 3);
+        c.strokeStyle = '#76371c';
+        c.lineWidth = 1.9;
+        c.stroke();
         c.restore();
     }
     drawWarmer() {
@@ -2331,7 +2832,7 @@ export class Scene {
         const width = filling && (p.ingredients.sweet || p.ingredients.chili) ? 112 : h.w;
         this.hit('fold:edge', h.x - width / 2, h.y - 11, width, 40);
         // The handle still accepts an immediate fold while the flip settles.
-        if (p.foldDragging || this.returning ||
+        if (p.foldDragging || this.visibleFold > 0 || this.returning ||
             (p.stage === 'flipped' && (p.flippedFor < .42 || this.landing?.pan === p && this.clock - this.landing.at < .32)))
             return;
         const c = this.ctx, y = h.y;

@@ -8,10 +8,14 @@ import { Game, Cooking, cookTimes, customerComment, missingBrush } from './syste
 import { Sound, beatStep, beatWav } from './systems/audio.js';
 import { moveTip, stampLevels, stampName } from './systems/receipt.js';
 import { rushCall } from './systems/rush.js';
-import { FirstPan, firstPoint, offerFirstPan, PourArc, batterPoint, circleToPour, beginHerbSlide, wantsHerbPair } from './systems/first.js';
+import { FirstPan, FirstTrace, firstPoint, offerFirstPan, PourArc, batterPoint, circleToPour, beginHerbSlide, wantsHerbPair } from './systems/first.js';
 import { RushRecord } from './systems/pace.js';
-import { onFold, brushContact, carryEgg, rushResultText, canSweep, sweepFold, pullToGuest, inHerbTray } from './ui.js';
+import { bustFrame } from './render/clay.js';
+import { panTicketView, onFold, brushContact, carryEgg, rushResultText, canSweep, sweepFold, pullToGuest, inHerbTray } from './ui.js';
 import { Scene } from './render/scene.js';
+import { StallJournal } from './render/journal.js';
+import { closingReport, cookingGoalLine, savedGoal } from './systems/closing.js';
+import { regularCard } from './systems/regulars.js';
 import { drawPortrait, portraitPoint, portraitPull, portraitTicketFood, phoneHerbHit } from './render/portrait.js';
 const portal = globalThis.stallPortal;
 const shell = document.querySelector('#game-shell');
@@ -69,6 +73,7 @@ const rushRecords = {
 let newRushBest = false;
 const loading = document.querySelector('#loading');
 const saves = new ProfileStore(() => localStorage), profile = saves.profile;
+const firstTrace = new FirstTrace(profile, () => localStorage);
 let game = new Game(Math.random, profile), dragging = false, eggDragging = false, returnToYolk = false, foldDragging = false, activePointer = null, last = { x: 0, y: 0 }, saved = false;
 let savedLanguage = null;
 try {
@@ -84,6 +89,22 @@ scene.tutorialDone = profile.tutorial;
 let screen = 'home';
 let lobbyBackdrop = '';
 const element = (id) => document.querySelector('#' + id);
+const journal = new StallJournal({
+    game: () => game, portraits: scene.neighbors, save: saveProgress, refresh: toolbar,
+    go: goal => {
+        if (goal.code === 'streak') {
+            begin();
+            return;
+        }
+        if (goal.id === 'practice') {
+            begin(true);
+            return;
+        }
+        openRoom('equipment');
+        if (equipmentDialog.open)
+            selectUpgrade(goal.id);
+    }
+});
 function streetCard(zh, summary) {
     const state = profile.story, card = element('street-card'), choice = element('street-choice');
     card.hidden = screen === 'service' || (summary && (game.tutorial || !!game.rush));
@@ -95,6 +116,10 @@ function streetCard(zh, summary) {
     element('street-intro').textContent = first && screen === 'home' ?
         bi('“老板，一个蛋，甜面酱，加' + foodLabel('crisp', profile.mode === 'tianjin') + '！” 蛋和酱涂满，第一张就能赚 ¥13。', '“One egg, sweet sauce and a crisp!” Spread both layers all the way for ¥13.') :
         [report, storyIntro(state, zh)].filter(Boolean).join(' ');
+    const daily = regularCard(profile, zh, summary ? game.regularDay : profile.days);
+    if (!summary && (!first || screen !== 'home') && profile.regulars.last[daily.id]) {
+        element('street-intro').textContent = daily.name + ' · ' + daily.line + ' ' + element('street-intro').textContent;
+    }
     const stamps = stampLevels.filter(n => n <= profile.recordStreak);
     element('stamps').hidden = screen === 'home' || !stamps.length;
     element('stamps').textContent = stamps.map(n => '★ ' + stampName(n, zh)).join('　');
@@ -150,6 +175,9 @@ function toolbar() {
     element('toolbar').hidden = !live || paused;
     element('pause-title').textContent = t('休息一下');
     element('pause-report').textContent = game.rush ? bi('早市快手　' + game.rush.score + ' 分　剩余 ' + Math.ceil(game.time) + ' 秒', 'Rush · ' + game.rush.score + ' pts · ' + Math.ceil(game.time) + 's left') : game.tutorial ? bi('练习不限时，可随时继续', 'Untimed practice') : bi('已出餐 ' + game.served + ' 份　今日收入 ¥' + game.money, game.served + ' served · ¥' + game.money + ' earned');
+    const goalNote = paused ? cookingGoalLine(game, cn) : '';
+    if (goalNote)
+        element('pause-report').textContent += ' · ' + goalNote;
     element('resume-service').textContent = t('继续营业');
     element('end-day').hidden = !live || !game.paused || game.tutorial || game.ended;
     element('end-day').textContent = game.rush ? bi('退出挑战，不计纪录', 'Quit without saving score') : bi('提前收摊并结算', 'Close early and settle');
@@ -166,7 +194,7 @@ function toolbar() {
     element('lobby-title').textContent = rushSummary ? (game.closedEarly ? bi('挑战结束', 'Run ended') : record.sessionOnly ? bi('纪录仅本次有效', 'Session best only') : newRushBest ? bi('新纪录！', 'New record!') : bi('早市收摊', 'Time’s up!')) : home ? bi('煎饼摊传奇', 'Jianbing Legend') : summary ? (game.tutorial ? bi('练习完成', 'Practice complete') : bi('今日收摊', 'Stall closed')) : bi('我的摊位', 'My stall');
     const receipt = element('day-receipt'), goal = element('festival-goal');
     receipt.hidden = !summary || game.tutorial;
-    goal.hidden = home || live || (summary && game.tutorial) || !!rushSummary;
+    goal.hidden = home || live || summary;
     if (summary) {
         element('lobby-summary').textContent = rushSummary ? rushSummary.score + bi(' 分', ' points') + (game.closedEarly ? bi(' · 提前结束，不计纪录', ' · Unranked') : '') : game.tutorial ? bi('手艺练好了，开摊吧！', 'Ready for your first shift!') : bi('今日收入 ¥', 'Earned ¥') + game.money;
         const rating = game.ratings.length ? game.satisfaction + '%' : '—';
@@ -179,7 +207,8 @@ function toolbar() {
             [bi('做对', 'Correct'), game.cleanServed], [bi('离开', 'Left'), game.lost],
             game.movesEarned ? [bi('满涂 · 手艺', 'Full · Skill'), game.crafted + ' · +¥' + game.crafted] : [bi('满涂', 'Full spread'), game.crafted],
             game.movesEarned ? [bi('新招奖励', 'Move bonus'), '+¥' + game.movesEarned] : [bi('手艺奖励', 'Skill bonus'), '¥' + game.crafted],
-            [bi('最高连对', 'Best streak'), game.bestStreak], [bi('连单分', 'Combo pts'), game.bonusPoints],
+            [bi('街坊印章', 'Stamps'), profile.regulars.stamps + (profile.regulars.lastStampDay === game.regularDay ? ' ✓' : '')],
+            [bi('试算净利', 'Est. profit'), '¥' + closingReport(game, cn).profit],
         ];
         if (!rushSummary && game.catches)
             fields.push([bi('回铲接饼', 'Flip catches'), game.catches], [bi('其中回铲', 'From catches'), '+¥' + game.catches * moveTip('catch')]);
@@ -204,6 +233,7 @@ function toolbar() {
             goal.textContent += bi('　连对纪录 ' + profile.recordStreak, ' · Record ' + profile.recordStreak);
     }
     streetCard(cn, summary);
+    journal.update(screen);
     element('rush-start').hidden = !home && !rushSummary;
     element('rush-start').textContent = rushSummary ? bi('再战 90 秒', 'Retry · 90s') : bi('早市快手 · 90 秒', 'Morning rush · 90s');
     const playBeats = summary && !game.tutorial && !!beatLog.length;
@@ -238,7 +268,8 @@ function toolbar() {
     soundButton.textContent = bi('全部声音　', 'All sound　') + (sound.muted ? bi('关', 'Off') : bi('开', 'On'));
     soundButton.setAttribute('aria-pressed', String(!sound.muted));
     for (const [id, label, on] of [['music', bi('背景音乐', 'Background music'), sound.musicOn], ['calls', bi('摊主叫卖', 'Stall calls'), sound.callsOn],
-        ['ring-guide', bi('摊饼圆环', 'Spreading guide'), scene.ringGuide]]) {
+        ['ring-guide', bi('摊饼圆环', 'Spreading guide'), scene.ringGuide],
+        ['ghost-guide', bi('首张虚线引导', 'First pancake trail'), firstTrace.enabled]]) {
         element(id).textContent = label + '　' + (on ? bi('开', 'On') : bi('关', 'Off'));
         element(id).setAttribute('aria-pressed', String(on));
     }
@@ -247,27 +278,43 @@ function toolbar() {
     pauseButton.setAttribute('aria-label', t(game.paused ? '继续营业' : '暂停'));
     renderPanControls();
 }
-let panControlState = '';
 function renderPanControls() {
     const live = screen === 'service' && !game.tutorial && !game.paused;
     element('finish-intro').hidden = !live || !game.shortShiftAvailable;
-    element('pans').hidden = !live || game.pans.length < 2;
-    if (!live || game.pans.length < 2) {
-        panControlState = '';
+    const strip = element('pans');
+    strip.hidden = !live || game.pans.length < 2;
+    if (strip.hidden)
         return;
+    // Keep button nodes stable across heat warnings, including between
+    // pointerdown and click. A ticket update must never cancel a pan switch.
+    if (strip.childElementCount !== game.pans.length) {
+        strip.innerHTML = game.pans.map((_, i) => `<button type="button" data-pan="${i}"><span class="pan-head" aria-hidden="true"><canvas width="72" height="72"></canvas><b></b><span></span></span><span class="pan-step" aria-hidden="true"><span></span><span></span></span></button>`).join('');
     }
-    const cn = getLanguage() === 'zh';
-    const labels = { empty: ['空锅', 'Empty'], batter: ['摊糊', 'Batter'], egg: ['鸡蛋', 'Egg'], flipped: ['加料', 'Fill'], folding: ['折饼', 'Fold'], folded: ['待装袋', 'Pack'], bagged: ['待交餐', 'Serve'] };
-    const markup = game.pans.map((p, i) => {
-        const warning = p.stage !== 'empty' && p.stage !== 'bagged' && p.heat >= p.scorchAt - 8;
-        const state = warning ? (p.doneness === 'ready' ? bi('快焦了', 'Hot') : p.doneness === 'charred' ? bi('糊透', 'Burnt') : bi('焦边', 'Scorched')) : labels[p.stage][cn ? 0 : 1];
-        const name = (cn ? '锅' : 'Pan ') + (i + 1);
-        const short = state === 'Scorched' ? 'Scorch' : state;
-        return `<button aria-label="${name} · ${state}" data-pan="${i}" data-hot="${warning}" aria-pressed="${game.activePan === i}"><span>${name}</span><span>${short}</span></button>`;
-    }).join('');
-    if (markup !== panControlState) {
-        element('pans').innerHTML = markup;
-        panControlState = markup;
+    for (const ticket of panTicketView(game)) {
+        const button = strip.children[ticket.index];
+        const pressed = String(ticket.selected);
+        if (button.getAttribute('aria-pressed') !== pressed)
+            button.setAttribute('aria-pressed', pressed);
+        if (button.title === ticket.label && button.dataset.preview === String(ticket.preview))
+            continue;
+        button.title = ticket.label;
+        button.setAttribute('aria-label', ticket.label);
+        button.dataset.preview = String(ticket.preview);
+        button.dataset.customer = String(ticket.id ?? '');
+        button.dataset.hot = String(ticket.heat);
+        button.dataset.reroute = String(ticket.reroute);
+        const head = button.firstElementChild, face = head.firstElementChild;
+        face.hidden = ticket.look === undefined;
+        if (ticket.look !== undefined && scene.neighbors.naturalWidth) {
+            const c = face.getContext('2d'), f = bustFrame(ticket.look, 'order');
+            c.clearRect(0, 0, 72, 72);
+            c.drawImage(scene.neighbors, f.x + f.w * .11, f.y + 1, f.w * .78, f.h * .78, 0, 0, 72, 72);
+        }
+        head.children[1].textContent = (ticket.reroute ? '↻' : '') + '#' + ticket.number;
+        head.lastElementChild.textContent = ticket.guest;
+        const step = button.lastElementChild;
+        step.firstElementChild.textContent = ticket.state;
+        step.lastElementChild.textContent = ticket.short;
     }
 }
 const equipmentDialog = document.querySelector('#equipment-dialog');
@@ -285,7 +332,14 @@ function saveNotice() {
     };
     element('save-status').textContent = messages[saves.status];
 }
-function saveProgress() { const saved = saves.save(); saveNotice(); return saved; }
+function saveProgress() {
+    // Buying a pinned piece of equipment also fulfils its goal.
+    if (profile.tomorrow && !savedGoal(profile, true))
+        delete profile.tomorrow;
+    const saved = saves.save();
+    saveNotice();
+    return saved;
+}
 function stopGesture(released = false) {
     flipReturn = null;
     scene.returning = null;
@@ -348,6 +402,10 @@ function begin(tutorial = false, rush = false) {
     // Opening from the button and from the title pan share one call-and-response.
     // A practice turn, an automatic flip or a returning stall has its own cues.
     firstChant = !tutorial && !rush && offerFirstPan(profile) && !game.flipperActive ? game.cooking : null;
+    if (!tutorial && !rush && offerFirstPan(profile))
+        firstTrace.transfer(game.cooking);
+    else if (!tutorial && !rush)
+        firstTrace.retire();
     scene.departures = [];
     previous = performance.now();
     sound.start();
@@ -844,6 +902,10 @@ soundButton.addEventListener('click', () => { mutedByPlayer = !mutedByPlayer; so
     localStorage.setItem('jianbing-legend:muted', String(sound.muted));
 }
 catch { } });
+element('ghost-guide').addEventListener('click', () => {
+    firstTrace.setEnabled(!firstTrace.enabled);
+    toolbar();
+});
 for (const id of ['music', 'calls', 'ring-guide'])
     element(id).addEventListener('click', () => {
         let on;
@@ -882,15 +944,18 @@ function hint(message, seconds = 1.15, effect = '') {
     scene.notify(message, effect, game);
     scene.toastAge = seconds;
 }
-function serveTicket(oneStroke = false) {
+function serveTicket(oneStroke = false, drop = deliveryPoint) {
     if (game.cooking.stage !== 'bagged' || !game.target || game.ended || game.paused)
         return;
-    const opening = firstChant === game.cooking;
+    if (!game.tutorial && !game.rush)
+        firstTrace.retire();
+    const servedPan = game.cooking, opening = firstChant === servedPan;
     const accepted = game.serve(oneStroke), r = game.reaction;
     if (opening)
         firstChant = null;
     if (!r)
         return;
+    scene.passToGuest(game, servedPan, portrait, drop);
     const win = game.rush ? r.points > 0 : accepted;
     if (r.shout)
         sound.callout(opening ? bi('三开饭！', 'Dig in!') : r.shout, getLanguage());
@@ -960,7 +1025,7 @@ function checkQueuedBag() {
         return;
     queuedBag = null;
     if (guest)
-        serveTicket(sweep);
+        serveTicket(sweep, order.drop);
 }
 function pressingFold() {
     return edgePass?.fromFold && edgePass.pan === game.cooking && edgePass.guest === game.target?.id &&
@@ -1464,7 +1529,7 @@ for (const surface of [canvas, phoneCanvas]) {
             !game.paused && !game.ended && edgePass.guest === game.target?.id && pointerHit(p, e) === 'customer:' + edgePass.guest) {
             // A second pickup is a convenient handoff, not a one-stroke bonus.
             // Pressing an already queued sweep must not revoke its original credit.
-            queuedBag = { pan: edgePass.pan, guest: edgePass.guest, sweep: !edgePass.fromFold ||
+            queuedBag = { pan: edgePass.pan, guest: edgePass.guest, drop: deliveryPoint, sweep: !edgePass.fromFold ||
                     queuedBag?.pan === edgePass.pan && queuedBag.guest === edgePass.guest && queuedBag.sweep };
             scene.toastAge = scene.touchAge = 0;
             checkQueuedBag();
@@ -1474,6 +1539,7 @@ for (const surface of [canvas, phoneCanvas]) {
             if (id === 'customer:' + game.target?.id) {
                 if (queuedBag) {
                     queuedBag.guest = game.target.id;
+                    queuedBag.drop = deliveryPoint;
                     scene.toastAge = 0;
                 }
                 else
@@ -1553,9 +1619,12 @@ function drawService(dt) {
     scene.reduced = !!reducedMotion?.matches;
     scene.carrying = !!deliveryPoint && (game.cooking.stage === 'bagged' ||
         (edgePass?.pan === game.cooking && game.cooking.stage === 'folded' && (deliveryPoint.over || deliveryPoint.y < (portrait ? 420 : 409))));
+    scene.traceAlpha = !game.tutorial && !game.rush && scene.ringGuide && !game.paused ?
+        firstTrace.opacity(game.cooking, dt, scene.reduced) : 0;
     scene.draw(game, dt, portrait);
     if (portrait)
         drawPortrait(phoneCanvas, scene, game);
+    scene.drawParcel(portrait ? phoneCanvas : canvas, game, portrait);
     if (scene.carrying && deliveryPoint)
         scene.drawHandOff(portrait ? phoneCanvas : canvas, game.cooking, deliveryPoint);
 }
@@ -1580,6 +1649,7 @@ function settle() {
             catch { }
     }
     toolbar();
+    journal.celebrate(!!reducedMotion?.matches);
     breakOffered = false;
 }
 let previous = performance.now();
@@ -1607,7 +1677,10 @@ function frame(now) {
             else if (!game.paused) {
                 const wasRefilling = game.inventory.refill > 0;
                 const wasSpreadingEgg = game.cooking.stage === 'egg' || game.cooking.stage === 'batter', wasBlocked = game.theft?.slapped;
+                const leftBefore = game.lost;
                 game.tick(game.rush ? elapsed : dt, pressingFold());
+                if (game.lost > leftBefore && !game.tutorial && !game.rush)
+                    saveProgress();
                 if (!game.ended) {
                     progressCues();
                     checkQueuedBag();
@@ -1640,6 +1713,7 @@ function frame(now) {
         }
         if (screen === 'home' && first && (!Number.isFinite(firstPaint) || firstFinger !== null || now - firstPaint > 45)) {
             const elapsed = Number.isFinite(firstPaint) ? Math.min(.08, (now - firstPaint) / 1000) : 0;
+            firstScene.traceAlpha = firstScene.ringGuide ? firstTrace.opacity(first.pan, elapsed, !!reducedMotion?.matches) : 0;
             firstScene.drawFirstPan(first.pan, elapsed, !!reducedMotion?.matches);
             firstPaint = now;
             if (firstFinger !== null)
