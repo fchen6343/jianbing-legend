@@ -96,7 +96,7 @@ export class StallJournal {
   }else this.chosen=saved??undefined;
   if(this.chosen&&this.hiddenFor!==g){
    chip.hidden=false;
-   const pinned=this.chosen.code===saved?.code;
+   const pinned=this.chosen.code===saved?.code&&this.chosen.count===saved.count;
    const title=pinned?bookText('已记下','Saved'):bookText('明日目标','Tomorrow');
    chip.innerHTML='<b>'+title+'</b><span>'+this.chosen.label+'</span><strong>›</strong>';
   }
@@ -157,7 +157,7 @@ export class StallJournal {
     paintBust(face.getContext('2d')!,this.actions.portraits,look,face.dataset.face===card.id&&card.done?'happy':'order',66,0,138,135);
    }
   }else if(this.chosen){
-   const goal=this.chosen,pinned=savedGoal(p,zh)?.code===goal.code;
+   const goal=this.chosen,saved=savedGoal(p,zh),pinned=saved?.code===goal.code&&saved.count===goal.count;
    body.innerHTML='<div class="next-note"><small>'+bookText('只定一个小目标','One goal for the next shift')+'</small><h3>'+goal.label+'</h3><p>'+goal.reason+'</p>'+
     (goal.cost?'<p>'+bookText('价格 ','Price ')+writeMoney(goal.cost)+bookText(' · 钱包 ',' · Wallet ')+writeMoney(p.wallet)+
      (goal.shortfall?bookText(' · 还差 ',' · Short ')+writeMoney(goal.shortfall):'')+'</p>':'')+

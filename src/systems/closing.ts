@@ -102,7 +102,7 @@ function goalFor(p:Profile,record:GoalRecord,zh:boolean):ClosingGoal|null{
   case 'first':return offer('practice',say('练成第一张饼','Practice one order'),
    say('这次还没交餐，先练一张。','No handoffs yet. Try one in practice.'));
   case 'check':return offer('practice',say('看小票做对一张','Match one ticket'),
-   say('有 '+n+' 张没做好，折饼前核对一次。','Check the ticket before folding. Missed today: '+n+'.'));
+   say('有 '+n+' 张没做好，折饼前核对一次。','Check the ticket before folding. Missed orders: '+n+'.'));
   case 'pace':return offer('practice',say('练一次趁热交餐','Practice a quick handoff'),
    say(n+' 位客人没等到热饼。','Guests who missed a hot order: '+n+'.'));
   case 'spread':return offer('practice',say('按单满涂一张','Fully coat one order'),
@@ -110,8 +110,8 @@ function goalFor(p:Profile,record:GoalRecord,zh:boolean):ClosingGoal|null{
   case 'streak':{
    const target=chainGoal(n);
    return offer('practice',say('连做对 '+target+' 张','Serve '+target+' in a row'),
-    say('今天最高连对 '+n+' 张。明天挑战连续 '+target+' 张，配料和火候都要对。',
-     'Best streak today: '+n+'. Match '+target+' orders in a row at the right heat.'));
+    say('上次最高连对 '+n+' 张。这次挑战连续 '+target+' 张，配料和火候都要对。',
+     'Previous best: '+n+'. Match '+target+' orders in a row at the right heat.'));
   }
  }
 }
@@ -187,8 +187,10 @@ export function closingReport(g:Game,zh:boolean){
  ];
  const starCount=stars.filter(star=>star.earned).length;
  const pick=(code:GoalRecord['code'],count:number)=>goalFor(g.profile,{code,count},zh);
- let goal:ClosingGoal|null=null;
- if(business){
+ // Keep the exact challenge that the player chose, including its target.
+ // Recalculating from a shorter shift can silently turn a saved five into three.
+ let goal=business?savedGoal(g.profile,zh):null;
+ if(business&&!goal){
   if(burnt>=2)goal=pick('burnt',burnt);
   if(!goal&&theftUnits)goal=pick('theft',theftUnits);
   if(!goal&&late)goal=pick('cold',late);

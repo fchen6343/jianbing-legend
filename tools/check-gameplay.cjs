@@ -757,6 +757,14 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    const friend=await progress();
    assert.equal(friend.story.served,1);assert.equal(friend.wallet,111);
    await shot('friend-paid');await shot('friend-'+special);
+   await click('finish-intro');await page.locator('#day-receipt').waitFor();
+   assert.match(await page.locator('#night-plan').innerText(),/已记下\s*连做对 5 张/);
+   assert.equal((await progress()).tomorrow.count,5);
+   assert.equal((await progress()).regulars.stamps,2);
+   await click('night-plan');assert.ok(await page.locator('#goal-pin').isDisabled());
+   await click('journal-close');await click('regular-open');
+   assert.equal(await page.locator('#journal .inked').count(),2);
+   await shot('day-two-book');
    console.log('PASS: '+kit.label+' fifth flip catch, ¥81, stamp, close, day two rescue, decoration, '+special+' special, ¥111');
    return;
   }

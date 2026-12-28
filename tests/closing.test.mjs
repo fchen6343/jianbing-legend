@@ -220,3 +220,16 @@ test('a five-ticket day never assigns a coating goal for the egg-free, sauce-fre
  next.target.recipe={batter:1,sweet:1};sell(next);
  assert.ok(next.goalWon);assert.equal(next.profile.tomorrow,undefined);
 });
+
+test('a saved five survives a two-order day, a different recommendation, language changes and reload',()=>{
+ const g=start(2,{tomorrow:{code:'streak',count:5}});
+ sell(g);sell(g);assert.equal(g.bestStreak,2);
+ assert.equal(report(g).goal.count,5);assert.match(report(g).goal.label,/5/);
+ assert.equal(closingReport(g,false).goal.label,'Serve 5 in a row');
+ theft(g);
+ assert.equal(report(g).goal.code,'streak');
+ const p=restoreProfile(JSON.stringify(g.profile));
+ assert.equal(savedGoal(p,false).label,'Serve 5 in a row');
+ saveGoal(g.profile,null);
+ assert.equal(report(g).goal.id,'swatter');
+});
