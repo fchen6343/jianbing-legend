@@ -1,5 +1,5 @@
 import {ProfileStore,decorations,Festival,Mode} from './systems/progress.js';
-import {storyProgress,storyIntro,canChooseSpecial} from './systems/neighborhood.js';
+import {servicePlan,serviceTitle,serviceIntro,canChooseSpecial} from './systems/neighborhood.js';
 import {getLanguage,setLanguage,t,initialLanguage,foodLabel} from './i18n.js';
 import {warmerCost,equipmentPreparation,tickRotor,rotorWorking,setBrushDose} from './systems/equipment.js';
 import {Room,UpgradeId,UpgradeAction,upgradeItems,applyUpgrade} from './systems/upgrades.js';
@@ -109,12 +109,14 @@ function streetCard(zh:boolean,summary:boolean){
  const state=profile.story,card=element('street-card'),choice=element('street-choice');
  card.hidden=screen==='service'||(summary&&(game.tutorial||!!game.rush));
  if(card.hidden)return;
- element('street-day').textContent=state.step<=5?bi('街坊五日','The neighborhood')+'  '+state.step+'/5':bi('自由经营','Free play');
- element('street-title').textContent=storyProgress(state,zh);
- const report=summary&&game.story?game.story.report(zh):'';
+ element('street-day').textContent=bi('第 '+profile.days+' 天','Day '+profile.days);
+ const plan=servicePlan(profile);
+ element('street-title').textContent=serviceTitle(plan.phase,zh)+' '+plan.done+'/'+plan.total;
+ const report=summary&&!game.soldOut?bi('未送完的单明天接着做。','Finish the rest tomorrow.') :'';
  element('street-intro').textContent=first&&screen==='home'?
-  bi('“老板，一个蛋，甜面酱，加'+foodLabel('crisp',profile.mode==='tianjin')+'！” 蛋和酱涂满，第一张就能赚 ¥13。','“One egg, sweet sauce and a crisp!” Spread both layers all the way for ¥13.'):
-  [report,storyIntro(state,zh)].filter(Boolean).join(' ');
+  bi('今天 2 位，送完自动收摊。第一张要蛋、甜面酱和'+foodLabel('crisp',profile.mode==='tianjin')+'，涂满能赚 ¥13。',
+   '2 guests, then auto-close. Egg, sweet sauce and a crisp. Full spread earns ¥13.'):
+  (report||serviceIntro(profile,zh));
  const daily=regularCard(profile,zh,summary?game.regularDay:profile.days);
  if(!summary&&(!first||screen!=='home')&&profile.regulars.last[daily.id]){
   element('street-intro').textContent=daily.name+' · '+daily.line+' '+element('street-intro').textContent;
@@ -158,12 +160,13 @@ function toolbar(){
  if(showFirst){firstCaption();firstPaint=-Infinity;}
 
  const paused=live&&game.paused;
- const offerWarmer=summary&&game.story?.step===1&&!profile.warmerOwned&&profile.wallet>=warmerCost;
+ const offerWarmer=summary&&game.roster?.firstDay&&!profile.warmerOwned&&profile.wallet>=warmerCost;
  element('pause-menu').hidden=!paused;
  element('toolbar').hidden=!live||paused;
  element('pause-title').textContent=t('休息一下');
  element('pause-report').textContent=game.rush?bi('早市快手　'+game.rush.score+' 分　剩余 '+Math.ceil(game.time)+' 秒','Rush · '+game.rush.score+' pts · '+Math.ceil(game.time)+'s left'):game.tutorial?bi('练习不限时，可随时继续','Untimed practice'):bi('已出餐 '+game.served+' 份　今日收入 ¥'+game.money,game.served+' served · ¥'+game.money+' earned');
  const goalNote=paused?cookingGoalLine(game,cn):'';
+ if(paused&&game.roster)element('pause-report').textContent+=bi(' · 还剩 '+game.roster.left+' 位，送完收摊',' · '+game.roster.left+' left until closing');
  if(goalNote)element('pause-report').textContent+=' · '+goalNote;
  element('resume-service').textContent=t('继续营业');
  element('end-day').hidden=!live||!game.paused||game.tutorial||game.ended;element('end-day').textContent=game.rush?bi('退出挑战，不计纪录','Quit without saving score'):bi('提前收摊并结算','Close early and settle');
@@ -221,7 +224,6 @@ function toolbar(){
  element('save-beat').title=bi('仅保存本局的器乐版 WAV 到本机','Download this instrumental as a WAV file');
  element('beat-cue').hidden=true;
  replayLabel();
- element('finish-intro').textContent=bi('已达标 · 收摊','Goal met · Close');
  element('open-day').textContent=rushSummary?bi('去经营','Open stall'):home?bi('开始营业','Open the stall'):bi('第 '+profile.days+' 天 · 开摊','Open day '+profile.days);
  element('hub-open').hidden=!home;element('hub-open').textContent=bi('摊位经营','Manage stall');
  element('learn').hidden=!home;element('settings-open').hidden=!home;
@@ -248,8 +250,7 @@ function toolbar(){
  renderPanControls();
 }
 function renderPanControls(){
- const live=screen==='service'&&!game.tutorial&&!game.paused;
- element('finish-intro').hidden=!live||!game.shortShiftAvailable;
+ const live=screen==='service'&&!game.tutorial&&!game.paused&&!game.ended;
  const strip=element('pans');
  strip.hidden=!live||game.pans.length<2;
  if(strip.hidden)return;
@@ -398,7 +399,6 @@ element('mode-open').addEventListener('click',()=>{if(screen==='service')return;
 element('mode-options').addEventListener('click',e=>{const m=(e.target as HTMLElement).closest('button')?.dataset.mode;if(screen!=='service'&&(m==='classic'||m==='tianjin')){game.switchMode(m);saveProgress();modeOptions();toolbar();}});
 element('mode-close').addEventListener('click',()=>modeDialog.close());
 element('rush-start').addEventListener('click',()=>{if(screen!=='service')begin(false,true);});
-element('finish-intro').addEventListener('click',()=>{if(screen==='service'&&activePointer===null&&game.finishIntro())settle();});
 function playBeatLabel(){
  const seconds=(sound.ctx?.currentTime??0)-replayStart;
  const step=beatStep(beatLog,seconds);
@@ -679,11 +679,12 @@ function serveTicket(oneStroke=false,drop=deliveryPoint){
  cookSound(win?'coin':'error');
  if(win&&!game.tutorial&&r.taste.doneness==='ready')sound.reward('serve',game.streak);
  if(win&&game.tutorial){game.ended=true;scene.tutorialDone=true;}
- if(!game.rush)saveProgress();
+ if(!game.rush&&!game.soldOut)saveProgress();
  // The review is above the next order. Leave the griddle and instruction strip clear.
  scene.notify(game.message,win&&!game.rush?'serve':'',game);
  scene.toastAge=0;
  scene.touchAge=0;
+ if(game.soldOut){finishCounter();return;}
  if(game.ended){settle();if(win&&game.tutorial)sound.reward('serve');}
  else{drawService(0);renderPanControls();}
 }
@@ -1113,15 +1114,30 @@ function drawService(dt:number){
  scene.drawParcel(portrait?phoneCanvas:canvas,game,portrait);
  if(scene.carrying&&deliveryPoint)scene.drawHandOff(portrait?phoneCanvas:canvas,game.cooking,deliveryPoint);
 }
+let finalHandoffUntil=0;
+function commitShift(){
+ if(!game.settleService())return;
+ const stored=saveProgress();
+ const receipt={version:2,money:game.money,served:game.served,satisfaction:game.satisfaction,bonusPoints:game.bonusPoints,bestStreak:game.bestStreak,perfect:game.cleanServed,date:new Date().toISOString()};
+ if(stored)try{localStorage.setItem('jianbing-legend:last-day',JSON.stringify(receipt));}catch{}
+}
+function finishCounter(){
+ if(saved||finalHandoffUntil||!game.roster)return;
+ commitShift();
+ stopGesture();renderPanControls();
+ element('toolbar').hidden=true;
+ const done=element('shift-complete');
+ done.textContent=bi('今天的 '+game.roster.total+' 位客人都拿到饼啦！','All '+game.roster.total+' guests served!');done.hidden=false;
+ finalHandoffUntil=performance.now()+(reducedMotion?.matches?530:1370);
+ drawService(0);
+}
 function settle(){
+ if(saved)return;
+ finalHandoffUntil=0;element('shift-complete').hidden=true;
  saved=true;screen='summary';stopGesture();silence();
  if(game.rush){
   if(!game.closedEarly)newRushBest=rushRecords[profile.mode].finish(game.rush.score,game.pace);
- }else if(!game.tutorial){
-  game.story?.settle();profile.days++;const stored=saveProgress();
-  const receipt={version:2,money:game.money,served:game.served,satisfaction:game.satisfaction,bonusPoints:game.bonusPoints,bestStreak:game.bestStreak,perfect:game.cleanServed,date:new Date().toISOString()};
-  if(stored)try{localStorage.setItem('jianbing-legend:last-day',JSON.stringify(receipt));}catch{}
- }
+ }else if(!game.tutorial)commitShift();
  toolbar();
  journal.celebrate(!!reducedMotion?.matches);
  breakOffered=false;
@@ -1139,7 +1155,10 @@ function frame(now:number){
    benchScene.drawWorkshop(benchGame,dt);updateBenchStatus();
   }
   if(screen==='service'){
-   if(game.ended&&!saved)settle();
+   if(finalHandoffUntil){
+    if(now>=finalHandoffUntil)settle();
+    else{if(game.reaction)game.reaction.age+=dt;drawService(dt);}
+   }else if(game.ended&&!saved)settle();
    else if(!game.paused){
     const wasRefilling=game.inventory.refill>0;
     const wasSpreadingEgg=game.cooking.stage==='egg'||game.cooking.stage==='batter',wasBlocked=game.theft?.slapped;
@@ -1152,7 +1171,7 @@ function frame(now:number){
     }
     if(!wasBlocked&&game.swatterActive&&game.theft?.slapped)sound.play('slap');
     if(wasRefilling&&!game.inventory.refill)sound.play('sprinkle');
-    if(game.ended&&!saved)settle();
+    if(game.ended&&!saved&&!finalHandoffUntil)settle();
     else if(!game.ended){
      sound.tick(dt,!['empty','bagged'].includes(game.cooking.stage),dragging||!!pressingFold(),game.cooking.stage==='flipped',game.cooking,game.streak,!!game.rush);
      lobbyBackdrop='';drawService(dt);renderPanControls();

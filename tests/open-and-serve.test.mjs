@@ -28,7 +28,8 @@ test('title griddle carries the same pancake into the first ticket without spend
  const g=f.take();g.started=true;g.newCustomer();
  assert.equal(g.cooking,f.pan);
  assert.equal(g.cooking.stage,'egg');
- assert.equal(g.time,240);assert.equal(g.cooking.heat,0);
+ assert.equal(g.time,150);assert.equal(g.cooking.heat,0);
+ assert.equal(g.roster.total,2);assert.equal(g.roster.done,0);
  assert.equal(g.inventory.stock.batter,7);
  assert.equal(g.target.recipe.egg,1);
  assert.equal(g.target.storySlot,0);

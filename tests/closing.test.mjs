@@ -10,9 +10,20 @@ import {spreadBatter,spreadEgg} from './helpers.mjs';
 
 function start(step=1,options={}){
  const profile=freshProfile();
- profile.days=step;profile.story.step=step;Object.assign(profile,options);
+ profile.days=step===1?1:step+1;profile.story.step=step;Object.assign(profile,options);
  const g=Game.openStall(profile,()=>.25);g.started=true;g.newCustomer();
  return g;
+}
+function nextMorning(g){
+ const {days,wallet}=g.profile;
+ assert.ok(g.ended&&g.soldOut);assert.ok(g.settleService());assert.ok(!g.settleService());
+ const next=Game.openStall(restoreProfile(JSON.stringify(g.profile)),()=>.25);
+ next.started=true;next.newCustomer();
+ assert.equal(next.profile.days,days+1);assert.equal(next.profile.wallet,wallet);
+ assert.equal(next.streak,g.streak);
+ assert.deepEqual([next.dayStreak,next.bestDayStreak,next.money,next.served,next.crafted],[0,0,0,0,0]);
+ assert.deepEqual(report(next).entries,[]);
+ return next;
 }
 const report=g=>closingReport(g,true);
 const flags=g=>report(g).stars.map(s=>s.earned);
@@ -23,30 +34,38 @@ function theft(g,food='scallion'){
  g.theft={customer:g.target.id,food,remaining:.05,slapped:false};g.tick(.1);
 }
 
-test('a full shift reconciles every receipt, tip, tray and festival gift without a second payout',()=>{
+test('three mornings reconcile daily receipts, tips, trays and a single festival gift against the wallet',()=>{
  for(const mode of ['classic','tianjin']){
-  const g=start(1,{mode,wallet:42});
-  let paid=0,tips=0;
-  for(let i=1;i<=6;i++){
-   const receipt=sell(g);
-   paid+=receipt.earned;tips+=receipt.tip;
-   const r=report(g);
-   assert.equal(r.income,paid);assert.equal(r.tips,tips);
-   assert.equal(r.income,g.money);assert.equal(g.profile.wallet,42+paid);
-   assert.equal(r.gifts,i===6?1:0);assert.equal(r.freeRefills,0);
-   const spent=foods.reduce((sum,[id])=>sum+(stockCapacity(id)-g.inventory.stock[id])*portionCosts[id],0);
-   assert.equal(r.servedCost,spent);assert.equal(r.cost,spent);
-   assert.equal(r.profit,paid-spent);
-   if(i===4){
-    // cookOrder opens both yolks before spreading the fourth pancake.
-    assert.equal(receipt.move,'eggs');
-    assert.deepEqual([paid,tips,spent,r.profit],[64,6,15,49]);
+  let g=start(1,{mode,wallet:42}),sales=0,totalPaid=0,totalTips=0,priorCost=0;
+  for(const guests of [2,3,4]){
+   if(guests>2)g=nextMorning(g);
+   assert.equal(g.roster.total,guests);
+   let paid=0,tips=0;
+   for(let i=1;i<=guests;i++){
+    const receipt=sell(g);
+    sales++;paid+=receipt.earned;tips+=receipt.tip;
+    totalPaid+=receipt.earned;totalTips+=receipt.tip;
+    const r=report(g);
+    assert.equal(r.income,paid);assert.equal(r.tips,tips);
+    assert.equal(r.income,g.money);assert.equal(g.profile.wallet,42+totalPaid);
+    assert.equal(r.gifts,sales>=6?1:0);assert.equal(r.freeRefills,0);
+    const spent=foods.reduce((sum,[id])=>sum+(stockCapacity(id)-g.inventory.stock[id])*portionCosts[id],0);
+    assert.equal(r.servedCost,spent);assert.equal(r.cost,spent);
+    assert.equal(r.profit,paid-spent);assert.equal(g.ended,i===guests);
+    if(sales===4){
+     // cookOrder opens both yolks before spreading the fourth pancake.
+     assert.equal(receipt.move,'eggs');
+     assert.deepEqual([totalPaid,totalTips,priorCost+spent,totalPaid-priorCost-spent],[64,6,15,49]);
+    }
    }
+   const r=report(g);priorCost+=r.cost;
+   assert.equal(r.starCount,3);assert.equal(r.entries.filter(x=>x.kind==='served').length,guests);
+   if(guests===4)assert.equal(r.entries.find(x=>x.kind==='gift').gift,'spring-reward');
   }
-  assert.ok(g.finishIntro());assert.ok(g.story.settle());
+  assert.equal(sales,9);assert.ok(g.settleService());assert.ok(!g.settleService());
   const before=JSON.stringify(g.profile),r=report(g);
-  assert.equal(r.starCount,3);assert.equal(r.entries.filter(x=>x.kind==='served').length,6);
-  assert.equal(r.entries.find(x=>x.kind==='gift').gift,'spring-reward');
+  assert.equal(r.starCount,3);assert.equal(g.profile.wallet,42+totalPaid);
+  assert.equal(g.profile.owned.filter(id=>id==='spring-reward').length,1);
   assert.equal(r.goal.id,'practice');assert.deepEqual(report(g),r);
   assert.equal(JSON.stringify(g.profile),before);
   assert.doesNotMatch(JSON.stringify(closingReport(g,false)),/\p{Script=Han}/u);
@@ -128,30 +147,40 @@ test('refused food goes to waste, discounted food is served, repeated scorching 
 });
 
 test('stars are independent, with a 75% opening gate, an 80% free-play gate and a restored story goal',()=>{
- const opening=start(1);
+ const first=start(1);sell(first);sell(first);
+ const opening=nextMorning(first);
  assert.deepEqual(flags(opening),[false,false,false]);
  cookOrder(opening,{...opening.target.recipe,ham:1});assert.equal(opening.serve(),false);
  assert.deepEqual(flags(opening),[false,true,false]);
- for(let i=0;i<3;i++)sell(opening);
- assert.deepEqual(flags(opening),[true,true,false]);
- sell(opening);
+ sell(opening);sell(opening);
+ assert.deepEqual(flags(opening),[false,true,false]);
+ assert.ok(opening.story.complete);assert.deepEqual(opening.target.recipe,{batter:1});
  const resumed=Game.openStall(restoreProfile(JSON.stringify(opening.profile)));
- resumed.started=true;resumed.newCustomer();assert.ok(resumed.finishIntro());
- assert.ok(resumed.story.settle());assert.deepEqual(flags(resumed),[false,false,true]);
+ resumed.started=true;resumed.newCustomer();assert.equal(resumed.roster.left,1);
+ assert.ok(!resumed.settleService());assert.deepEqual(flags(resumed),[false,false,false]);
+ sell(resumed);assert.ok(resumed.settleService());assert.deepEqual(flags(resumed),[true,true,true]);
+ sell(opening);assert.equal(opening.cleanServed,3);assert.equal(opening.served,4);
+ assert.deepEqual(flags(opening),[true,true,true]);
  const free=start(6);
  for(let i=0;i<3;i++)sell(free);
- assert.deepEqual(flags(free),[true,true,true]);
+ assert.deepEqual(flags(free),[true,true,false]);
  cookOrder(free,{...free.target.recipe,crisp:(free.target.recipe.crisp||0)+1});assert.ok(!free.serve());
- assert.deepEqual(flags(free),[false,true,true]);
- sell(free);assert.deepEqual(flags(free),[true,true,true]);
+ assert.deepEqual(flags(free),[false,true,false]);
+ sell(free);assert.deepEqual(flags(free),[true,true,false]);
  free.target.patience=.001;free.tick(.1);
+ assert.deepEqual(flags(free),[true,false,false]);
+ // The extra crisps on the wrong ticket and the retry came from real trays.
+ assert.ok(free.inventory.request());free.inventory.tick(5);
+ free.newCustomer();sell(free);sell(free);
+ assert.equal(report(free).freeRefills,1);
  assert.deepEqual(flags(free),[true,false,true]);
  assert.equal(report(free).goal.id,'practice');
 });
 
 test('a cold sale changes punctuality and suggests a warmer only if it is missing',()=>{
  const g=start(2);cookOrder(g);g.cooking.tick(9);assert.ok(g.serve());
- assert.equal(report(g).late,1);assert.deepEqual(flags(g),[true,false,true]);
+ assert.equal(report(g).late,1);assert.deepEqual(flags(g),[true,false,false]);
+ sell(g);sell(g);sell(g);assert.deepEqual(flags(g),[true,false,true]);
  assert.equal(report(g).goal.id,'warmer');
  const protectedPan=start(2,{warmerOwned:true,warmerOn:true});
  cookOrder(protectedPan);protectedPan.cooking.tick(9);assert.ok(protectedPan.serve());
@@ -177,7 +206,7 @@ test('empty, damaged and old goal fields preserve the wallet, and practice and r
 
 test('a saved streak goal follows real handoffs, caps at five and retires only once',()=>{
  assert.deepEqual([1,2,3,4,5,60].map(chainGoal),[2,3,4,5,5,5]);
- const g=start(1,{tomorrow:{code:'streak',count:1}});
+ const g=start(2,{tomorrow:{code:'streak',count:1}});
  assert.match(cookingGoalLine(g,true),/0\/2/);
  sell(g);
  assert.match(cookingGoalLine(g,false),/1\/2/);
@@ -205,15 +234,17 @@ test('a practice session, a cooled order or a wrong ticket cannot finish a pinne
  assert.equal(target.profile.tomorrow.code,'theft');
 });
 
-test('a five-ticket day never assigns a coating goal for the egg-free, sauce-free fifth pancake',()=>{
- const g=start();
- for(let i=0;i<4;i++)sell(g);
+test('the fifth pancake needs no coating and the next challenge uses the new day’s streak',()=>{
+ const first=start();sell(first);sell(first);
+ const g=nextMorning(first);sell(g);sell(g);
  assert.equal(report(g).goal.code,'streak');
  assert.deepEqual(g.target.recipe,{batter:1});
  sell(g);
- assert.equal(g.cleanServed,5);assert.equal(g.crafted,4);assert.equal(g.coatingOrders,4);
+ assert.deepEqual([g.cleanServed,g.crafted,g.coatingOrders],[3,2,2]);
+ assert.deepEqual([first.cleanServed+g.cleanServed,first.crafted+g.crafted,first.coatingOrders+g.coatingOrders],[5,4,4]);
+ assert.equal(g.streak,5);assert.equal(g.bestDayStreak,3);
  assert.equal(report(g).goal.code,'streak');
- assert.match(report(g).goal.label,/5/);
+ assert.match(report(g).goal.label,/4/);
  const next=start(6,{tomorrow:{code:'spread',count:1}});
  next.target.recipe={batter:1};sell(next);
  assert.ok(next.profile.tomorrow);

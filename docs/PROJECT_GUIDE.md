@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-**v0.24.0 · 街坊早市 / The regulars are back**
+**v0.25.0 · 送完就收摊 / One last customer**
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -8,9 +8,9 @@
 
 [第一张饼和早市快手 / Quick start and Morning Rush](MECHANICS_PLAYTEST.md)
 
-第一次开摊可在首页按住锅面划一圈。开始营业后接着做刚才那张饼。首日完成四张引导单可直接收摊，首购提示可带你查看 12 元的保温台。购买需确认。
+第一次开摊可在首页按住锅面划一圈。开始营业后接着做刚才那张饼。首日接待两位客人，全部送完自动收摊，首购提示可带你查看 12 元的保温台。购买需确认。
 
-The first title griddle is playable. Continue the same pancake in service. Finish four introductory orders to close the first day or stay open for a plain pancake. The ¥12 warmer is an optional purchase.
+The first title griddle is playable. Continue the same pancake in service. The first day closes automatically after two guests. The three guests on day two include a plain pancake order. The ¥12 warmer is an optional purchase.
 
 ## 锅边的短票和街坊簿 / Pan tickets and regulars
 
@@ -18,23 +18,21 @@ The first title griddle is playable. Continue the same pancake in service. Finis
 
 New players can trace a single circle either way. Grab the lower edge to fold and drag to the guest, or pack and serve separately. Each pan has its own guest and heat cue. Open **Daily** for the starred ticket, then **Books** after closing to inspect the stars and ingredient costs or set a goal.
 
-## 街坊五日 / Five neighborhood goals
+## 街坊订单 / Daily guest list
 
-营业天数和街坊任务分别记录。交对一份任务单就会保存对应进度，完成目标并收摊才会开启下一段。没做完也可以从暂停菜单提前收摊，下次继续。练习和普通散单不推进任务。第五段结束后可以自由经营。
+五段故事依次展开，第一段分两天。普通经营没有整天倒计时。做错、烤糊被退、客人离开都要补同一个位置。手头有事可以暂停并提前收摊，下次接着做剩下的订单。练习和 90 秒早市快手单独计算。
 
-Each shift advances the calendar. A chapter advances at closing only after its required tickets are accepted. Failed or missed tickets return. Practice and extra walk-ins do not count. After the final group order, free play continues.
+The five chapters open over six complete shifts. Only accepted orders count. Leftover tickets carry over after early closing. The final delivery opens the receipt automatically. Practice and the 90-second challenge are separate.
 
-| 任务 | 要做什么 | What to look for |
+| 完整营业日 | 来客 | What to look for |
 | --- | --- | --- |
-| 1 · 第一笔生意 | 四单练手，第三单不要香菜，第四单双蛋。第一单赚够 ¥12 就能在收摊后买保温台。 | Serve four starter orders. Watch tickets three and four for special requests. |
-| 2 · 老李的老样子 | 老李要葱花和薄脆，不要香菜。同事另点你收摊时选的招牌，可以不接。 | Mr Li wants scallions and a crisp without cilantro. His friend orders your special as an optional extra. |
-| 3 · 早高峰 | 三位早班客人间隔约三秒到达。认准早班名牌。 | Serve three rush tickets in any order. |
-| 4 · 招牌试吃 | 选双蛋或双脆。交出第一份正确的试吃单后选择锁定，接着做第二份。 | Choose a special before service. The first accepted tasting locks it in. |
-| 5 · 街坊团单 | 三张单沿用上次的招牌，分别加葱花、香菜、辣酱。 | Keep the same special but check each guest’s toppings. |
-
-每段目标完成后，所有锅清空就能收摊。退出时没有做完的街坊单下次还能接。自由经营里，每四位客人有一位会点招牌。
-
-Close any completed chapter when every pan is empty. Unfinished story tickets return. Every fourth guest in free play orders the house special.
+| 1 · 初来摆摊 | 2 位。单蛋甜酱薄脆、葱花香菜连撒。 | Try sliding across both herbs. |
+| 2 · 老李的早饭 | 3 位。老李不要香菜，接着双蛋、白饼。 | Try a sweep, two eggs and a catch. |
+| 3 · 招牌首发 | 4 位。先看老李和同事的不同要求。 | Choose double egg or double crisp for the colleague. |
+| 4 · 早高峰 | 5 位。三位早班客人可以乱序交餐。 | Watch the three rush tickets. |
+| 5 · 招牌试吃 | 6 位。交对第一张试吃单后锁定招牌。 | Choose your special before the first tasting. |
+| 6 · 街坊团单 | 7 位。三张团单分别加葱花、香菜、辣酱。 | Keep the special and vary the toppings. |
+| 自由经营 | 每天 6 至 8 位，第四个位置点招牌。 | The fourth ticket is your special. |
 
 ## 操作 / Controls
 
@@ -72,7 +70,7 @@ Switch Classic or Tianjin mode and choose a festival between shifts. Charm incre
 
 The regular griddle cooks in four seconds, scorches at 48 and burns at 78. Guests refuse raw and burnt pancakes and pay less for scorched edges. Practice prevents scorching. The metered brush changes trail length. Cover each requested layer for a ¥1 skill bonus on a properly cooked, correct order. Successive clean orders earn tips and unlock stamps at 3, 5 and 10.
 
-入门单第 2、3、4 张分别可用双料连撒、一笔出餐、双蛋同摊。每张配方和火候都对且完成指定动作，多收 1 元。详见[首日四单收据](MECHANICS_PLAYTEST.md)。
+入门单第 2、3、4 张分别可用双料连撒、一笔出餐、双蛋同摊。每张配方和火候都对且完成指定动作，多收 1 元。详见[前四单收据](MECHANICS_PLAYTEST.md)。
 
 在带招牌的单上，双蛋同摊或双脆横划可多得 1 元，能与回铲奖励叠加。练习与早市不发钱包奖励。
 
@@ -100,7 +98,9 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 | `src/systems/first.ts` | 首页首张饼的坐标与状态传递 / Title griddle and handoff |
 | `src/systems/orders.ts` · `receipt.ts` | 难度、订单、收入和连单贴纸 / Progressive recipes, receipts and stamps |
 | `src/systems/rush.ts` · `pace.ts` | 早市菜单、计分、同单对比和本机纪录 / Timed tickets, score, splits and local records |
-| `src/systems/neighborhood.ts` | 五日任务、配方、已交订单与结算 / Chapter tickets, recipes and settlement |
+| `src/systems/roster.ts` | 每日客数、位置与续单 / Daily guest list and resuming service |
+| `src/render/errands.ts` | 夹子、拍回和补货 / Tongs, interception and supplies |
+| `src/systems/neighborhood.ts` | 故事进度、配方、已交订单与结算 / Chapter tickets, recipes and settlement |
 | `src/systems/game.ts` | 库存、烹饪状态与手势、订单、耐心、夹子、收入 / Stock, cooking/gestures, orders, patience, claw and revenue |
 | `src/systems/progress.ts` | 一个本机档案的钱包、装饰、活动、模式 / Single local profile: wallet, decor, events and mode |
 | `src/systems/audio.ts` | 有生命周期上限的本机 Web Audio 声音 / Local Web Audio with bounded lifetimes |

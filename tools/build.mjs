@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 
 const entry='<script type="module" src="./js/main.js"></script>';
 const template=fs.readFileSync('index.html','utf8');
-const files=['i18n','systems/neighborhood','systems/regulars','systems/closing','systems/progress','systems/orders','systems/receipt','systems/rush','systems/pace','systems/game','systems/first','systems/equipment','systems/upgrades','systems/audio','ui','render/clay','render/flex','render/counter','render/scene','render/portrait','render/workshop','render/journal','main'];
+const files=['i18n','systems/neighborhood','systems/regulars','systems/closing','systems/progress','systems/orders','systems/roster','systems/receipt','systems/rush','systems/pace','systems/game','systems/first','systems/equipment','systems/upgrades','systems/audio','ui','render/clay','render/flex','render/counter','render/errands','render/scene','render/portrait','render/workshop','render/journal','main'];
 const bundle=files.map(name=>fs.readFileSync(`dist/js/${name}.js`,'utf8').replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'')).join('\n');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12);
 fs.mkdirSync('dist/assets',{recursive:true});

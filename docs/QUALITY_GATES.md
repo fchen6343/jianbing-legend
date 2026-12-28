@@ -19,7 +19,7 @@ This changes implementation priority without cancelling scope. The linked Chines
 | Automation / 设备 | Independent griddles, optional rotor, instant flipper, metered brush, heavy plate, supply cart and swatter / 多锅、摊糊机、即时翻面铲、定量刷、厚底锅、备料推车和自动苍蝇拍 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
 | Saves / 存档 | One local profile, recovery copy and conflict checks / 一份本机档案、备份与冲突检测 | Three isolated slots and file transfers / 三槽隔离及导入导出 |
 | Screens / 场景 | The title offers a playable griddle, a timed rush, practice and settings. Management offers the shop, decor, modes and a home icon. / 首页可摊饼、挑战、练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
-| Long-term / 长线 | Five neighborhood goals, wallet, storefront, nine decorations and three festivals / 街坊五日、钱包、开店、九件装饰与三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
+| Long-term / 长线 | Five neighborhood goals, wallet, storefront, nine decorations and three festivals / 街坊五段、钱包、开店、九件装饰与三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
 | Characters / 角色 | Three named regulars with memories, daily tickets and a stamp book, plus the owner / 三位熟客、上单记忆、每日指定单、街坊印章和老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
 | Completion / 完整版 | Playable prototype / 可玩原型 | Full specification acceptance / 总需求全部验收 |
 
@@ -49,6 +49,14 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
   设备要真实改变操作，有过程、可关闭；验证手动/自动/关闭、钱不足、暂停、刷新及重复输入。
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
+
+## v0.25.0 · 送完就收摊 / One last customer
+
+| 范围 | 自动回归 | 真机状态 |
+| --- | --- | --- |
+| 末单与换日 | 普通与天津订单、末单拒绝和重试、暂停提前收摊、老档客位、末单过场前存档、重复结算保护 | 待验收。首次接触是否知道还有几位，交完是否清楚明天做什么 |
+| 翻面 | 顺手翻、回铲、长按和自动翻面，动作起落与投影连续性 | 待验收。iPhone 首次翻面及连续快划时是否还有卡顿 |
+| 夹子与补货 | 横竖屏拍回、自动拍和关闭、最后一份、迟到的缺料、3 秒与 5 秒到账 | 待验收。是否容易拍中，补货是否遮住操作 |
 
 ## v0.24.0 · 街坊早市 / The regulars are back
 

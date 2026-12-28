@@ -1,7 +1,8 @@
 import {foodLabel,getLanguage} from './i18n.js';
 import {regularName} from './systems/regulars.js';
 import {rotorWorking} from './systems/equipment.js';
-import {Game,Cooking,Food,foods,cookTimes,stockCapacity,isPlain,theftReach,foldTarget,missingBrush} from './systems/game.js';
+import {Game,Cooking,Food,foods,cookTimes,stockCapacity,isPlain,theftReach,gripAt,foldTarget,missingBrush} from './systems/game.js';
+import {stockContact} from './render/counter.js';
 import {receiptLine,stampName,stampLevels} from './systems/receipt.js';
 import {decorations} from './systems/progress.js';
 import {circleToPour,wantsHerbPair} from './systems/first.js';
@@ -89,6 +90,7 @@ export function nextReward(g:Game,zh:boolean){
 }
 export function serviceBadge(g:Game,r:NonNullable<Game['reaction']>,zh:boolean){
  if(g.rush||g.tutorial)return '';
+ if(g.soldOut&&g.streak===2&&g.profile.recordStreak<3)return zh?'明早再对一张拿贴纸':'1 more tomorrow for ★';
  if(r.goalHit)return (zh?'✓ 目标达成':'✓ Goal met')+(r.stamp?' · ★ '+stampName(r.stamp,zh):'');
  if(r.stamp)return '★ '+stampName(r.stamp,zh)+(r.bonus?'  ·  +'+r.bonus+(zh?' 连单分':' combo pts'):'');
  if(r.receipt.special)return zh?'招牌做对啦！':'House special!';
@@ -108,6 +110,12 @@ export function serviceStats(g:Game,step:number,zh:boolean):[string,string][]{
  const seconds=Math.ceil(g.time);
  const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
  if(g.rush)return [[zh?'挑战得分':'Rush score',String(g.rush.score)],['剩余时间',g.rushLive?clock:zh?'倒糊开表':'Pour to start'],[zh?'连续出餐':'Chain','×'+g.rush.chain]];
+ if(g.roster){
+  const {left}=g.roster;
+  const title=left===0?(zh?'全部送达':'All served'):left===1?(zh?'最后一位':'Last guest'):(zh?'今日顾客':'Today’s guests');
+  const count=left===0?(zh?'收摊啦':'All done'):left===1?(zh?'送完收摊':'Auto-close'):(zh?'还剩 '+left+' 位':left+' left');
+  return [['今日收入','¥ '+g.money],[title,count],['顾客满意',g.ratings.length?g.satisfaction+'%':'—']];
+ }
  return [['今日收入','¥ '+g.money],[g.tutorial?'新手练习':'剩余时间',g.tutorial?step+' / '+tutorialStepCount:clock],['顾客满意',g.ratings.length?g.satisfaction+'%':'—']];
 }
 
@@ -355,6 +363,10 @@ export function idleGesture(g:Game,seconds:number,action=nextAction(g)){
  return {path,progress:Math.min(1,Math.max(0,(t-.16)/duration)),opacity};
 }
 export function nextAction(g:Game,turn?:FlipReturn|null,queued=false){
+ if(g.soldOut){
+  const zh=getLanguage()==='zh';
+  return {step:4,key:zh?'正在结账':'Counting the till',detail:(zh?'今日实收 ¥':'Today’s takings ¥')+g.money,focus:[] as string[],progress:1};
+ }
  if(g.tutorial)return tutorialAction(g);
  if(turn?.live(g))return {step:2,key:'回铲接饼',detail:turn.reached?'别松手，拉回起手的锅边':'保持按住，往饼心划',focus:[] as string[],progress:0};
  const p=g.cooking,c=g.target;
@@ -613,4 +625,29 @@ export function restockStatus(g:Game,zh:boolean){
  return '';
 }
 export function restockPhase(remaining:number){return remaining<=0?'ready':remaining>3.7?'fetch':remaining>2.5?'carry':'pour';}
-export function clawGeometry(g:Game){const th=g.theft;if(!th)return null;const ci=g.customers.findIndex(c=>c.id===th.customer),sx=customerX(Math.max(0,ci),g.profile.shop),sy=286,r=stationRect(foods.findIndex(f=>f[0]===th.food));const extension=th.slapped?Math.max(0,th.remaining/.65)*(th.reach??1):theftReach(th.remaining),e=extension*extension*(3-2*extension);return {sx,sy,hx:sx+(r.x+r.w/2-sx)*e,hy:sy+(r.y+r.h/2-sy)*e,extension};}
+export function clawGeometry(g:Game,phoneTray?:Rect,reduced=false,impact=false){
+ const th=g.theft;
+ if(!th||g.ended)return null;
+ const ci=g.customers.findIndex(c=>c.id===th.customer);
+ if(ci<0)return null;
+ const tray=phoneTray??stationRect(foods.findIndex(f=>f[0]===th.food));
+ const {x:tx,y:ty}=stockContact(th.food,th.gripStock??g.inventory.stock[th.food],tray);
+ const right=tx>(phoneTray?360:640);
+ const sx=phoneTray?(right?710:10):customerX(ci,g.profile.shop)+(right?38:-38);
+ const sy=phoneTray?Math.max(882,ty-84):265;
+ const at=th.interceptedAt??th.remaining;
+ const recoil=th.slapped&&!impact?Math.max(0,1-th.remaining/.65):0;
+ const extension=reduced?1:(th.reach??theftReach(at))*(1-recoil);
+ const ease=(t:number)=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ // A pivot along the back of the counter lets even a long reach go around
+ // the ticket and iron. The phone has its own short reach within the tray area.
+ const pivot=phoneTray?sx+(right?-28:28):right?956:329;
+ const bend=phoneTray?.26:Math.min(.68,.39+Math.abs(pivot-sx)/1900);
+ const arm=ease(extension/bend),tip=ease((extension-bend+.16)/(1-bend+.16));
+ const bx=sx+(pivot-sx)*arm,by=sy+(phoneTray?4:41)*arm;
+ const up=reduced?0:16*ease((at-1.52)/.37)+30*ease((gripAt-at)/.33);
+ const kick=reduced?0:Math.sin(Math.PI*recoil*4)*(1-recoil)**2;
+ const hx=bx+(tx-pivot)*tip+kick*(right?8:-8)*extension;
+ const hy=by+(ty-(phoneTray?sy+4:306)-up)*tip-17*kick;
+ return {sx,sy,bx,by,hx,hy,tx,ty,extension};
+}

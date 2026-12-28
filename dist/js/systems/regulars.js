@@ -1,4 +1,4 @@
-import { StoryShift } from './neighborhood.js';
+import { StoryShift, servicePlan } from './neighborhood.js';
 export const regularIds = ['wang', 'li', 'mei'];
 export function freshRegulars() { return { stamps: 0, lastStampDay: 0, last: {} }; }
 const regularOutcomes = ['ready', 'wrong', 'raw', 'scorched', 'charred', 'left'];
@@ -40,7 +40,8 @@ export function validRegulars(value, day) { return parseRegulars(value, day).int
 // illustration never inherit their history. Only use unserved story slots.
 const regularGuests = [[], ['wang', 'mei', 'li', 'wang'], ['li'], ['wang', 'mei', 'li'], ['li', 'wang'], ['li', 'wang', 'mei'], []];
 function remainingRegulars(profile) {
-    return regularGuests[profile.story.step].filter((_, slot) => !(profile.story.served & (1 << slot)));
+    const { core, start } = servicePlan(profile);
+    return regularGuests[profile.story.step].filter((_, slot) => slot >= start && slot < start + core && !(profile.story.served & (1 << slot)));
 }
 export function regularPlan(profile, day = profile.days) {
     const book = profile.regulars;
@@ -70,7 +71,10 @@ export function dailyRecipe(profile) {
     const plan = regularPlan(profile), { step, served } = profile.story;
     if (profile.regulars.lastStampDay === plan.day)
         return;
-    const slot = regularGuests[step].findIndex((id, i) => id === plan.id && !(served & (1 << i)));
+    const { start, core, phase } = servicePlan(profile);
+    const slot = regularGuests[step].findIndex((id, i) => i >= start && i < start + core && id === plan.id && !(served & (1 << i)));
+    if (slot < 0 && phase === 2)
+        return { batter: 1 };
     return slot < 0 ? regularOrder(plan) : new StoryShift(profile.story).ticket(slot).recipe;
 }
 export function regularTicket(profile, plan, slot, queue) {

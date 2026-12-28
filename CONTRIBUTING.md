@@ -31,6 +31,8 @@ python3 -m http.server 8123 --bind 127.0.0.1
 
 In a second terminal, run `node tools/check-service.cjs`. The suite uses isolated browser profiles. The portal test builds a ZIP and uses a mock SDK.
 
+Run `node tools/check-flip.cjs` after building to exercise manual taps, held gestures, catches and automatic flips. Chrome simulates 6× CPU slowdown, logs rendering time and animation frame gaps in milliseconds and checks the actual outcome. Keep other browser tests idle when comparing timings. These results do not measure iPhone performance.
+
 Run `node tools/check-loading.cjs` for the optional cold-start comparison. It starts a temporary loopback server, throttles Chrome to 5 Mb/s with 70 ms latency, and writes five samples per variant to `output/load-audit.json`. The comparison adds the plate bytes to the first download and measures the time until the loading overlay disappears. It also checks that a missing plate cannot block settlement. Do not treat local timings as phone benchmarks.
 
 Run `node tools/check-gameplay.cjs all` for a complete offline round with real browser input and isolated storage. The suite checks the playable title, recipe and completion feedback, time limits, early exits, English and Chinese menus, music, and WAV export. Screenshots go to `output/playwright/`. Select `basics`, `first`, `wide`, `phone`, `opening` or `tianjin` for a shorter check. The complete round takes several minutes.
@@ -38,12 +40,12 @@ Run `node tools/check-gameplay.cjs all` for a complete offline round with real b
 | 单项检查 | What to run and inspect |
 | --- | --- |
 | 首张与三锅 | `node tools/check-gameplay.cjs basics` checks the trail switch and a legacy v1 profile in an isolated browser, enters three real orders, changes pans, exercises English and Chinese label lengths, and checks a zero-star ledger and a saved goal after reload. |
-| 账本与熟客 | `node tools/check-gameplay.cjs opening` uses four real deliveries to verify three earned stars, the transaction list, a single stamp, saving and dismissing a goal, and an optional equipment purchase. |
-| 首单到收摊 | `node tools/check-gameplay.cjs second` plays four orders on both layouts. Check the missed crisp, both herb directions, a missed drop, double egg, wallet and the ¥3 technique total. |
-| 两日连做 | `node tools/check-gameplay.cjs after` plays seven orders per layout through ¥111. Check the catch, press, direct handoff, next-shift chain goal and paused progress, Mr Li’s missing crisp and the chosen special. |
+| 账本与熟客 | `node tools/check-gameplay.cjs opening` uses two real deliveries to verify three earned stars, the transaction list, a single stamp, saving and dismissing a goal, and an optional equipment purchase. |
+| 首单到收摊 | `node tools/check-gameplay.cjs second` plays five orders on both layouts. Check the missed crisp, both herb directions, a missed drop, double egg, wallet and the separate daily technique totals of ¥1 and ¥2. |
+| 三日连做 | `node tools/check-gameplay.cjs after` plays nine orders per layout over three days. Expect ¥160 with double crisp and ¥158 with double egg. Check the catch, press, direct handoff, next-shift chain goal and paused progress, Mr Li’s missing crisp and the chosen special. |
 | 互换招牌 | `node tools/check-gameplay.cjs swap` tries the other signature on each layout. |
 | 补齐饼边 | `node tools/check-gameplay.cjs guide` checks the last open sector, reduced motion and the saved guide setting. |
-| 刷新接单 | `node tools/check-gameplay.cjs resume` finishes order two after a reload on the 320 × 568 English Tianjin menu. The first sale survives and the previous streak does not carry over. |
+| 刷新接单 | `node tools/check-gameplay.cjs resume` finishes order two after a reload on the 320 × 568 English Tianjin menu. The first sale survives and the chain continues through the reload. |
 
 Report device play separately. With a fresh browser profile, let the player try the first two tickets without instructions. Record which action they tried after the first sale and whether they chose to continue before giving a hint.
 

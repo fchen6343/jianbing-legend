@@ -121,3 +121,35 @@ export class StoryShift {
         return (zh ? cn : en)[this.step];
     }
 }
+export function servicePlan(p) {
+    const { step, served } = p.story;
+    const phase = step === 1 ? (served < 3 ? 1 : 2) : step + 1;
+    const start = phase === 2 ? 2 : 0;
+    const core = step === 1 ? 2 : storySizes[step];
+    const save = p.counter;
+    const origin = save?.phase === phase && save.day === p.days && Number.isInteger(save.origin) && save.origin >= 1 && save.origin <= p.days ? save.origin : p.days;
+    const total = phase < 7 ? phase + 1 : 6 + (origin - 1) % 3;
+    const coreMask = (1 << core) - 1, extraMask = ((1 << total) - 1) & ~coreMask;
+    const extra = save?.phase === phase && save.day === p.days && Number.isInteger(save.extra) && save.extra >= 0 &&
+        save.extra <= extraMask && !(save.extra & coreMask) ? save.extra : 0;
+    let bits = ((served >>> start) & coreMask) | extra;
+    // A fully settled snapshot always has the next day. Damaged extra
+    // fields cannot auto-complete a day, pay it twice or strand the player.
+    if (bits === (1 << total) - 1)
+        bits &= coreMask;
+    let done = 0;
+    for (let m = bits; m; m >>>= 1)
+        done += m & 1;
+    return { phase, total, start, core, bits, extraMask, done, origin };
+}
+export function serviceTitle(phase, zh) {
+    return (zh ? ['', '初来摆摊', '老李的早饭', '招牌首发', '早高峰', '招牌试吃', '街坊团单', '街坊早市'] :
+        ['', 'First orders', 'Mr Li returns', 'House special', 'Morning rush', 'Taste test', 'Group order', 'Local market'])[phase];
+}
+export function serviceIntro(p, zh) {
+    const { phase, total, done } = servicePlan(p), n = total - done;
+    const prefix = zh ? (done ? '还剩 ' : '今天 ') + n + ' 位，送完自动收摊。' : n + (n === 1 ? ' guest' : ' guests') + (done ? ' left' : '') + '. Auto-close after the last order. ';
+    const guide = zh ? ['', '试试从葱花一路滑到香菜。', '给老李一张葱花薄脆，再试双蛋和回铲。', '老李带同事来啦，选一款招牌。', '几位街坊赶早班，看准锅和小票。', '选一款招牌，请街坊尝尝。', '老李带朋友来了，留心各人的小料。', '看看今天谁来吃招牌。'] :
+        ['', 'Swipe across both herbs.', 'Try twin eggs and a flip catch.', 'Choose a special for Mr Li’s friend.', 'Watch each ticket.', 'Pick a special.', 'Check the toppings.', 'Look for the starred order.'];
+    return prefix + guide[phase];
+}

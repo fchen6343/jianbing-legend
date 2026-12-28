@@ -331,27 +331,31 @@ async function verifySwatter(browser){
    ]);
    const canvas=document.createElement('canvas'),phone=document.createElement('canvas');
    canvas.width=1280;canvas.height=720;phone.width=720;phone.height=1360;
-   const scene=new Scene(canvas),ctx=scene.ctx,draw=ctx.drawImage.bind(ctx);
+   const scene=new Scene(canvas);
    await Promise.all([scene.market,scene.trayFood,scene.background,scene.neighbors,scene.foodAtlas,scene.kitchen,scene.hands].map(a=>a.decode()));
-   let swings=0;
-   ctx.drawImage=(image,...args)=>{
-    if(image.src?.startsWith('data:image/svg+xml')&&args[0]===-75)swings++;
-    draw(image,...args);
-   };
+   // The phone now paints the arm directly over its own trays.
+   const surfaces=[scene.ctx,phone.getContext('2d')],swings=[0,0];
+   surfaces.forEach((ctx,i)=>{
+    const draw=ctx.drawImage.bind(ctx);
+    ctx.drawImage=(image,...args)=>{
+     if(image.src?.startsWith('data:image/svg+xml')&&args[0]===-75)swings[i]++;
+     draw(image,...args);
+    };
+   });
    const results=[];
    for(const portrait of [false,true]){
     const game=new Game(()=>.8);game.started=true;game.newCustomer();
     game.profile.kitchenOwned.push('swatter');game.profile.kitchenEnabled.push('swatter');
     const stock=JSON.stringify(game.inventory.stock);
-    game.theftIn=0;swings=0;
+    game.theftIn=0;swings.fill(0);
     const render=()=>{scene.draw(game,.1,portrait);if(portrait)drawPortrait(phone,scene,game);};
     const hasTap=()=>scene.hits.some(h=>h.id==='slap');
     for(let i=0;i<5;i++){game.tick(.1);render();}
-    results.push(game.theft?.slapped===true&&!hasTap()&&swings>0);
+    results.push(game.theft?.slapped===true&&!hasTap()&&swings[Number(portrait)]>0);
     for(let i=0;i<8;i++)game.tick(.1);
     results.push(!game.theft&&stock===JSON.stringify(game.inventory.stock));
-    game.profile.kitchenEnabled=[];game.theftIn=0;swings=0;game.tick(.1);render();
-    results.push(hasTap()&&swings===0);
+    game.profile.kitchenEnabled=[];game.theftIn=0;swings.fill(0);game.tick(.1);render();
+    results.push(hasTap()&&swings.every(n=>n===0));
    }
    return results;
   });

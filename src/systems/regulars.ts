@@ -1,4 +1,4 @@
-import {StoryShift} from './neighborhood.js';
+import {StoryShift,servicePlan} from './neighborhood.js';
 import type {Customer,Doneness,Recipe} from './game.js';
 import type {Profile} from './progress.js';
 
@@ -48,7 +48,8 @@ export function validRegulars(value:Partial<RegularBook>|undefined,day:number){r
 // illustration never inherit their history. Only use unserved story slots.
 const regularGuests:RegularId[][]=[[],['wang','mei','li','wang'],['li'],['wang','mei','li'],['li','wang'],['li','wang','mei'],[]];
 function remainingRegulars(profile:Profile){
- return regularGuests[profile.story.step].filter((_,slot)=>!(profile.story.served&(1<<slot)));
+ const {core,start}=servicePlan(profile);
+ return regularGuests[profile.story.step].filter((_,slot)=>slot>=start&&slot<start+core&&!(profile.story.served&(1<<slot)));
 }
 export function regularPlan(profile:Profile,day=profile.days):RegularPlan{
  const book=profile.regulars;
@@ -71,7 +72,9 @@ function regularOrder(plan:RegularPlan):Recipe{
 export function dailyRecipe(profile:Profile){
  const plan=regularPlan(profile),{step,served}=profile.story;
  if(profile.regulars.lastStampDay===plan.day)return;
- const slot=regularGuests[step].findIndex((id,i)=>id===plan.id&&!(served&(1<<i)));
+ const {start,core,phase}=servicePlan(profile);
+ const slot=regularGuests[step].findIndex((id,i)=>i>=start&&i<start+core&&id===plan.id&&!(served&(1<<i)));
+ if(slot<0&&phase===2)return {batter:1} as Recipe;
  return slot<0?regularOrder(plan):new StoryShift(profile.story).ticket(slot).recipe;
 }
 export function regularTicket(profile:Profile,plan:RegularPlan,slot:number|undefined,queue:Customer[]){

@@ -12,10 +12,21 @@ import {cookOrder} from './cook-order.mjs';
 
 function stall(done=0,mode='classic'){
  const profile=freshProfile();
- profile.mode=mode;profile.story.served=(1<<done)-1;
+ profile.mode=mode;profile.days=done>=2?2:1;profile.story.served=(1<<done)-1;
  const game=Game.openStall(profile,()=>.25);
  game.started=true;game.newCustomer();
  return game;
+}
+function secondMorning(g){
+ assert.ok(g.soldOut&&g.ended);assert.equal(g.roster.total,2);
+ const chain=g.streak,paid=g.profile.wallet;
+ assert.ok(g.settleService());assert.ok(!g.settleService());
+ const next=Game.openStall(restoreProfile(JSON.stringify(g.profile)),()=>.25);
+ next.started=true;next.newCustomer();
+ assert.equal(next.profile.days,2);assert.equal(next.roster.total,3);
+ assert.equal(next.streak,chain);assert.equal(next.profile.wallet,paid);
+ assert.deepEqual([next.dayStreak,next.money,next.movesEarned,next.crafted],[0,0,0,0]);
+ return next;
 }
 const pos=(a,r=.68)=>({x:640+Math.cos(a)*205*r,y:505+Math.sin(a)*94*r});
 function trace(g,points){
@@ -281,35 +292,46 @@ test('wet unfinished pancakes keep the lower lip for the brush, finished ones ca
  assert.ok(portraitPoint(g,119,156).y>102);
 });
 
-test('four starter tickets pay as advertised once each, with the existing streak stamp',()=>{
- const g=stall();assert.equal(g.openingCeiling,null);
+test('four starter tickets pay once across two mornings, with one continuous sticker streak',()=>{
+ let g=stall(),firstIncome=0,firstMoves=0;assert.equal(g.openingCeiling,null);
  for(const [index,move,pay] of [[0,null,13],[1,'herbs',17],[2,'sweep',17],[3,'eggs',19]]){
+  if(index===2){
+   firstIncome=g.money;firstMoves=g.movesEarned;
+   assert.deepEqual([firstIncome,firstMoves,g.crafted],[30,1,2]);
+   g=secondMorning(g);
+  }
   assert.equal(g.openingMove,move);
   if(move)assert.equal(g.openingCeiling,pay);
   shell(g);
   if(index===1)pair(g);else if(index>1)g.addFood('scallion');
   pack(g,move==='sweep');assert.ok(g.serve(move==='sweep'));
   assert.equal(g.reaction.earned,pay);assert.equal(g.reaction.receipt.move,move??undefined);
-  assert.equal(g.movesEarned,index);assert.equal(g.profile.wallet,g.money);
+  assert.equal(firstMoves+g.movesEarned,index);assert.equal(g.profile.wallet,firstIncome+g.money);
   if(move)assert.ok(receiptLine(g.reaction,true).includes(moveLabel(move,true)+'+1'));
-  if(index===1)assert.match(serviceBadge(g,g.reaction,true),/再对一张拿贴纸/);
+  if(index===1)assert.match(serviceBadge(g,g.reaction,true),/明早再对一张拿贴纸/);
   if(index===2)assert.equal(g.reaction.stamp,3);
-  assert.ok(!g.serve(true));assert.equal(g.movesEarned,index);
+  assert.ok(!g.serve(true));assert.equal(firstMoves+g.movesEarned,index);
  }
- assert.equal(g.money,66);assert.equal(g.crafted,4);assert.ok(g.shortShiftAvailable);
+ assert.deepEqual([g.money,g.profile.wallet,g.crafted,g.dayStreak,g.streak],[36,66,2,2,4]);
+ assert.equal(g.roster.left,1);assert.deepEqual(g.target.recipe,{batter:1});
  assert.equal(g.openingMove,null);assert.equal(g.openingCeiling,null);
 });
 
-test('manual taps, separate eggs and the regular bag still qualify for the whole first day',()=>{
- const g=stall();
+test('manual taps, separate eggs and the regular bag still qualify on both opening days',()=>{
+ let g=stall();
  for(let n=0;n<4;n++){
+  if(n===2){
+   assert.equal(g.money,29);assert.equal(g.movesEarned,0);
+   g=secondMorning(g);
+  }
   const p=g.cooking;g.addFood('batter');spreadBatter(p);
   for(let i=0;i<g.requiredEggs;i++){crackEgg(p,g.inventory);spreadEgg(p);}
   if(n>0)g.addFood('scallion');
   if(n===1)g.addFood('cilantro');
   assert.ok(!g.achievedMove);pack(g);assert.ok(g.serve());
  }
- assert.equal(g.money,63);assert.equal(g.movesEarned,0);assert.ok(g.shortShiftAvailable);
+ assert.equal(g.money,34);assert.equal(g.profile.wallet,63);assert.equal(g.movesEarned,0);
+ assert.equal(g.roster.left,1);assert.deepEqual(g.target.recipe,{batter:1});
 });
 
 test('a rejected ticket repeats its move after a reload and never pays a move twice',()=>{
@@ -319,8 +341,10 @@ test('a rejected ticket repeats its move after a reload and never pays a move tw
  assert.equal(g.openingMove,'herbs');assert.equal(g.openingCeiling,16);
  const h=Game.openStall(restoreProfile(JSON.stringify(g.profile)));h.started=true;h.newCustomer();
  assert.equal(h.openingMove,'herbs');shell(h);pair(h);pack(h);assert.ok(h.serve());
- assert.equal(h.movesEarned,1);assert.equal(h.openingMove,'sweep');
+ assert.equal(h.movesEarned,1);assert.equal(h.openingMove,null);
  assert.equal(h.profile.wallet,3+16);
+ const next=secondMorning(h);assert.equal(next.openingMove,'sweep');
+ assert.equal(next.profile.wallet,3+16);
 });
 
 test('a move cannot repair an incorrect order, scorched crust, refusal or practice sale',()=>{

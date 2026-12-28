@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.24.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
-v0.24.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
+v0.25.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.25.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 
@@ -68,6 +68,17 @@ The swatter starts unowned on older profiles. Enabled IDs are restricted to owne
 其他键 / Other keys: `jianbing-legend:language`, `jianbing-legend:muted`, `jianbing-legend:last-day`. 最近一天成绩不是完整经营档案。数据只存本浏览器，不跨设备同步。
 The last-day record is not a full game save. Data stays in this browser without cross-device synchronization.
 
+
+## v0.25.0 · 固定客数和自动收摊 / Guest lists
+
+存档仍为 v1。换电脑拉取项目只会带走程序和资源。浏览器档案仍保存在原设备，开发者不能从仓库恢复个人钱包。
+
+- `story.served` 继续记原有故事位。第一段的前两位归首日，后两位加白饼归第二日。旧档已交的订单不需要重做。
+- 可选字段 `counter` 记录当前营业日 `day`、阶段 `phase`、额外客位位图 `extra` 与生成当天菜单的 `origin`。读档时丢弃越界位和不属于本日的位图。未送完就提前收摊会保留已完成的位置。送完自动清除。
+- `carryStreak` 保存跨日连对数，用于小费和贴纸，最高不超过 `recordStreak`。缺少这个字段默认从零开始。当晚账本和明日挑战只算本次营业。
+- 最后一单和次日进度在显示收摊横幅前一起写入，横幅结束再打开账本。练习和 90 秒挑战不会改变这些字段。
+
+Older version 1 saves keep their ticket masks. Optional `counter` data tracks extra places and the menu seed. A completed list clears it. `carryStreak` preserves the chain for tips and stickers, while nightly challenges use only the current shift. The browser save stays on the original device.
 
 ## v0.24.0 · 首张引导、熟客和目标 / First circle, regulars and goals
 

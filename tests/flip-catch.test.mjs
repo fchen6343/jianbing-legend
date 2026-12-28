@@ -17,11 +17,18 @@ function stall(mode='classic',panCount=1){
 }
 function fifth(mode='classic'){
  const p=freshProfile();p.mode=mode;
- const g=start(Game.openStall(p,()=>.2));
+ let g=start(Game.openStall(p,()=>.2));
  for(let i=0;i<4;i++){
+  if(i===2){
+   assert.ok(g.soldOut&&g.ended);assert.ok(g.settleService());
+   g=start(Game.openStall(p,()=>.2));
+   assert.equal(p.days,2);assert.equal(g.streak,2);assert.equal(g.dayStreak,0);
+   assert.equal(g.money,0);assert.equal(g.movesEarned,0);
+  }
   assert.ok(!g.catchAvailable);
   cookOrder(g);assert.ok(g.serve());
  }
+ assert.equal(g.roster.left,1);assert.equal(g.streak,4);assert.equal(g.dayStreak,2);
  assert.ok(isPlain(g.target.recipe));assert.ok(g.catchAvailable);
  return g;
 }
@@ -44,7 +51,7 @@ function pack(g){
 }
 test('the fifth plain order pays two extra coins for catching on either side, once at handoff',()=>{
  for(const mode of ['classic','tianjin'])for(const side of [-1,1]){
-  const g=fifth(mode),initial=g.money,previous=g.movesEarned;
+  const g=fifth(mode),initial=g.money,previous=g.movesEarned,wallet=g.profile.wallet;
   assert.match(nextAction(g).key,/回铲/);
   const p=ready(g),arc=toss(g,side);
   assert.match(nextAction(g,arc).detail,/饼心/);
@@ -55,7 +62,8 @@ test('the fifth plain order pays two extra coins for catching on either side, on
   assert.equal(g.achievedMove,'catch');
   assert.equal(g.money,initial);assert.equal(g.catches,0);
   assert.ok(pack(g));
-  assert.equal(g.money,initial+15);assert.equal(g.profile.wallet,g.money);
+  assert.equal(g.money,initial+15);assert.equal(g.profile.wallet,wallet+15);
+  assert.equal(g.streak,5);assert.equal(g.dayStreak,3);assert.ok(g.soldOut&&g.ended);
   assert.equal(g.movesEarned,previous+2);assert.equal(g.catches,1);
   assert.equal(g.reaction.stamp,5);assert.equal(g.reaction.receipt.craft,0);
   assert.match(receiptLine(g.reaction,true),/回铲接饼\+2/);

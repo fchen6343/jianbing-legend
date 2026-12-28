@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.25.0 · 送完就收摊 / One last customer
+
+- 开摊时能看到今天有几位客人。第一天两位，第二天三位，之后逐渐增加。最后一张饼送对后，先把收入和进度记好，再自动打开账本。暂停菜单仍可提前收摊。
+- 连对奖励和贴纸能跨天延续。明日挑战按当天重新计数。第二天最后一张白饼可以试回铲，收摊后选明早的招牌。
+- 铲子托住饼边再送出，翻面时减少重复绘制。夹子会伸到具体的料盘，夹起后及时拍开还能救回。补货到盘时显示实际补足的份数。
+- 新电脑接手请读 [CODEX_HANDOFF.md](CODEX_HANDOFF.md)。游戏仍沿用本机 v1 存档。
+
+The first two shifts now have two and three guests. Serve the last ticket to close automatically. A failed order returns, and Pause lets you close early. Carry a clean chain across days for tips and stickers. Look for a smoother spatula motion, visible tongs you can intercept, and delivery counts on the trays.
+
 ## 0.24.0 · 街坊早市 / The regulars are back
 
 - 第一张饼跟着虚线转一圈。顺时针、逆时针都能摊开，摸到的地方会变绿。可在设置里关闭，已有存档不会重放。

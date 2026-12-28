@@ -1,6 +1,12 @@
 # 一摊，二翻，三开饭！
 
-[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.24.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
+[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.25.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
+
+## 今天要做几张？
+
+第一天接两位。第二位的饼送对后，收摊页会自己打开。第二天有三位，依次做葱花薄脆、双蛋、白饼。从第三天起每天多接一位，直到第六天的七位。自由经营每天六到八位。看「最后一位 · 送完收摊」就知道还有一张。普通经营不用赶总倒计时，客人会等急，饼也会烙焦。
+
+看到夹子，点夹头或红色提醒，食材被拿走前都能追回。点老板免费补货。看料盘的数字，普通补货 5 秒，启用推车 3 秒。
 
 ## 先赚第一笔 13 元
 
@@ -14,7 +20,7 @@
 
 ## 接着摊第二张
 
-交餐后马上就能在空锅绕圈。前一张的小票会给下一张让位。以下收入按连续四张配方正确、火候合适、满涂、趁热交付计算。
+交餐后马上就能在空锅绕圈。前一张的小票会给下一张让位。前两张做完会自动收摊，点「第 2 天 · 开摊」接着做。以下收入按连续四张配方正确、火候合适、满涂、趁热交付计算。
 
 | 顾客 | 可以试试 | 原价 | 手艺 | 小费 | 新招 | 实收 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -34,17 +40,17 @@
 | 接下来的三份 | 这次怎么做 | 实收 | 从零起步的钱包 |
 | --- | --- | --- | --- |
 | 第五张白饼 | 原价 9 元，连单小费 4 元，回铲 2 元 | ¥15 | ¥81 |
-| 第二天老李 | 一个蛋、甜面酱、薄脆、葱花。满涂，不加香菜 | ¥14 | ¥95 |
-| 老李的同事 | 一蛋双脆或双蛋一脆，甜面酱。满涂、小费、招牌动作各 1 元 | ¥16 | ¥111 |
+| 第三天老李 | 一个蛋、甜面酱、薄脆、葱花。满涂加 1 元，小费 5 元 | ¥19 | ¥100 |
+| 老李的同事 | 一蛋双脆或双蛋一脆，甜面酱。满涂、招牌动作各 1 元，小费 5 元 | ¥20 | ¥120 |
 
-这是一条示例路线，假设没有购物，用普通翻面做完第二天两单。收摊后连单和小费重新起算。第二天做好老李的饼就能收摊，他的同事是可选订单。
+假设没有购物，第三天用普通翻面完成前两单。连单小费和贴纸连对数可以跨天，账本里的明日连对目标按当天计算。老李和同事吃完后还剩两位。
 
 ## 明早卖哪款？
 
 - **双蛋同摊**　先把两颗蛋都敲开，再划过两个蛋黄一起涂满。
 - **双脆咔嚓**　按住薄脆盘，拖到饼心再横划。天津模式用果篦儿。只点一下只加一份，分两次点也能完成订单。
 
-第一天收摊后能选，第四段试吃前还能改。试吃单完成一份就锁定。招牌动作奖励可和回铲叠加。五段结束后，自由经营每四位客人里有一位会特地点你的招牌。
+第二天收摊后能选，第四段试吃前还能改。试吃单完成一份就锁定。招牌动作奖励可和回铲叠加。五段结束后，自由经营每天排在第四位的客人会特地点你的招牌。
 
 ## 今天谁来吃饼？
 
@@ -62,13 +68,13 @@
 
 - **做对星**　首个街坊任务需要 75% 的交餐配方和火候都对。以后需要 80%。
 - **准时星**　至少交一张，没有等走的客人，也没有在袋里放凉的饼。
-- **目标星**　完成当天街坊任务。进入自由经营后，做对三张。
+- **目标星**　送完当天名单上的全部订单，包括自由经营的客人。
 - **试算净利**　从实收中减掉出餐耗材、报废、未完锅和失窃的估值。实收已经含小费，免费补货和节日礼物另列。估值不从钱包扣。展开「逐笔明细」可以核对份数。
 - **明日目标**　每晚只提一个建议。记下后可以在暂停页查看。没达成会保留原目标，直到做完或主动取消。连对需要在同一班完成。设备建议会考虑已有厨具和钱包，打开详情不会替你购买。
 
 **English.** Open **Daily** before a shift to preview the ★ ticket. Match the recipe and serve it at the right heat for one stamp per business day. Three stamps earn a badge. Tap a numbered pan or its assigned guest. A hot warning takes priority, and ↻ marks a walkout. Check the new ticket before using that pancake.
 
-Open **Books** after service. Earn stars independently for accuracy (75% in the introductory chapter, 80% later), timing (at least one handoff, no walkouts or cooled bags), and completing the chapter goal or three correct orders in free play. Transactions show ingredients used, waste, unfinished pancakes, theft and free supplies. Tips are included. Estimated costs leave the wallet unchanged. Save one goal for tomorrow, check it while paused or dismiss it.
+Open **Books** after service. Earn stars independently for accuracy (75% in the introductory chapter, 80% later), timing (at least one handoff, no walkouts or cooled bags), and serving everyone on the day’s list. Transactions show ingredients used, waste, unfinished pancakes, theft and free supplies. Tips are included. Estimated costs leave the wallet unchanged. Save one goal for tomorrow, check it while paused or dismiss it.
 
 ## 试试第二局能不能更快
 
@@ -95,9 +101,9 @@ Open **Books** after service. Earn stars independently for accuracy (75% in the 
 
 ## Quick start
 
-Trace a circle on the title griddle. Crack an egg in the center, pull sideways and sweep back through the yolk. Cover the egg, flip from the rim and brush sweet sauce over the pancake. Add a crisp, fold from the bottom edge and bag the pancake. Serve it hot for ¥12 plus ¥1 for complete coverage. After four guided orders, close the day or try an eggless plain pancake.
+Trace a circle on the title griddle. Crack an egg in the center, pull sideways and sweep back through the yolk. Cover the egg, flip from the rim and brush sweet sauce over the pancake. Add a crisp, fold from the bottom edge and bag the pancake. Serve it hot for ¥12 plus ¥1 for complete coverage. Serve two customers to close day one automatically. Day two ends after three more orders, including an eggless plain pancake.
 
-After a sale, circle the empty griddle to keep going. Swipe across both herb trays on order two. On order three, drag the bottom edge up to Mr Li and release over him. On order four, crack both eggs before spreading. Each move adds ¥1 to the matching starter order if the recipe and heat are right. All three moves are optional. Tap a missing topping to unfold and add it before bagging.
+Between guests, circle the empty griddle to keep going. Start the next day from the receipt. Swipe across both herb trays on order two. On order three, drag the bottom edge up to Mr Li and release over him. On order four, crack both eggs before spreading. Each move adds ¥1 to the matching starter order if the recipe and heat are right. All three moves are optional. Tap a missing topping to unfold and add it before bagging.
 
 On ticket five, make a plain pancake. Swipe from either rim to the center and back in one motion to catch it. Hold a correctly filled fold to toast it faster. Drag the fold straight to the guest, or use a bag. A clean catch adds ¥2. At closing, choose a house special for Mr Li’s colleague. Spread both yolks together or drag a crisp to the center and swipe sideways to place two. A clean signature move adds ¥1.
 

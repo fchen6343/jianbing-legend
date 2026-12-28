@@ -37,6 +37,34 @@ export function bladeArc(strength:number,phase:number){
  return links;
 }
 
+export const flipSeconds=.38;
+// Position the centre of the metal blade, so a change of wrist angle never
+// jumps the point of support. A tap and an automatic flip use the same tool.
+export function bladePose(time:number,level:number,grip:number,armed:boolean){
+ const t=between(time/flipSeconds),out=ramp((t-.16)/.84);
+ const flick=Math.sin(Math.PI*between(t/.72))*(1-ramp((t-.40)/.32));
+ const enter=armed?0:1-ramp(t/.23);
+ return {
+  depth:128-22*grip+74*enter-36*flick+92*out,
+  y:537-47*level*(1-out)-31*flick+21*out,
+  angle:1.487+.09*grip-.33*flick+.17*out,
+  scale:1-.17*out,alpha:1-ramp((t-.73)/.27)
+ };
+}
+
+// Keep the blade under the finger until a catch is committed. On a very fast
+// return, follow the rising rim back in before taking the weight and recoiling.
+export function catchPose(time:number,depth:number,age:number,lead:number){
+ const reach=ramp(time/.14),air=Math.sin(Math.PI*between(time/flipSeconds));
+ const support=lead>0?ramp(1+age/lead):0,release=between(age/.21);
+ return {
+  depth:depth-17*support+53*release,
+  y:490+39*reach-25*air+11*Math.sin(Math.PI*release)+12*release,
+  angle:1.56-.54*reach-.24*air+.23*release,
+  scale:1-.31*reach,alpha:1-ramp((release-.38)/.62)
+ };
+}
+
 // A thicker stack has a larger bend radius. The lip curls over first
 // while the hinge stays in contact with the iron.
 export function foldArc(progress:number,thickness:number){
@@ -70,13 +98,13 @@ export class DoughSurface {
   const links=bladeArc(strength,phase),wave=Math.sin(phase*Math.PI);
   // At lift-off the near end is supported by the handle. The far
   // corner trails behind. Pull the camera back slightly during the toss.
-  const pitch=.982-.697*Math.sqrt(wave);
+  const pitch=.982-.697*wave*(2-wave);
   const tip=links[(links.length-1)/2].height;
   const droop=(1-phase)**4;
   const arch=(v:number)=>1-droop*(.729-.824*ramp((v+179)/332));
   // Keep the airborne rim below the ticket and inside the portrait
   // crop. The lift and landing positions and hit coordinates stay fixed.
-  const x0=640-side*16*wave,y0=502+Math.max(0,pitch*tip-4*wave);
+  const x0=640-side*16*wave,y0=502+Math.max(0,pitch*tip-4*wave)-9*wave;
   const back=(l:Link)=>foreshortening*Math.cos(l.angle)<fore*pitch*Math.sin(l.angle);
   // Adjacent ribs change the incidence of the warm skylight. Shade the
   // material before projection, including its paper-thin toasted edge.
@@ -88,11 +116,13 @@ export class DoughSurface {
    ink.clearRect(0,0,420,420);ink.drawImage(source,0,0);
    ink.save();ink.globalCompositeOperation='source-atop';
    const light=ink.createLinearGradient(0,0,420,0);
-   links.forEach(({angle},i)=>{
+   // Normal changes are smooth over two links. Retain both edge stops.
+   for(let i=0;i<links.length;i+=2){
+    const {angle}=links[i];
     const diffuse=(underside?-1:1)*(.75*Math.cos(angle)+.57*Math.sin(angle));
     const shade=diffuse-.75;
     light.addColorStop(i/(links.length-1),shade>0?'rgba(255,249,167,'+shade*1.22+')':'rgba(104,39,5,'+Math.min(.29,-shade*.47)+')');
-   });
+   }
    ink.fillStyle=light;ink.fillRect(0,0,420,420);ink.restore();
    if(!underside&&phase<.25){
     const sheen=ink.createLinearGradient(284,0,409,0);
@@ -102,28 +132,48 @@ export class DoughSurface {
     ink.save();ink.globalCompositeOperation='source-atop';ink.globalAlpha=bright;
     ink.fillStyle=sheen;ink.fillRect(282,0,132,420);ink.restore();
    }
-   const original=c.getTransform();
-   for(let i=0;i<links.length-1;i++){
-    const a=links[i],b=links[i+1];
-    if(back(a)!==underside)continue;
-    const run=(b.run-a.run)/5,rise=(b.height-a.height)/5;
+   const m=c.getTransform();
+   for(let i=0;i<links.length-1;){
+    const a=links[i];
+    if(back(a)!==underside){i++;continue;}
+    // Keep the 5-unit simulation, but paint adjacent links in one pass
+    // where the projected midpoint deviates by less than a third of a pixel.
+    // Never merge across a change of face, even at the edge-on instant.
+    let j=i+1;
+    while(j<links.length-1&&j<i+4&&back(links[j])===underside){
+     const k=(i+j+1)>>1,t=(k-i)/(j+1-i),mid=links[k],end=links[j+1];
+     const dr=mid.run-a.run-(end.run-a.run)*t;
+     const dh=mid.height-a.height-(end.height-a.height)*t;
+     if(dr*dr+(pitch*dh)**2>.27**2)break;
+     j++;
+    }
+    const b=links[j],width=(j-i)*5;
+    const run=(b.run-a.run)/width,rise=(b.height-a.height)/width;
     const dx=side*across*run;
-    // The free corners sag away from the blade. Subdivide only the raised
-    // ribs. Shared endpoints keep the surface continuous around the arch.
-    const span=droop>.005&&a.height+b.height>.4?30:420;
-    const far=span===420?210:Math.min(210,30*Math.ceil(Math.sqrt(Math.max(0,210**2-(5*i-208)**2))/30)+30);
-    for(let v=-far;v<far;v+=span){
+    // Rows approximate the curved arch and its twist across this strip.
+    // Arch interpolation error falls with rows squared, twist with rows.
+    // Flat sections need only one draw, even when high in the air.
+    const sag=pitch*droop;
+    const rows=Math.max(1,Math.ceil(Math.max(Math.sqrt(sag*(a.height+b.height)*.85),
+     sag*Math.abs(b.height-a.height)*.84)));
+    const span=420/rows;
+    for(let row=0;row<rows;row++){
+     const v=row*span-210;
      const start=arch(v),end=arch(v+span);
      const dy=foreshortening*fore*run-pitch*rise*(start+end)/2;
      const dv=foreshortening*across-pitch*(a.height+b.height)*.5*(end-start)/span;
-     c.setTransform(original);
-     c.transform(dx,dy,-side*fore,dv,x0+side*(across*a.run-fore*v),
-      y0+foreshortening*(fore*a.run+across*v)-pitch*a.height*start);
-     // Overlap a fraction of a pixel on scaled displays.
-     c.drawImage(this.lit,i*5-.68,v+209,6.36,span+2,-.68,-1,6.36,span+2);
+     const x=x0+side*(across*a.run-fore*v);
+     const y=y0+foreshortening*(fore*a.run+across*v)-pitch*a.height*start+
+      pitch*(b.height-a.height)*(end-start)*.25;
+     // Compose with the parent transform in one call. Converting a DOMMatrix
+     // for every patch is expensive, especially on the lift-off frame.
+     c.setTransform(m.a*dx+m.c*dy,m.b*dx+m.d*dy,m.c*dv-m.a*side*fore,m.d*dv-m.b*side*fore,
+      m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f);
+     c.drawImage(this.lit,i*5-.78,v+208.5,width+1.56,span+3,-.78,-1.5,width+1.56,span+3);
     }
+    i=j;
    }
-   c.setTransform(original);
+   c.setTransform(m);
   }
  }
 }

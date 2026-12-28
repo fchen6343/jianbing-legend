@@ -447,6 +447,28 @@ async function basics(browser){
  finally{await kit.close();}
 }
 
+// The last handoff must commit the next morning before the closing animation
+// finishes, even if the player refreshes before seeing the full receipt.
+async function autoClose(kit,day,guests,wallet,income){
+ const {page,store}=kit;
+ const banner=page.locator('#shift-complete');
+ await banner.waitFor();
+ assert.match(await banner.innerText(),new RegExp('今天的 '+guests+' 位客人'));
+ const bounds=await banner.boundingBox(),view=page.viewportSize();
+ assert.ok(bounds&&bounds.x>=-1&&bounds.x+bounds.width<=view.width+1&&bounds.y>=-1&&bounds.y+bounds.height<=view.height+1);
+ const saved=JSON.parse(await store('progress')),last=JSON.parse(await store('last-day'));
+ assert.equal(saved.days,day+1);assert.equal(saved.wallet,wallet);
+ assert.equal(saved.story.step,day);assert.equal(saved.story.served,day===1?3:0);
+ assert.equal(saved.counter,undefined);assert.equal(saved.regulars.stamps,day);
+ assert.equal(last.served,guests);assert.equal(last.perfect,guests);assert.equal(last.money,income);
+ const bill=page.locator('#day-receipt');await bill.waitFor();
+ assert.ok(await banner.isHidden());
+ assert.match(await bill.innerText(),new RegExp('出餐\\s*'+guests));
+ assert.deepEqual(JSON.parse(await store('progress')),saved);
+ assert.deepEqual(JSON.parse(await store('last-day')),last);
+ return bill;
+}
+
 async function checkClosingBook(kit,wallet){
  const {page,click,store,shot}=kit;
  const progress=async()=>JSON.parse(await store('progress'));
@@ -462,7 +484,7 @@ async function checkClosingBook(kit,wallet){
  assert.ok(profit>0&&profit<wallet);
  await shot('ledger');
  await page.locator('#journal summary').click();
- assert.ok(await page.locator('.transactions li').count()>=4);
+ assert.equal(await page.locator('.transactions li').count(),2);
  await page.locator('#journal-nav [data-page="people"]').click();
  assert.equal(await page.locator('#journal .inked').count(),1);
  assert.equal((await progress()).regulars.stamps,1);
@@ -484,20 +506,18 @@ async function opening(browser){
  const {page,click,shot,store,rows,expectLabel,size,batter,egg,flip,sauce,tap,deliver}=kit;
  try{
   await click('open-day');await size();
-  for(let i=0;i<4;i++){
-   await batter();await egg(i===3);if(i>0)await tap('scallion');if(i===1)await tap('cilantro');
+  for(let i=0;i<2;i++){
+   await batter();await egg();if(i===1){await tap('scallion');await tap('cilantro');}
    await flip();await sauce();await tap('crisp');await deliver();
    await expectLabel(/手艺\+1/);
    const progress=JSON.parse(await store('progress'));
    assert.equal(progress.story.served,(1<<(i+1))-1);
-   assert.equal(await page.locator('#finish-intro').isVisible(),i===3);
+   if(!i){assert.equal(progress.days,1);assert.equal(await store('last-day'),null);}
   }
-  await shot('four');
-  await click('finish-intro');await page.locator('#day-receipt').waitFor();
+  await autoClose(kit,1,2,29,29);
   await shot('day');
-  assert.equal(JSON.parse(await store('progress')).story.step,2);
-  assert.equal(JSON.parse(await store('progress')).days,2);
-  assert.match(await page.locator('#stamps').innerText(),/初露锋芒/);
+  assert.match(await page.locator('#street-title').innerText(),/0\/3/);
+  assert.ok(await page.locator('#stamps').isHidden());
   const wallet=JSON.parse(await store('progress')).wallet;
   await checkClosingBook(kit,wallet);
   const warmer=page.locator('[data-target="warmer"][data-confirm=buy]');
@@ -520,7 +540,7 @@ async function opening(browser){
   await click('home-open');await click('hub-open');await click('mode-open');
   await page.locator('[data-mode="tianjin"]').click();await click('mode-close');
   assert.equal(JSON.parse(await store('progress')).mode,'tianjin');
-  console.log('PASS: daily four-order close, success, save, rush isolation and menu switch');
+  console.log('PASS: first two orders, automatic close, save, rush isolation and menu switch');
  }catch(e){await shot('opening-failure');console.error(await rows());throw e;}
  finally{await kit.close();}
 }
@@ -624,9 +644,9 @@ async function resumeSecond(browser){
   await expectLabel(/\+1 Herb swipe/);await shot('small-two-paid');
   const progress=JSON.parse(await store('progress'));
   assert.equal(progress.mode,'tianjin');assert.equal(progress.story.served,3);
-  // The order is restored, while a fresh shift has no carry-over streak tip.
-  assert.equal(progress.wallet,29);
-  console.log('PASS: English Tianjin at 320×568, 8-sample first circle, recovery, reload, two-column herb swipe and ¥29');
+  // The saved streak survives reload, including the second order's ¥1 tip.
+  assert.equal(progress.wallet,30);assert.equal(progress.days,2);
+  console.log('PASS: English Tianjin at 320×568, 8-sample first circle, recovery, reload, two-column herb swipe and ¥30');
  }catch(e){await shot('small-failure');console.error(await rows());throw e;}
  finally{await kit.close();}
 }
@@ -665,7 +685,9 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
   const saved=await progress();
   assert.equal(saved.story.served,(1<<i)-1);
   assert.equal(saved.wallet,wallet);
-  assert.equal(await page.locator('#finish-intro').isVisible(),i===4);
+  assert.equal(saved.days,i<2?1:2);
+  assert.equal(saved.carryStreak,i);
+  if(i!==2)assert.ok(await page.locator('#shift-complete').isHidden());
  };
  try{
   await startFromTitle(ring(143,62,36));
@@ -687,6 +709,10 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
   await expectLabel(/双料连撒！/);await shot('pair-success');
   await flip();await sauce();await tap('crisp');await deliver();
   await expectLabel(/双料连撒\+1/);await expectLabel(/再对一张拿贴纸/);await check(2,30);await shot('two-paid');
+  const firstBill=await autoClose(kit,1,2,30,30);
+  assert.match(await firstBill.innerText(),/新招奖励\s*\+¥1/);
+  assert.match(await page.locator('#street-title').innerText(),/0\/3/);
+  await click('open-day');await size();
   await circle(!phone);await egg();
   // The next guest explicitly refuses cilantro. A memorised slide adds just scallions.
   await drag(...slide);await flip();await sauce();await tap('crisp');
@@ -700,36 +726,43 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
   await expectLabel(/一笔出餐\+1/,5000);await expectLabel(/初露锋芒/);await check(3,47);await shot('three-paid');
   await circle();await egg(true);await tap('scallion');await flip();await sauce();await tap('crisp');await deliver(false);
   await expectLabel(/双蛋同摊\+1/);await check(4,66);await shot('four-paid');
-  const frame=await page.locator(phone?'#portrait':'#game').boundingBox();
-  const close=await page.locator('#finish-intro').boundingBox();
-  if(phone)assert.ok(close.y>=frame.y+frame.height*328/1360&&close.y+close.height<frame.y+frame.height*416/1360);
-  else assert.ok(close.x+close.width<frame.x+frame.width*360/1280);
+  await expectLabel(/再连对 1 张/);await expectLabel(/绕圈摊白饼/);await shot('fifth');
+  await circle(phone);await expectLabel(/拉回接住/);
+  assert.ok(await page.locator('#shift-complete').isHidden());
   if(continueShift){
-   await expectLabel(/再连对 1 张/);await expectLabel(/绕圈摊白饼/);await shot('fifth');
-   await circle(phone);await expectLabel(/拉回接住/);await page.waitForTimeout(220);await shot('catch-ready');
-   assert.equal(await page.locator('#finish-intro').isVisible(),false);
+   await page.waitForTimeout(220);await shot('catch-ready');
    await kit.flipCatch(phone?1:-1);
    // Immediately fold to the guest. A fast flip can leave several seconds of raw batter.
    await drag([640,573],...(phone?[[608,532],[535,342]]:[]),'guest');
    await kit.pressWrap();
-   await expectLabel(/回铲接饼\+2/,5100);await expectLabel(/街坊好评/);await expectLabel(/得福字/);
+   await expectLabel(/回铲接饼\+2/,5100);await expectLabel(/街坊好评/);
    await shot('five-paid');
    const fifth=await progress();
    assert.equal(fifth.wallet,81);assert.equal(fifth.recordStreak,5);
-   assert.equal(fifth.events.spring,5);assert.equal(fifth.story.served,15);
-   await click('finish-intro');const bill=page.locator('#day-receipt');await bill.waitFor();
-   assert.match(await bill.innerText(),/新招奖励\s*\+¥5/);
+   assert.equal(fifth.events.spring,5);
+   const bill=await autoClose(kit,2,3,81,51);
+   assert.match(await bill.innerText(),/新招奖励\s*\+¥4/);
    assert.match(await bill.innerText(),/其中回铲\s*\+¥2/);
    const special=phone!==swap?'egg':'crisp';
    assert.equal((await progress()).story.step,2);
-   await click('special-'+(phone?'crisp':'egg'));await click('special-'+special);
+   assert.match(await page.locator('#stamps').innerText(),/初露锋芒.*街坊好评/);
+   assert.match(await page.locator('#street-title').innerText(),/0\/4/);
+   await click('special-'+(special==='egg'?'crisp':'egg'));await click('special-'+special);
    assert.equal((await progress()).story.signature,special);
    assert.equal(await page.locator('#special-'+special).getAttribute('aria-pressed'),'true');
    await shot('five-day');
-   assert.match(await page.locator('#night-plan').innerText(),/连做对 5 张/);
+   assert.match(await page.locator('#night-plan').innerText(),/连做对 4 张/);
+   await click('night-plan');await click('goal-pin');await click('journal-close');
+   assert.match(await page.locator('#night-plan').innerText(),/已记下\s*连做对 4 张/);
+   assert.equal((await progress()).tomorrow.count,3);
+   await click('night-plan');assert.ok(await page.locator('#goal-pin').isDisabled());
+   await click('journal-close');await click('regular-open');
+   assert.equal(await page.locator('#journal .inked').count(),2);
+   await shot('day-two-book');await click('journal-close');
    await click('night-plan');await click('goal-go');
    assert.equal((await progress()).tomorrow.code,'streak');
-   await click('pause');assert.match(await page.locator('#pause-report').innerText(),/0\/5/);
+   await expectLabel(/得福字/);
+   await click('pause');assert.match(await page.locator('#pause-report').innerText(),/还剩 4 位.*0\/4/);
    await click('resume-service');await size();await circle();
    await egg();await tap('scallion');await flip();await sauce();
    // Forgot the crisp on Mr Li's regular order. Recover without losing the coat.
@@ -738,12 +771,12 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    await drag([640,498],[590,416],'ticketTitle');
    await page.waitForTimeout(280);assert.equal((await progress()).wallet,81);
    await drag([646,515],[577,451],[540,378],'guest');
-   await page.locator('#finish-intro').waitFor();
+   await expectLabel(/同事来了/);
    const li=await progress();
-   assert.equal(li.wallet,95);assert.equal(li.story.served,1);
+   assert.equal(li.wallet,100);assert.equal(li.story.served,1);
    assert.ok(li.owned.includes('spring-reward'));await shot('li-paid');
    // No wait for a scheduled arrival. The next circle must be accepted now.
-   await circle();assert.equal(await page.locator('#finish-intro').isVisible(),false);
+   await circle();assert.ok(await page.locator('#shift-complete').isHidden());
    await expectLabel(special==='egg'?/双蛋同摊/:/按订单加蛋/);await shot('li-next');
    await egg(special==='egg');await flip();await sauce();
    if(special==='egg')await tap('crisp');
@@ -755,23 +788,34 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    await deliver();
    await expectLabel(special==='egg'?/双蛋同摊\+1/:/双脆咔嚓\+1/,3000);
    const friend=await progress();
-   assert.equal(friend.story.served,1);assert.equal(friend.wallet,111);
+   assert.equal(friend.story.served,1);assert.equal(friend.wallet,120);
+   assert.equal(friend.days,3);assert.equal(friend.counter.extra,2);
    await shot('friend-paid');await shot('friend-'+special);
-   await click('finish-intro');await page.locator('#day-receipt').waitFor();
-   assert.match(await page.locator('#night-plan').innerText(),/已记下\s*连做对 5 张/);
-   assert.equal((await progress()).tomorrow.count,5);
-   assert.equal((await progress()).regulars.stamps,2);
-   await click('night-plan');assert.ok(await page.locator('#goal-pin').isDisabled());
-   await click('journal-close');await click('regular-open');
-   assert.equal(await page.locator('#journal .inked').count(),2);
-   await shot('day-two-book');
-   console.log('PASS: '+kit.label+' fifth flip catch, ¥81, stamp, close, day two rescue, decoration, '+special+' special, ¥111');
+   await click('pause');assert.match(await page.locator('#pause-report').innerText(),/还剩 2 位.*2\/4/);
+   await click('resume-service');
+   // Two deterministic walk-ins complete the four-guest morning. The
+   // signature changes the final order by changing the deck's recent dishes.
+   await circle();await egg();await tap('cilantro');await flip();
+   await sauce('sweet',true,false,true);await tap('crisp');await deliver();
+   assert.equal((await progress()).wallet,140);assert.equal((await progress()).counter.extra,6);
+   await circle();await egg();await tap('scallion');
+   if(special==='egg')await tap('cilantro');
+   await flip();
+   if(special==='crisp'){await sauce('sweet',true,false,true);await tap('youtiao');}
+   await deliver();
+   const finalWallet=special==='egg'?158:160;
+   await autoClose(kit,3,4,finalWallet,finalWallet-81);
+   assert.equal((await progress()).tomorrow,undefined);
+   await click('ledger-open');assert.match(await page.locator('#journal .latest-badge').innerText(),/已达成.*连做对 4 张/);
+   await shot('day-three-book');
+   console.log('PASS: '+kit.label+' nine handoffs, 2/3/4 auto-close, fifth flip catch, ¥81, day three rescue, gift, '+special+' special, goal and ¥'+finalWallet);
    return;
   }
-  await click('finish-intro');const receipt=page.locator('#day-receipt');await receipt.waitFor();
-  assert.match(await receipt.innerText(),/新招奖励\s*\+¥3/);await shot('move-day');
+  await flip();await deliver();
+  const receipt=await autoClose(kit,2,3,79,49);
+  assert.match(await receipt.innerText(),/新招奖励\s*\+¥2/);await shot('move-day');
   assert.equal((await progress()).story.step,2);
-  console.log('PASS: '+kit.label+' four real handoffs, ¥13 → 30 → 47 → 66, optional moves, exceptions and day receipt');
+  console.log('PASS: '+kit.label+' five real handoffs, ¥13 → 30 → 47 → 66 → 79, optional moves, exceptions and two day receipts');
  }catch(e){await shot('second-failure');console.error(await kit.rows());throw e;}
  finally{await kit.close();}
 }
