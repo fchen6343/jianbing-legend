@@ -1,3 +1,4 @@
+import { servicePlan } from './neighborhood.js';
 import { readNeighborhood } from './neighborhood.js';
 import { readGoal } from './closing.js';
 import { freshRegulars, readRegulars, validRegulars } from './regulars.js';
@@ -48,6 +49,13 @@ export function restoreProfile(raw) {
         p.equipped = Array.isArray(v.equipped) ? [...new Set(v.equipped.filter((id) => p.owned.includes(id)))] : [];
         for (const f of ['spring', 'dragon', 'autumn'])
             p.events[f] = n(v.events?.[f]);
+        if (v.counter && typeof v.counter === 'object') {
+            const plan = servicePlan({ ...p, counter: v.counter }), extra = plan.bits & plan.extraMask;
+            if (extra || plan.origin !== p.days)
+                p.counter = { day: p.days, phase: plan.phase, extra, origin: plan.origin };
+        }
+        if (n(v.carryStreak))
+            p.carryStreak = Math.min(p.recordStreak, n(v.carryStreak));
         p.regulars = readRegulars(v.regulars, p.days);
         const tomorrow = readGoal(v.tomorrow);
         if (tomorrow)

@@ -134,7 +134,7 @@ export function checkCookingGoal(g, clean) {
     const goal = savedGoal(g.profile, true);
     if (!goal || goal.id !== 'practice')
         return;
-    if (goal.code === 'streak' && g.streak < chainGoal(goal.count))
+    if (goal.code === 'streak' && g.dayStreak < chainGoal(goal.count))
         return;
     if (goal.code === 'pace' && g.servingWarmth < 100)
         return;
@@ -153,7 +153,7 @@ export function cookingGoalLine(g, zh) {
     if (!goal)
         return '';
     if (goal.code === 'streak')
-        return (zh ? '目标 · 连对 ' : 'Goal · Streak ') + g.streak + '/' + chainGoal(goal.count);
+        return (zh ? '目标 · 连对 ' : 'Goal · Streak ') + g.dayStreak + '/' + chainGoal(goal.count);
     return (zh ? '目标 · ' : 'Goal · ') + goal.label;
 }
 export function closingReport(g, zh) {
@@ -192,10 +192,10 @@ export function closingReport(g, zh) {
     const say = (a, b) => zh ? a : b;
     const served = business ? g.served : 0, clean = business ? g.cleanServed : 0, lost = business ? g.lost : 0;
     const threshold = g.story?.step === 1 ? 75 : 80;
-    const required = g.story?.required ?? 3;
+    const required = g.roster?.total ?? g.story?.required ?? 3;
     // StoryShift holds the original day's mask even after settlement moves
     // the permanent story to the next step. Free play uses a repeatable target.
-    const done = g.story ? (g.story.complete ? required : storyCount(g.profile.story)) : Math.min(required, clean);
+    const done = g.roster ? g.roster.done : g.story ? (g.story.complete ? required : storyCount(g.profile.story)) : Math.min(required, clean);
     const stars = [
         { id: 'accuracy', label: say('做对', 'Accuracy'), earned: served > 0 && clean * 100 >= threshold * served,
             detail: clean + '/' + served + say(' 张做对，需 ', ' correct, need ') + threshold + '%' },
@@ -203,7 +203,7 @@ export function closingReport(g, zh) {
             detail: served || lost ? say('等走 ' + lost + ' 人，放凉 ' + late + ' 张', lost + ' left, ' + late + ' cooled') :
                 say('至少交一张热饼', 'Serve one hot order') },
         { id: 'goal', label: say('今日目标', 'Daily goal'), earned: business && done >= required,
-            detail: (g.story ? say('街坊订单 ', 'Story orders ') : say('自由经营做对 ', 'Free play, correct ')) + done + '/' + required },
+            detail: (g.roster ? say('今日客单 ', 'Orders ') : g.story ? say('街坊订单 ', 'Story orders ') : say('自由经营做对 ', 'Free play, correct ')) + done + '/' + required },
     ];
     const starCount = stars.filter(star => star.earned).length;
     const pick = (code, count) => goalFor(g.profile, { code, count }, zh);
@@ -219,7 +219,7 @@ export function closingReport(g, zh) {
             goal = pick('cold', late);
         if (!goal)
             goal = lost + late ? pick('pace', lost + late) : served === 0 ? pick('first', 1) :
-                served > clean ? pick('check', served - clean) : g.crafted < g.coatingOrders ? pick('spread', g.coatingOrders - g.crafted) : pick('streak', Math.max(1, g.bestStreak));
+                served > clean ? pick('check', served - clean) : g.crafted < g.coatingOrders ? pick('spread', g.coatingOrders - g.crafted) : pick('streak', Math.max(1, g.bestDayStreak));
     }
     const lines = [
         { label: say('实收（含小费）', 'Income incl. tips'), value: '¥' + income },

@@ -1,18 +1,19 @@
-import { DoughSurface, rollLid, wingArc, tuckPose, followFold, flapProfile } from './flex.js';
+import { DoughSurface, bladePose, catchPose, flipSeconds, rollLid, wingArc, tuckPose, followFold, flapProfile } from './flex.js';
 import { paintBust, customerPose, handoffPose, claySeam, claySprite } from './clay.js';
 import { moveLabel } from '../systems/receipt.js';
 import { regularName, regularLine, regularReply } from '../systems/regulars.js';
 import { firstView, circleToPour } from '../systems/first.js';
 import { batterGaps, showReview, serviceBadge, brushBeforeFold, rushGoalText, canSweep, idleGesture, openingRequest, restockStatus, FlipReturn, nextReward } from '../ui.js';
-import { storyProgress, storyGuest } from '../systems/neighborhood.js';
+import { storyProgress, storyGuest, serviceTitle } from '../systems/neighborhood.js';
 import { drawFixture } from './workshop.js';
 import { CounterStock, drawProp, drawIron } from './counter.js';
+import { clawLoad, paintClaw, paintDelivery, paintSupplier, phoneSlapPoint } from './errands.js';
 import { coatingStamp, pancakeFace, eggNeighbors } from '../systems/game.js';
 import { charm, patienceMultiplier } from '../systems/progress.js';
 import { rotorWorking } from '../systems/equipment.js';
 import { t, getLanguage, foodLabel } from '../i18n.js';
-import { foods, eggAreas, cookTimes, customerComment, swatAt, isPlain } from '../systems/game.js';
-import { coatingReview, coatingStatus, serviceLine, serviceStats, trialView, stationRect, ticketSpace, toolRect, toolIds, nextAction, ticketHeader, ticketMark, ingredientStatus, toolEnabled, customerX, restockPhase, clawGeometry, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
+import { foods, eggAreas, cookTimes, customerComment, isPlain } from '../systems/game.js';
+import { coatingReview, coatingStatus, serviceLine, serviceStats, trialView, stationRect, ticketSpace, toolRect, toolIds, nextAction, ticketHeader, ticketMark, ingredientStatus, toolEnabled, customerX, restockPhase, foldTarget, tutorialStepCount, insideGriddle } from '../ui.js';
 const herbStyles = {
     scallion: { w: 14, h: 10, flight: .166, settle: .132 },
     cilantro: { w: 21, h: 15, flight: .25, settle: .078 },
@@ -304,9 +305,11 @@ export class Scene {
     setBlade(pan, x) {
         this.blade = { pan, side: x < 640 ? -1 : 1, since: this.clock - .3 };
     }
+    bladeDepth(side) { return Math.max(-196, Math.min(196, side * (this.pointer.x - 640))); }
     catchLanded(pan, side) {
         // Unfolding resets the pan's flip animation. The catch itself happens only once.
-        this.landing = { pan, side, at: this.clock + Math.max(0, .30 - pan.flippedFor) };
+        const lead = Math.max(0, .30 - pan.flippedFor);
+        this.landing = { pan, side, at: this.clock + lead, lead, depth: this.bladeDepth(side) };
     }
     constructor(canvas, source) {
         this.canvas = canvas;
@@ -456,7 +459,7 @@ export class Scene {
     drawPhoneFood(c, g, id, r, focus) {
         this.phoneStock.bind(g.inventory);
         const held = id === 'egg' ? g.pans.filter(pan => pan.heldEgg).length : 0;
-        this.phoneStock.draw(c, this.market, this.trayFood, id, g.inventory.stock[id] - held, r, this.clock, food => this.servingSprite(food), focus);
+        this.phoneStock.draw(c, this.market, this.trayFood, id, g.inventory.stock[id] - held - clawLoad(g, id), r, this.clock, food => this.servingSprite(food), focus);
     }
     drawTool(g, i, r) {
         const c = this.ctx, p = g.cooking, id = toolIds[i], enabled = toolEnabled(g, id) || id === 'bag' && canSweep(g);
@@ -496,7 +499,7 @@ export class Scene {
         const isChinese = getLanguage() === 'zh';
         this.panel(20, 17, 310, 65, '#452d24ed', 15);
         this.text(g.rush ? (isChinese ? '早市快手' : 'Morning rush') : '煎饼摊传奇', 42, 49, 25, '#ffe4b2', 'left', 268);
-        const day = (isChinese ? '第 ' + g.profile.days + ' 天 · ' : 'DAY ' + g.profile.days + ' · ') + (g.story ? storyProgress(g.profile.story, isChinese) : g.profile.mode === 'tianjin' ? t('纯血天津人模式') : t(g.profile.shop ? '街角小店' : '街角煎饼摊'));
+        const day = (isChinese ? '第 ' + g.regularDay + ' 天 · ' : 'DAY ' + g.regularDay + ' · ') + (g.roster ? serviceTitle(g.roster.plan.phase, isChinese) + ' · ' + g.roster.totalLabel : g.story ? storyProgress(g.profile.story, isChinese) : g.profile.mode === 'tianjin' ? t('纯血天津人模式') : t(g.profile.shop ? '街角小店' : '街角煎饼摊'));
         this.text(g.rush ? rushGoalText(g, isChinese) : day, 43, 69, g.rush ? 15 : 12, '#efd2a2', 'left', 260);
         if (g.streak > 1 && !portrait && !g.rush)
             this.text((isChinese ? '连对 ' + g.streak + ' 单 · 连单分 ' + g.bonusPoints : g.streak + ' in a row · ' + g.bonusPoints + ' combo pts'), 42, 113, 13, '#fff1ae', 'left', 232);
@@ -506,9 +509,10 @@ export class Scene {
         const action = nextAction(g, this.returning, this.queued);
         const stats = serviceStats(g, action.step, isChinese).map(([label, value], i) => [label, value, 567 + 149 * i]);
         for (const [label, value, x] of stats) {
-            this.panel(x, 19, 136, 60, '#fff2dceF', 13);
+            const last = x === 716 && g.roster && g.roster.left <= 1;
+            this.panel(x, 19, 136, 60, last ? '#ffdf96' : '#fff2dceF', 13);
             this.text(label, x + 16, 40, 13, '#8c6a4c', 'left', 106);
-            this.text(value, x + 16, 66, 23, g.time < 30 && label === '剩余时间' ? '#b34e3a' : '#553529', 'left', x === 567 && !g.rush ? 75 : 106);
+            this.text(value, x + 16, 66, 23, last ? '#8d2d10' : g.time < 30 && label === '剩余时间' ? '#b34e3a' : '#553529', 'left', x === 567 && !g.rush ? 75 : 106);
             if (x === 567 && !g.rush && !g.tutorial)
                 this.sprite(19, x + 93, 35, 34, 34);
         }
@@ -624,7 +628,7 @@ export class Scene {
         if (g.rush)
             this.drawRushPreview(g, portrait);
         else
-            this.drawRestock(g, dt, portrait);
+            this.drawRestock(g, portrait);
         // The near edge of the same street painting hides the feet of the people behind the counter.
         c.drawImage(street, 0, seam, street.naturalWidth, street.naturalHeight - seam, 0, counterY, 1280, 720 - counterY);
         drawIron(c, this.kitchen);
@@ -636,7 +640,7 @@ export class Scene {
             const i = foods.findIndex(f => f[0] === id), r = stationRect(i), key = 'food:' + id;
             this.hit(key, r.x, r.y, r.w, r.h);
             const focus = this.hovered(key) || (g.started && !g.ended && action.focus.includes(key));
-            const count = g.inventory.stock[id] - (id === 'egg' ? heldEggs : 0);
+            const count = g.inventory.stock[id] - (id === 'egg' ? heldEggs : 0) - clawLoad(g, id);
             if (!portrait)
                 this.counter.draw(c, this.market, this.trayFood, id, count, r, this.clock, food => this.servingSprite(food), focus);
         }
@@ -671,7 +675,7 @@ export class Scene {
         const unfolding = p.stage === 'flipped' && this.visibleFold > 0;
         if (p.stage !== 'empty') {
             c.save();
-            const turn = p.stage === 'flipped' ? Math.min(1, p.flippedFor / .38) : 1;
+            const turn = p.stage === 'flipped' ? Math.min(1, p.flippedFor / flipSeconds) : 1;
             const ready = action.focus.includes('flip') && p.canFlip(g.requiredEggs, g.tutorial) && !g.flipperActive &&
                 (!p.ingredients.egg || p.eggSpread === 1) && (!this.dragging || this.lifting) &&
                 (this.lifting || !this.sprinkling(p));
@@ -680,7 +684,7 @@ export class Scene {
             const inFlight = turn < 1 && !this.reduced;
             const contact = this.landing?.pan === p ? this.clock - this.landing.at : -1;
             const springBack = !this.reduced && contact >= 0 && contact < .23 ? Math.sin(contact / .23 * Math.PI) : 0;
-            const settle = p.stage === 'flipped' && turn === 1 ? 1 - Math.min(1, (p.flippedFor - .38) / .10) : 0;
+            const settle = p.stage === 'flipped' && turn === 1 ? 1 - Math.min(1, (p.flippedFor - flipSeconds) / .10) : 0;
             c.translate(640, 505 - 9 * springBack);
             c.scale(1 + .025 * settle, 1 - .08 * settle);
             c.translate(-640, -505);
@@ -739,20 +743,9 @@ export class Scene {
             this.path([[609, 458], [619, 435], [635, 453]], '#ffe28d', '#774430', 2);
             c.restore();
         }
-        if (p.stage === 'flipped' && !p.activeSauce) {
-            if (this.returning || this.landing?.pan === p)
-                this.drawFlipCatch(p);
-            else if (p.flippedFor >= .091 && p.flippedFor < .42 && !this.reduced) {
-                const u = (p.flippedFor - .091) / .329, side = this.blade?.pan === p ? this.blade.side : 1;
-                c.save();
-                c.globalAlpha = Math.min(1, u * 6, (1 - u) * 4);
-                c.translate(640 + side * (85 + 125 * u), 520 + 40 * u);
-                c.scale(side, 1);
-                c.rotate(1.32 + .33 * u);
-                this.sprite(14, -35, -97, 132, 116);
-                c.restore();
-            }
-        }
+        if (p.stage === 'flipped' && !p.activeSauce &&
+            (this.returning || this.landing?.pan === p || this.blade?.pan === p && this.blade.pull))
+            this.drawFlipCatch(p);
         // Tools sit in a single physical rail and reveal names on hover/touch.
         this.panel(362, 627, 561, 57, '#5c3523fa', 12);
         toolIds.forEach((id, i) => {
@@ -770,109 +763,14 @@ export class Scene {
         // The selected recipe is a single icon checklist, with the no-cilantro exception explicit.
         if (!portrait && g.target && g.started && !g.ended)
             this.drawTicket(g);
-        // A short hand holds telescoping metal sections. Only the tool extends.
-        const claw = clawGeometry(g);
-        if (g.theft && claw && portrait && !g.swatterActive && !g.theft.slapped)
-            this.hit('slap', claw.hx - 38, claw.hy - 29, 76, 70);
-        if (g.theft && claw && (!portrait || g.swatterActive)) {
-            const th = g.theft, { sx, sy, hx, hy, extension } = claw, angle = Math.atan2(hy - sy, hx - sx), distance = Math.hypot(hx - sx, hy - sy);
-            c.save();
-            c.translate(sx, sy);
-            c.rotate(angle);
-            c.lineCap = 'round';
-            for (let i = 0; i < 3; i++) {
-                const end = distance * (i + 1) / 3;
-                c.strokeStyle = '#3f4b48';
-                c.lineWidth = 12 - i * 3;
-                c.beginPath();
-                c.moveTo(i * distance / 3, 0);
-                c.lineTo(end, 0);
-                c.stroke();
-                c.strokeStyle = ['#c8d4ce', '#e3eae3', '#f7f4df'][i];
-                c.lineWidth = 7 - i * 2;
-                c.beginPath();
-                c.moveTo(i * distance / 3, -1);
-                c.lineTo(end, -1);
-                c.stroke();
-            }
-            this.box(-13, -10, 37, 20, '#985537', 6);
-            this.box(-9, -7, 27, 5, '#d58a55', 3);
-            c.translate(distance, 0);
-            const jaw = extension > .8 ? 6 : 13;
-            c.strokeStyle = th.slapped ? '#e3ac63' : '#4a5d55';
-            c.lineWidth = 6;
-            for (const sign of [-1, 1]) {
-                c.beginPath();
-                c.moveTo(-8, sign * 4);
-                c.lineTo(13, sign * jaw);
-                c.lineTo(24, sign * jaw * .55);
-                c.stroke();
-            }
-            c.strokeStyle = '#dce4d7';
-            c.lineWidth = 2;
-            for (const sign of [-1, 1]) {
-                c.beginPath();
-                c.moveTo(-7, sign * 4);
-                c.lineTo(13, sign * jaw);
-                c.lineTo(24, sign * jaw * .55);
-                c.stroke();
-            }
-            if (!th.slapped && th.remaining < 1.4)
-                this.foodArt(th.food, 6, -14, 27, 27);
-            c.restore();
-            c.save();
-            c.translate(sx - 7, sy - 2);
-            c.rotate(angle + Math.PI * .2);
-            this.handArt(2, -5, -8, 45, 47);
-            c.restore();
-            if (th.slapped) {
-                c.strokeStyle = '#fff1be';
-                c.lineWidth = 3;
-                for (let j = 0; j < 5; j++) {
-                    const a = j * 1.25;
-                    c.beginPath();
-                    c.moveTo(hx + Math.cos(a) * 25, hy + Math.sin(a) * 25);
-                    c.lineTo(hx + Math.cos(a) * 35, hy + Math.sin(a) * 35);
-                    c.stroke();
-                }
-            }
-            if (g.swatterActive) {
-                // Swing at the hand holding the tongs, clear of the customer's face and the cooking surface.
-                const recoil = th.slapped ? 1 - th.remaining / .65 : 0;
-                const windup = th.slapped ? 0 : Math.max(0, (th.remaining - swatAt) / (3 - swatAt));
-                const lift = windup * windup + Math.sin(recoil * Math.PI * .7);
-                c.save();
-                c.globalAlpha *= Math.min(1, (1 - windup) * 5, (1 - recoil) * 3);
-                c.translate(sx + 10 + lift * 64, sy - 6 - lift * 48);
-                c.rotate(-1.1 + windup * .7 - recoil * .5);
-                c.scale(.68, .68);
-                drawFixture(c, 'swatter', -75, -68, 240, 185);
-                c.restore();
-                if (th.slapped) {
-                    c.save();
-                    c.globalAlpha *= 1 - recoil;
-                    for (let j = 0; j < 7; j++) {
-                        const a = j * Math.PI * 2 / 7, r = 32 + 24 * recoil;
-                        c.strokeStyle = j % 2 ? '#ffb242' : '#fff8cf';
-                        c.lineWidth = 5;
-                        c.lineCap = 'round';
-                        c.beginPath();
-                        c.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
-                        c.lineTo(sx + Math.cos(a) * (r + 10), sy + Math.sin(a) * (r + 10));
-                        c.stroke();
-                    }
-                    c.restore();
-                }
-            }
-            else {
-                const labelX = Math.max(72, Math.min(1208, hx));
-                this.panel(labelX - 70, hy - 56, 140, 23, th.slapped ? '#e2ebc4' : '#ffe3ab', 7);
-                this.text(th.slapped ? '夹子收好啦' : '快点夹子！ ' + th.remaining.toFixed(1), labelX, hy - 40, 11, '#663b27', 'center', 132);
-                if (!th.slapped) {
-                    this.hit('slap', hx - 38, hy - 29, 76, 70);
-                    this.hit('slap', sx - 24, sy - 19, 49, 51);
-                }
-            }
+        if (!portrait) {
+            paintDelivery(this, g);
+            if (g.theft)
+                paintClaw(this, g);
+        }
+        else if (g.theft && !g.ended && !g.swatterActive && !g.theft.slapped) {
+            // A distinct virtual point leaves every phone tray's center selectable.
+            this.hit('slap', phoneSlapPoint.x - 1, phoneSlapPoint.y - 1, 2, 2);
         }
         if (p.stage === 'batter') {
             const auto = rotorWorking(g);
@@ -1017,7 +915,7 @@ export class Scene {
                     this.focusRing(h);
             }
         }
-        if (!portrait && g.reaction && showReview(g) && !g.ended && !g.paused) {
+        if (!portrait && g.reaction && showReview(g) && (!g.ended || g.soldOut) && !g.paused) {
             const reaction = g.reaction, x = customerX(reaction.slot, g.profile.shop);
             c.save();
             c.globalAlpha = Math.min(1, (2.8 - reaction.age) * 3);
@@ -1713,14 +1611,34 @@ export class Scene {
         this.box(566, 599, 148 * ratio, 6, '#ffc755', 3);
         c.restore();
     }
+    drawBlade(side, pose) {
+        const c = this.ctx;
+        c.save();
+        c.globalAlpha *= pose.alpha;
+        c.translate(640 + side * pose.depth, pose.y);
+        c.scale(side * pose.scale, pose.scale);
+        c.rotate(pose.angle);
+        this.sprite(14, -75, -96, 159, 145);
+        c.restore();
+    }
     drawFlipCatch(p) {
         const c = this.ctx, drag = this.returning, land = this.landing?.pan === p ? this.landing : null;
-        const side = drag?.side ?? land?.side ?? 1, age = land ? this.clock - land.at : -1;
-        if (!drag && age > .85)
+        const blade = this.blade?.pan === p ? this.blade : null;
+        const side = drag?.side ?? land?.side ?? blade?.side ?? 1;
+        // Releasing without a catch also withdraws from the last finger position.
+        // Resuming the tap animation here would jump back to the rim.
+        if (drag && blade)
+            blade.pull = { depth: this.bladeDepth(side), time: p.flippedFor };
+        const age = land ? this.clock - land.at : drag ? -1 : blade?.pull ? p.flippedFor - blade.pull.time : Infinity;
+        if (!drag && !land && (age >= .21 || this.reduced))
             return;
         c.save();
         c.lineCap = 'round';
         c.lineJoin = 'round';
+        if (drag || age < .21) {
+            const depth = land?.depth ?? blade?.pull?.depth ?? this.bladeDepth(side);
+            this.drawBlade(side, catchPose(this.reduced ? flipSeconds : p.flippedFor, depth, age, this.reduced ? 0 : land?.lead ?? 0));
+        }
         if (drag) {
             const tx = 640 + side * (drag.reached ? FlipReturn.back + 23 : 0);
             const from = 640 + side * (drag.reached ? 6 : 168), y = 504;
@@ -1748,17 +1666,6 @@ export class Scene {
             this.box(568, 422, 144, 34, '#452917ee', 17);
             const zh = getLanguage() === 'zh';
             this.text(drag.reached ? (zh ? '拉回锅边！' : 'Pull back!') : (zh ? '划到饼心' : 'To center'), 640, 446, 20, '#ffe9ab', 'center', 133, true);
-        }
-        if (drag || age < .21) {
-            const tip = drag ? Math.max(444, Math.min(836, this.pointer.x)) : 640 + side * (135 + Math.max(0, age) * 210);
-            c.save();
-            if (!drag)
-                c.globalAlpha = Math.min(1, (.21 - age) * 8);
-            c.translate(tip, 533);
-            c.scale(-side, 1);
-            c.rotate(-2.51);
-            this.sprite(14, -31, -64, 108, 96);
-            c.restore();
         }
         if (land && age >= 0) {
             c.globalAlpha = Math.min(1, (.85 - age) * 5);
@@ -1970,9 +1877,14 @@ export class Scene {
     drawBladeLift(p, phase) {
         const c = this.ctx, blade = this.blade?.pan === p ? this.blade : null;
         const side = blade?.side ?? 1;
-        const grip = this.lifting ? Math.max(0, Math.min(1, (228 - side * (this.pointer.x - 640)) / 74)) : 0;
-        const level = this.reduced ? .84 : easeFold((this.clock - (blade?.since ?? this.clock)) / .18) *
-            (1 + .046 * Math.sin(this.clock * 3.4) + grip * .18);
+        // The input handler releases the rim as soon as the stroke crosses it.
+        // Keep the last supported pose through lift-off, including a quick swipe.
+        if (blade && p.stage === 'egg') {
+            blade.grip = this.lifting ? Math.max(0, Math.min(1, (228 - side * (this.pointer.x - 640)) / 74)) : 0;
+            blade.level = this.reduced ? .84 : easeFold((this.clock - blade.since) / .18) *
+                (1 + .046 * Math.sin(this.clock * 3.4) + blade.grip * .18);
+        }
+        const level = blade?.level ?? 0;
         const wave = Math.sin(Math.PI * phase);
         c.save();
         const shadow = c.createRadialGradient(0, 0, 16, 0, 0, 210);
@@ -1985,15 +1897,8 @@ export class Scene {
         c.fillStyle = shadow;
         c.fillRect(-210, -210, 420, 420);
         c.restore();
-        if (phase < .24 && blade && !this.returning && this.landing?.pan !== p) {
-            c.save();
-            c.globalAlpha = 1 - easeFold(phase / .24);
-            c.translate(640 + side * (89 - grip * 22 - 80 * phase), 509 - level * 47);
-            c.scale(side, 1);
-            c.rotate(1.487 + .09 * grip);
-            this.sprite(14, -43, -134, 159, 145);
-            c.restore();
-        }
+        if (!this.returning && !blade?.pull && this.landing?.pan !== p && !p.activeSauce)
+            this.drawBlade(side, bladePose(phase * flipSeconds, level, blade?.grip ?? 0, blade?.level !== undefined));
         const sheet = this.sheet ?? (this.sheet = new DoughSurface());
         sheet.draw(c, side, level, phase, (surface, egg) => {
             const current = this.ctx, wasSettled = this.settleFood;
@@ -2588,7 +2493,7 @@ export class Scene {
         }
     }
     passToGuest(g, pan, tall, point) {
-        this.parcel = this.reduced || !g.reaction || g.ended || g.tutorial ? undefined :
+        this.parcel = this.reduced || !g.reaction || g.ended && !g.soldOut || g.tutorial ? undefined :
             { ticket: g.reaction, pan, next: g.cooking, tall, drop: point?.over ? { x: point.x, y: point.y } : undefined };
     }
     drawParcel(surface, g, tall) {
@@ -2598,7 +2503,7 @@ export class Scene {
         // The new pan is interactive at once. There is no timer in input,
         // heating or settlement, and a new action preempts the visual tail.
         if (!r || r !== item.ticket || item.next !== g.cooking || g.cooking.stage !== 'empty' || this.reduced ||
-            this.carrying || g.ended || g.paused || tall !== item.tall || r.age >= .425) {
+            this.carrying || g.ended && !g.soldOut || g.paused || tall !== item.tall || r.age >= .425) {
             this.parcel = undefined;
             return;
         }
@@ -3202,39 +3107,14 @@ export class Scene {
             }
         });
     }
-    drawRestock(g, dt, portrait) {
-        const c = this.ctx, { refill, refillSeconds } = g.inventory;
-        if (this.refillPrevious > 0 && !refill)
-            this.refillFlash = 1;
+    drawRestock(g, portrait) {
+        const { refill, refillSeconds, delivery } = g.inventory;
         this.refillPrevious = refill;
-        this.refillFlash = Math.max(0, this.refillFlash - dt);
+        this.refillFlash = delivery ? 1 - delivery.age : 0;
         const elapsed = 5 * (1 - refill / refillSeconds), phase = restockPhase(5 - elapsed);
-        const carry = phase === 'carry' ? Math.sin((elapsed - 1.3) / 1.2 * Math.PI) : 0;
-        const bossX = 1163 + (phase === 'fetch' ? Math.sin(elapsed / 1.3 * Math.PI) * 32 : -23 * carry);
-        const bob = refill ? Math.sin(elapsed * 9) * 2 : 0;
         const timerY = portrait ? 265 : 263;
-        this.person(3, bossX, timerY - 154 + bob, 169, 161, refill ? 'watch' : 'order');
-        // The cart replaces the crate. Both stay inside the owner's area above the countdown.
-        if (refillSeconds === 3) {
-            const travel = easeFold(Math.min(elapsed / 1.3, 5 - elapsed));
-            const cartX = 1178 + (bossX - 37 - carry * 25 - 1178) * travel;
-            this.ellipse(cartX + 37, timerY - 5, 32, 4, '#45240c61');
-            drawFixture(c, 'supplyCart', cartX, timerY - 65 + bob, 74, 63);
-        }
-        else if (refill && phase !== 'fetch') {
-            c.save();
-            c.translate(bossX, timerY - 35 + bob);
-            if (phase === 'pour')
-                c.rotate(-Math.sin((elapsed - 2.5) / 2.5 * Math.PI) * .24);
-            this.panel(-43, -21, 86, 42, '#b87a42', 7);
-            this.box(-36, -15, 72, 6, '#e5bc79', 2);
-            this.box(-36, 10, 72, 5, '#80542f', 2);
-            for (const x of [-22, 0, 22])
-                this.box(x - 1, -18, 2, 36, '#80542f', 1);
-            this.text('新鲜食材', 0, 5, 11, '#fff0c0', 'center', 77);
-            c.restore();
-        }
-        this.hit('boss', 1068, 131, 184, 166);
+        paintSupplier(this, g, timerY);
+        this.hit('boss', 1068, 131, 184, portrait ? 179 : 166);
         this.panel(1075, timerY, 177, portrait ? 45 : 33, '#393e2df7', 9);
         const zh = getLanguage() === 'zh';
         const label = refill ? (zh ? { fetch: '老板取货', carry: '搬货回来', pour: '倒料补满', ready: '' } : { fetch: 'Fetching', carry: 'Carrying', pour: 'Refilling', ready: '' })[phase] + ' ' + refill.toFixed(1) + 's' :

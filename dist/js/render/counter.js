@@ -264,6 +264,31 @@ const piles = {
     crisp: { w: 66, h: 58, places: [[42, 59, -.06], [55, 59, .06], [45, 52, -.07], [53, 52, .05], [44, 46, .06], [54, 43, -.05], [45, 36, .04], [51, 30, -.05]] },
     pork: { w: 48, h: 48, places: [[31, 41, -.12], [59, 39, .08], [75, 48, .06], [30, 54, -.08], [52, 52, .20], [70, 59, -.13], [37, 62, -.08], [57, 61, .07]] },
 };
+// Target the same top piece / liquid surface that is painted below, including
+// the last slice of ham at the far end of its tray. Coordinates are local to
+// the artwork, so a portrait cell's caption is never part of the target.
+export function stockContact(id, count, r) {
+    const n = Math.max(0, Math.min(count, stockCapacity(id))), level = n / stockCapacity(id);
+    let u = 50, v = 52;
+    if (id === 'batter') {
+        u = 55;
+        v = 84 - 56 * level;
+    }
+    else if (id === 'sweet' || id === 'chili')
+        v = 15 + .84 * (53 - 19 * level);
+    else if (id === 'egg') {
+        const top = Math.max(0, n - 1), row = Math.floor(top / 4), col = top % 4;
+        u = 16.9 + 21.8 * col + .45 * (col - 1.5) * row;
+        v = 20.5 + row * 25.6;
+    }
+    else if (id === 'scallion' || id === 'cilantro' || id === 'sesame') {
+        u = 46 + 3 * level;
+        v = 64 - 20 * level;
+    }
+    else if (n)
+        [u, v] = piles[id].places[Math.ceil(n) - 1];
+    return { x: r.x + r.w * u / 100, y: r.y + r.h * v / 100 };
+}
 function paintTray(c, atlas, foodArt, id, count, piece, aspect) {
     drawProp(c, atlas, 'tray', 0, 0, 100, 100);
     if (count <= 0)
