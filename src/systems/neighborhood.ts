@@ -7,6 +7,12 @@ export interface Neighborhood {step:number;served:number;signature:Special}
 export function canChooseSpecial(s:Neighborhood){
  return (s.step===2||s.step===4)&&s.served===0;
 }
+export function openingRecipe(slot:number){
+ const recipe:Recipe={batter:1,egg:slot===3?2:1,sweet:1,crisp:1};
+ if(slot>=1)recipe.scallion=1;
+ if(slot===1)recipe.cilantro=1;
+ return recipe;
+}
 export function specialRecipe(signature:Special):Recipe{
  return {batter:1,egg:1,sweet:1,crisp:1,[signature]:2};
 }
@@ -70,6 +76,7 @@ export class StoryShift {
   return undefined;
  }
  ticket(slot:number):{recipe:Recipe;look:number}{
+  if(this.step===1)return {recipe:openingRecipe(slot),look:[1,0,2,1][slot]};
   const base:Recipe=this.step>=4?specialRecipe(this.state.signature):{batter:1,egg:1,sweet:1,crisp:1};
   const look=[2,1,0][slot];
   if(this.step===2)return {recipe:{...base,scallion:1},look:2};

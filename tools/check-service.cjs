@@ -258,11 +258,11 @@ async function checkReview(browser){
  try{
   await page.goto(origin+'/docs/review.html');await entries.first().waitFor();
   assert.equal(await entries.count(),68);
-  assert.equal(await page.locator('article.shipped').count(),20);
-  assert.equal(await page.locator('#A01.shipped').count(),1);
+  assert.equal(await page.locator('article.shipped').count(),25);
+  for(const id of ['A01','C02','E04','E06','E07','F01'])assert.equal(await page.locator('#'+id+'.shipped').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.locator('#status').selectOption('待评审');
-  assert.equal(await entries.count(),48);
+  assert.equal(await entries.count(),43);
   await page.locator('#query').fill('b01');
   assert.equal(await entries.count(),1);
   await page.getByRole('button',{name:'B01 想做'}).click();

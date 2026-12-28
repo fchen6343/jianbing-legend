@@ -1,6 +1,6 @@
 {
   "name": "jianbing-legend",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "dev": "python3 -m http.server 5173 --directory dist"
   },
   "devDependencies": {
+    "terser": "5.39.0",
     "typescript": "5.8.2"
   }
 }

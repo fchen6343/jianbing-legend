@@ -1,5 +1,6 @@
 import {claySeam,handoffPose,paintBust} from './clay.js';
 import {inHerbTray,serviceBadge,showReview} from '../ui.js';
+import {regularReply} from '../systems/regulars.js';
 import {stampName,receiptParts} from '../systems/receipt.js';
 import {storyProgress} from '../systems/neighborhood.js';
 import {Cooking,Game,Food,foods,customerComment} from '../systems/game.js';
@@ -102,7 +103,8 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
   label(g.theft.slapped?'夹子收好啦':'快点夹子！ '+g.theft.remaining.toFixed(1),360,212,27,299);
  }else if(g.reaction&&showReview(g)){
   const r=g.reaction;
-  const title=r.shout||customerComment(r.customer,r.actual,r.taste);
+  const title=r.regular?.earned?regularReply(r.regular,zh):
+   r.shout||customerComment(r.customer,r.actual,r.taste);
   const review=[title,coatingReview(r,zh)].filter(Boolean).join(' · ');
   if(g.rush){
    // The next ticket ends at y=199. Briefly use the speed tag's row
@@ -132,7 +134,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
    box(0,82,720,40,'#fff2dafa',0);
    label(paid,12,111,27,141,'#214f3a','left');
    label([...parts,...tricks].join(' '),164,110,22,402,'#724423','left');
-   const reward=r.stamp?'★ '+stampName(r.stamp,zh):r.bonus?'+'+r.bonus+(zh?' 连单分':' combo pts'):'';
+   const reward=r.regular?.earned?regularReply(r.regular,zh):r.goalHit?(zh?'✓ 目标达成':'✓ Goal met'):r.stamp?'★ '+stampName(r.stamp,zh):r.bonus?'+'+r.bonus+(zh?' 连单分':' combo pts'):'';
    if(reward)label(reward,643,110,21,137,'#993a1d');
   }
  }

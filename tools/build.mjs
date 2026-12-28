@@ -1,9 +1,10 @@
 import fs from 'node:fs';
+import {minify} from 'terser';
 import {createHash} from 'node:crypto';
 
 const entry='<script type="module" src="./js/main.js"></script>';
 const template=fs.readFileSync('index.html','utf8');
-const files=['i18n','systems/neighborhood','systems/progress','systems/orders','systems/receipt','systems/rush','systems/pace','systems/game','systems/first','systems/equipment','systems/upgrades','systems/audio','ui','render/clay','render/flex','render/counter','render/scene','render/portrait','render/workshop','main'];
+const files=['i18n','systems/neighborhood','systems/regulars','systems/closing','systems/progress','systems/orders','systems/receipt','systems/rush','systems/pace','systems/game','systems/first','systems/equipment','systems/upgrades','systems/audio','ui','render/clay','render/flex','render/counter','render/scene','render/portrait','render/workshop','render/journal','main'];
 const bundle=files.map(name=>fs.readFileSync(`dist/js/${name}.js`,'utf8').replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'')).join('\n');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12);
 fs.mkdirSync('dist/assets',{recursive:true});
@@ -30,7 +31,11 @@ for(const name of new Set(Array.from(bundle.matchAll(/'\.\/assets\/([^']+\.webp)
 // Keep the first response small. The menu styling arrives with the game logic.
 const playStyle=template.match(/<style data-play>[\s\S]*?<\/style>/)[0];
 const attachStyle="document.head.insertAdjacentHTML('beforeend',"+JSON.stringify(playStyle)+");";
-const atlas=Buffer.concat(images),program=`${attachStyle}((art)=>{${online}})(document.currentScript.stallArt);`;
+// Compress just the public runtime. Keep the local modules and standalone
+// export easy to inspect. Page payload hashes cover the bytes actually sent.
+const atlas=Buffer.concat(images);
+const {code:program}=await minify(`${attachStyle}((art)=>{${online}})(document.currentScript.stallArt);`,{ecma:2020,mangle:true,compress:{passes:1},format:{comments:false}});
+if(!program)throw new Error('Missing Pages runtime');
 const manifest={code:'./start-'+hash(program)+'.js',art:'./art-'+hash(atlas)+'.bin',codeSize:Buffer.byteLength(program),images:images.map(bytes=>bytes.length),extras};
 fs.writeFileSync('docs/.nojekyll','');
 fs.writeFileSync('dist/index.html',template);
