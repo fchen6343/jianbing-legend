@@ -20,8 +20,11 @@ test('daily order follows real guest slots, pays one stamp each business day and
    const id=regularCard(p,true).id;
    assert.ok(!regularCard(p,true).done);
    const g=start(p);let payments=0;
-   for(let j=0;j<6&&(!p.regulars.lastStampDay||p.regulars.lastStampDay<i||g.story&&!g.story.complete);j++){
-    if(!g.target)g.newCustomer();
+   for(let j=0;j<g.roster.total;j++){
+    assert.ok(!g.ended&&g.target);
+    if(Object.entries(g.target.recipe).some(([id,n])=>g.inventory.stock[id]<n)){
+     assert.ok(g.inventory.request());g.inventory.tick(g.inventory.refillSeconds);
+    }
     const visit=g.target.regular;
     if(visit?.daily){
      assert.equal(visit.id,id);
@@ -45,8 +48,8 @@ test('daily order follows real guest slots, pays one stamp each business day and
    assert.equal(payments,1,'day '+i);assert.equal(p.regulars.stamps,i);
    assert.equal(regularCard(p,true).id,id);assert.ok(regularCard(p,false).done);
    assert.ok(!/\p{Script=Han}/u.test(JSON.stringify(regularCard(p,false))));
-   if(g.story)assert.ok(g.story.settle());
-   p.days++;p=reload(p);
+   assert.ok(g.soldOut&&g.ended);assert.ok(g.settleService());
+   assert.equal(p.days,i+1);p=reload(p);
   }
   assert.deepEqual(badge,[1,2,3,4]);assert.notEqual(regularBadge(1,false),regularBadge(4,false));
  }

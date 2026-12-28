@@ -2,17 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../dist/js/systems/game.js';
 import {freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
-import {canChooseSpecial,storyIntro,readNeighborhood} from '../dist/js/systems/neighborhood.js';
+import {canChooseSpecial,serviceIntro,readNeighborhood} from '../dist/js/systems/neighborhood.js';
 import {CrispSnap,nextAction} from '../dist/js/ui.js';
 import {receiptLine} from '../dist/js/systems/receipt.js';
 import {cookOrder} from './cook-order.mjs';
 import {spreadBatter,crackEgg,spreadEgg,brushSauce,completeFold} from './helpers.mjs';
 
-function start(signature='crisp',step=2,mode='classic',served=0){
- const raw={...freshProfile(),mode,days:step,story:readNeighborhood({step,signature,served})};
+function reopen(raw){
  const profile=restoreProfile(JSON.stringify(raw));
  const g=Game.openStall(profile,()=>.34);
  g.started=true;g.newCustomer();return g;
+}
+function start(signature='crisp',step=2,mode='classic',served=0){
+ return reopen({...freshProfile(),mode,days:step+1,story:readNeighborhood({step,signature,served})});
 }
 function colleague(signature='crisp',mode='classic'){
  const g=start(signature,2,mode);
@@ -29,15 +31,19 @@ function finish(g){
  return g.reaction.receipt;
 }
 
-test('day one unlocks a choice while a partially completed tasting stays locked',()=>{
+test('the choice opens after the plain pancake and locks during the tasting',()=>{
  const steps=[1,2,3,4,5,6];
  assert.deepEqual(steps.filter(step=>canChooseSpecial(readNeighborhood({step}))),[2,4]);
  for(const step of [2,4])assert.ok(!canChooseSpecial(readNeighborhood({step,served:1})));
- assert.match(storyIntro(readNeighborhood({step:2}),false),/friend/);
+ const g=start('egg',1,'classic',15);
+ assert.ok(!canChooseSpecial(g.profile.story));
+ cookOrder(g);assert.ok(g.serve());
+ assert.ok(g.settleService());assert.ok(canChooseSpecial(g.profile.story));
+ assert.match(serviceIntro(g.profile,false),/friend/);
 });
 
 for(const mode of ['classic','tianjin'])for(const signature of ['crisp','egg']){
- test('one paid companion, Li stays the only required ticket · '+mode+' / '+signature,()=>{
+ test('serving the companion first survives reload and still leaves Li and two other guests · '+mode+' / '+signature,()=>{
   const g=start(signature,2,mode);
   assert.deepEqual(g.target.recipe,{batter:1,egg:1,sweet:1,crisp:1,scallion:1});
   g.newCustomer();g.newCustomer();
@@ -46,15 +52,38 @@ for(const mode of ['classic','tianjin'])for(const signature of ['crisp','egg']){
   assert.equal(friend.recipe[signature],2);
   assert.equal(friend.special,signature);
   assert.ok(g.customers.filter(c=>c.special).length===1);
-  g.selectCustomer(friend.id);cookOrder(g);assert.ok(g.serve());
-  assert.equal(g.profile.story.served,0);assert.ok(!g.shortShiftAvailable);
-  assert.equal(g.target,li);cookOrder(g);assert.ok(g.serve());
-  assert.ok(g.shortShiftAvailable);assert.equal(g.profile.story.served,1);
-  const resumed=start(signature,2,mode,1);
-  assert.ok(!resumed.target.special&&resumed.shortShiftAvailable);
+  assert.ok(g.selectCustomer(friend.id));cookOrder(g);assert.ok(g.serve());
+  assert.equal(g.profile.story.served,0);assert.equal(g.roster.done,1);
+  assert.equal(g.target,li);assert.ok(g.profile.wallet>0);
+  const resumed=reopen(g.profile);
+  assert.equal(resumed.profile.wallet,g.profile.wallet);
+  assert.equal(resumed.roster.left,3);
+  assert.deepEqual(resumed.target.recipe,li.recipe);
+  for(const place of [0,2,3]){
+   assert.equal(resumed.target.place,place);
+   assert.equal(resumed.target.special,undefined);
+   assert.ok(!resumed.settleService());
+   cookOrder(resumed);assert.ok(resumed.serve());
+   assert.equal(resumed.profile.story.served,1);
+   assert.equal(resumed.ended,place===3);
+  }
+  assert.ok(resumed.soldOut);assert.ok(resumed.settleService());
   assert.equal(resumed.profile.story.signature,signature);
+  assert.equal(resumed.profile.story.step,3);
  });
 }
+
+test('a v1 save with Li already paid still has one unpaid house special',()=>{
+ const g=start('egg',2,'tianjin',1);
+ assert.equal(g.roster.done,1);assert.equal(g.target.special,'egg');
+ const recipe={...g.target.recipe};
+ cookOrder(g,{...recipe,cilantro:1});assert.ok(!g.serve());
+ const resumed=reopen(g.profile);
+ assert.equal(resumed.roster.left,3);assert.equal(resumed.target.special,'egg');
+ assert.deepEqual(resumed.target.recipe,recipe);
+ cookOrder(resumed);assert.ok(resumed.serve());assert.ok(!resumed.ended);
+ assert.equal(reopen(resumed.profile).target.place,2);
+});
 
 test('snap consumes two actual portions, requires a horizontal sweep and cannot repeat or cross tickets',()=>{
  for(const side of [1,-1]){
@@ -108,11 +137,20 @@ test('two taps still work. Only clean specials earn the extra coin',()=>{
  assert.ok(!finish(burned).special);
 });
 
-test('the chosen recipe repeats in free play without changing the 90-second deck or the tutorial',()=>{
- const g=start('crisp',6);
- for(let n=1;n<=8;n++){
-  assert.equal(g.target.special,n%4?undefined:'crisp');
-  cookOrder(g);assert.ok(g.serve());
+test('the chosen recipe gets one place per free-play day and none in rush or practice',()=>{
+ let g=start('crisp',6);
+ for(const count of [6,7,8,6]){
+  assert.equal(g.roster.total,count);
+  for(let n=1;n<=count;n++){
+   assert.equal(g.target.special,n===4?'crisp':undefined);
+   if(n===4)assert.equal(g.target.recipe.crisp,2);
+   if(Object.entries(g.target.recipe).some(([id,amount])=>g.inventory.stock[id]<amount)){
+    assert.ok(g.inventory.request());g.inventory.tick(g.inventory.refillSeconds);
+   }
+   cookOrder(g);assert.ok(g.serve());
+  }
+  assert.ok(g.soldOut&&g.ended);assert.ok(g.settleService());
+  g=reopen(g.profile);
  }
  for(const run of [Game.rushHour('classic'),new Game(()=>.2,g.profile,true)]){
   run.started=true;run.newCustomer();assert.equal(run.target.special,undefined);

@@ -2,11 +2,12 @@ import {claySeam,handoffPose,paintBust} from './clay.js';
 import {inHerbTray,serviceBadge,showReview} from '../ui.js';
 import {regularReply} from '../systems/regulars.js';
 import {stampName,receiptParts} from '../systems/receipt.js';
-import {storyProgress} from '../systems/neighborhood.js';
+import {storyProgress,serviceTitle,servicePlan} from '../systems/neighborhood.js';
 import {Cooking,Game,Food,foods,customerComment} from '../systems/game.js';
 import {getLanguage,foodLabel,t} from '../i18n.js';
 import {coatingReview,coatingStatus,serviceLine,serviceStats,rushGoalText,Rect,stationRect,toolRect,toolIds,tutorialStepCount,nextAction,ticketHeader,ticketMark,ingredientStatus,clawGeometry} from '../ui.js';
 import type {Scene} from './scene.js';
+import {paintClaw,paintDelivery,phoneSlapPoint} from './errands.js';
 
 // Render the same working griddle and guests in a taller arrangement. The inverse
 // of each drawing transform sends finger positions into the normal cooking logic.
@@ -31,6 +32,11 @@ function trayCells(g:Game){
   const span=columns===4&&i>=12?2:1,w=700/columns*span;
   return {id,x:10+(i%columns)*w,y:852+Math.floor(i/columns)*123,w,h:122};
  });
+}
+function phoneFoodRect({id,x,y,w}:Rect&{id:Food}){
+ const aspect=id==='batter'?1.14:id==='egg'?1.56:id==='sweet'||id==='chili'?1.12:3.3;
+ const h=aspect<2?88:80,fw=Math.min(w-10,h*aspect);
+ return {id,x:x+(w-fw)/2,y:y+3+(90-h)/2,w:fw,h};
 }
 export function phoneHerbHit(g:Game,id:Food,x:number,y:number){
  const cell=trayCells(g).find(box=>box.id===id);
@@ -57,9 +63,13 @@ export function portraitPull(g:Game,x:number,y:number){
 }
 export function portraitPoint(g:Game,x:number,y:number){
  if(g.tutorial&&contains(skipBox,x,y))return {x:172,y:259};
- if(g.theft&&!g.swatterActive&&!g.theft.slapped&&contains(clawBox,x,y)){
-  const claw=clawGeometry(g);
-  if(claw)return {x:claw.hx,y:claw.hy};
+ if(g.theft&&!g.ended&&!g.swatterActive&&!g.theft.slapped){
+  if(contains(clawBox,x,y))return phoneSlapPoint;
+  if(y>=850){
+   const tray=trayCells(g).find(r=>r.id===g.theft!.food);
+   const p=tray&&clawGeometry(g,phoneFoodRect(tray),!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+   if(p&&Math.hypot(x-p.hx,y-p.hy)<31)return phoneSlapPoint;
+  }
  }
  if(contains(guests,x,y))return mapPoint(guests,streetCrop,x,y);
  const area=phoneGriddle(g);
@@ -92,15 +102,20 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  c.fillStyle='#4c3022';c.fillRect(0,0,720,1360);
  const stats=serviceStats(g,action.step,zh);
  if(g.rush)stats[0][0]=rushGoalText(g,zh);
+ else if(g.roster)stats[0][0]=serviceTitle(g.roster.plan.phase,zh)+' '+g.roster.totalLabel;
  else if(g.story)stats[0][0]=storyProgress(g.profile.story,zh);
  stats.forEach(([title,value],i)=>{
-  label(title,107+202*i,29,20,185,'#f5c885');
-  label(value,107+202*i,65,32,186,i===1&&!g.tutorial&&g.time<15?'#ffa080':'#fff2d2');
+  const last=i===1&&g.roster&&g.roster.left<=1;
+  if(last)box(212,5,195,71,'#ffe199',14);
+  label(title,107+202*i,29,20,185,last?'#8e3918':'#f5c885');
+  label(value,107+202*i,65,32,186,last?'#66280e':i===1&&!g.tutorial&&g.time<15?'#ffa080':'#fff2d2');
  });
  patch(streetCrop,guests);
- if(g.theft&&!g.swatterActive){
+ if(g.theft&&!g.ended&&!g.swatterActive){
   box(clawBox.x,clawBox.y,clawBox.w,clawBox.h,g.theft.slapped?'#44673e':'#ae4225');
-  label(g.theft.slapped?'夹子收好啦':'快点夹子！ '+g.theft.remaining.toFixed(1),360,212,27,299);
+  view.ctx=c;
+  try{view.foodArt(g.theft.food,210,174,58,51);}finally{view.ctx=source.getContext('2d')!;}
+  label(g.theft.slapped?'夹子收好啦':'快点夹子！ '+g.theft.remaining.toFixed(1),392,212,27,234);
  }else if(g.reaction&&showReview(g)){
   const r=g.reaction;
   const title=r.regular?.earned?regularReply(r.regular,zh):
@@ -140,7 +155,10 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  }
  // Leave the order strip visible as a customer reacts and the next order arrives.
  box(0,245,720,83,'#fff1d5',0);
- if(g.target){
+ if(g.soldOut&&g.profile.days>g.regularDay){
+  const next=servicePlan(g.profile);
+  label((zh?'明天 · ':'Tomorrow · ')+serviceTitle(next.phase,zh)+' · '+next.total+(zh?' 位':' guests'),360,296,28,652,'#315d42');
+ }else if(g.target){
   const cells=portraitTicketCells(g);
   if(!cells.length)label(zh?'摊匀  ›  翻面  ›  折饼递出':'Spread  ›  Flip  ›  Fold and serve',428,296,26,524,'#876134');
   const header=ticketHeader(g,zh);
@@ -162,7 +180,7 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  }
  const status=phoneHeat(p,zh,view.pressing),coat=coatingStatus(p,zh),sauce=coat?.text;
  const warning=p.heat>=p.scorchAt-8;
- const width=g.tutorial?518:g.shortShiftAvailable?465:684;
+ const width=g.tutorial?518:684;
  const firstPour=g.rush&&!g.rushLive&&p.stage==='empty';
  const detail=firstPour?(zh?'按下面糊壶开表，拖到锅里绕一圈':'Press the jug to start, then circle the griddle'):
   view.toastAge>0&&view.toast&&(!g.tutorial||view.toastAge>1.2)?view.toast:action.detail;
@@ -192,17 +210,23 @@ export function drawPortrait(canvas:HTMLCanvasElement,view:Scene,g:Game){
  const wood=view.background,seam=Math.round(wood.naturalHeight*claySeam);
  c.drawImage(wood,0,seam,wood.naturalWidth,wood.naturalHeight-seam,0,850,720,510);
  c.fillStyle='#50261147';c.fillRect(0,850,720,510);
- const trays=trayCells(g);
- for(const cell of trays){
+ const trays=trayCells(g),rects=trays.map(phoneFoodRect);
+ for(const [i,cell] of trays.entries()){
   const {id,x,y,w}=cell,focus=action.focus.includes('food:'+id);
-  const aspect=id==='batter'?1.14:id==='egg'?1.56:id==='sweet'||id==='chili'?1.12:3.3;
-  const h=aspect<2?88:80,fw=Math.min(w-10,h*aspect);
   if(focus)box(x+3,y+1,w-6,119,'#ffcb6daa',16);
-  view.drawPhoneFood(c,g,id,{x:x+(w-fw)/2,y:y+3+(90-h)/2,w:fw,h},focus);
+  view.drawPhoneFood(c,g,id,rects[i],focus);
   const empty=!g.inventory.stock[id];
   const plaque=Math.min(w-14,164);
   box(x+(w-plaque)/2,y+92,plaque,28,focus?'#ffde92':'#472719e5',12);
   label(empty?(zh?'补货':'Restock'):foodLabel(id,g.profile.mode==='tianjin'),x+w/2,y+114,21,plaque-10,focus?'#50311c':empty?'#ffc9ad':'#fff4da');
  }
  if(action.key==='双料连撒'&&!g.paused)view.drawHerbLink(c,trays.filter(r=>r.id==='scallion'||r.id==='cilantro'));
+ if(g.theft||g.inventory.refill||g.inventory.delivery){
+  c.save();c.beginPath();c.rect(0,850,720,510);c.clip();view.ctx=c;
+  try{
+   paintDelivery(view,g,rects);
+   const target=rects.find(r=>r.id===g.theft?.food);
+   if(target)paintClaw(view,g,target);
+  }finally{view.ctx=desktop;c.restore();}
+ }
 }

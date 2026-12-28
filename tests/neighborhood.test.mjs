@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../dist/js/systems/game.js';
 import {restoreProfile,freshProfile} from '../dist/js/systems/progress.js';
-import {readNeighborhood,storyCount,storyIntro,storyProgress,storyGuest} from '../dist/js/systems/neighborhood.js';
+import {readNeighborhood,storyCount,serviceIntro,storyProgress,storyGuest} from '../dist/js/systems/neighborhood.js';
 import {ingredientStatus,ticketHeader,ticketMark} from '../dist/js/ui.js';
 import {cookOrder} from './cook-order.mjs';
 
@@ -13,31 +13,37 @@ function open(profile){
 }
 
 for(const signature of ['egg','crisp'])for(const mode of ['classic','tianjin']){
- test('serve all five shifts through the griddle · '+signature+' / '+mode,()=>{
+ test('serve five story chapters over six complete mornings · '+signature+' / '+mode,()=>{
   let profile={...freshProfile(),mode};
-  for(const [i,count] of [4,1,3,2,3].entries()){
-   if(i===3)profile.story.signature=signature;
+  for(const [i,slots] of [[0,1],[2,3],[0],[0,1,2],[0,1],[0,1,2]].entries()){
+   const step=Math.max(1,i),total=i+2;
+   if(step===2||step===4)profile.story.signature=signature;
    const g=open(profile);
-   assert.equal(g.story.step,i+1);
-   assert.equal(g.spawn,i===2?3:9);
-   for(let slot=0;slot<count;slot++){
-    const guest=g.target;
-    assert.equal(guest.storySlot,slot);
-    if(i===0&&slot===2||i===1){
+   assert.equal(g.story.step,step);assert.equal(g.roster.total,total);
+   assert.equal(g.spawn,step===3?3:9);
+   assert.match(serviceIntro(profile,false),/Auto-close/);
+   for(let place=0;place<total;place++){
+    const guest=g.target,slot=slots[place];
+    assert.equal(guest.place,place);assert.equal(guest.storySlot,slot);
+    if(step===1&&slot===2||step===2&&slot===0){
      assert.equal(guest.look,2);assert.equal(guest.noCilantro,true);
-     assert.match(storyGuest(i+1,slot,false),/Mr Li/);
+     assert.match(storyGuest(step,slot,false),/Mr Li/);
      assert.equal(guest.recipe.scallion,1);
     }
-    if(i>=3)assert.equal(guest.recipe[signature],2);
-    assert.ok(!g.story.settle());
+    if(step>=4&&slot!==undefined)assert.equal(guest.recipe[signature],2);
+    if(Object.entries(guest.recipe).some(([id,n])=>g.inventory.stock[id]<n)){
+     assert.ok(g.inventory.request());g.inventory.tick(g.inventory.refillSeconds);
+    }
+    assert.ok(!g.settleService());
     cookOrder(g);assert.ok(g.serve());
-    assert.equal(storyCount(profile.story),slot+1);
+    assert.equal(storyCount(profile.story),slots[0]+Math.min(place+1,slots.length));
+    assert.equal(g.ended,place===total-1);
    }
-   assert.equal(g.story.complete,true);
-   assert.match(storyIntro(profile.story,false),/Goal met/);
-   assert.ok(g.story.settle());assert.ok(!g.story.settle());
-   assert.equal(profile.story.step,i+2);assert.equal(profile.story.served,0);
-   assert.ok(g.story.report(true).length>0);
+   assert.equal(g.story.complete,i>0);assert.ok(g.soldOut);
+   assert.ok(g.settleService());assert.ok(!g.settleService());
+   assert.equal(profile.days,i+2);assert.equal(profile.story.step,i+1);
+   assert.equal(profile.story.served,i===0?3:0);
+   if(i>0)assert.ok(g.story.report(true).length>0);
    profile=restoreProfile(JSON.stringify(profile));
   }
   assert.equal(open(profile).story,undefined);
@@ -55,13 +61,13 @@ test('interrupted shifts keep only accepted orders, even across a reload and pan
  assert.ok(g.selectCustomer(g.customers[2].id));assert.equal(g.activePan,0);
  g.paused=true;assert.equal(g.serve(),false);assert.equal(profile.story.served,0);
  g.paused=false;assert.ok(g.serve());assert.equal(profile.story.served,4);
- assert.equal(g.story.settle(),false);
+ assert.equal(g.settleService(),false);
  const next=open(restoreProfile(JSON.stringify(profile)));
  next.newCustomer();next.newCustomer();
  assert.deepEqual(next.customers.map(c=>c.storySlot),[0,1,undefined]);
  next.selectCustomer(next.customers[2].id);cookOrder(next);assert.ok(next.serve());
  assert.equal(next.profile.story.served,4);
- assert.equal(next.story.settle(),false);
+ assert.equal(next.settleService(),false);
 });
 
 test('wrong, refused and abandoned orders return without a free chapter',()=>{
@@ -72,10 +78,13 @@ test('wrong, refused and abandoned orders return without a free chapter',()=>{
  cookOrder(g);g.cooking.heat=0;
  assert.ok(!g.serve());assert.equal(g.target.storySlot,0);
  g.target.patience=.001;g.tick(.1);
- assert.ok(!g.story.settle());assert.equal(profile.story.served,0);
+ assert.ok(!g.settleService());assert.equal(profile.story.served,0);
  if(!g.target)g.newCustomer();
  assert.equal(g.target.storySlot,0);
- cookOrder(g);assert.ok(g.serve());assert.ok(g.story.settle());
+ cookOrder(g);assert.ok(g.serve());assert.ok(g.story.complete);
+ assert.equal(g.roster.left,3);assert.ok(!g.settleService());
+ for(let i=0;i<3;i++){cookOrder(g);assert.ok(g.serve());}
+ assert.ok(g.soldOut);assert.ok(g.settleService());
  assert.equal(profile.story.step,3);
 });
 
@@ -93,10 +102,11 @@ test('day counter, practice, malformed data and old saves cannot auto-complete t
 });
 
 test('ticket keeps both special requests while each missing, correct or extra food has a distinct mark',()=>{
- const g=open(freshProfile());
+ let g=open(freshProfile());
  assert.match(ticketHeader(g,true).bottom,/还缺 3/);
  cookOrder(g);assert.equal(ticketHeader(g,false).bottom,'All set');g.serve();
- cookOrder(g);g.serve();
+ cookOrder(g);assert.ok(g.serve());assert.ok(g.settleService());
+ g=open(restoreProfile(JSON.stringify(g.profile)));
  assert.equal(ticketHeader(g,true).bottom,'不要香菜');
  cookOrder(g);g.serve();
  assert.deepEqual(ticketHeader(g,false),{top:'Double egg',bottom:'No cilantro',alert:true});

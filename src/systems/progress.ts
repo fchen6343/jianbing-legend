@@ -1,3 +1,4 @@
+import {CounterSave,servicePlan} from './neighborhood.js';
 import {Neighborhood,readNeighborhood} from './neighborhood.js';
 import {GoalRecord,readGoal} from './closing.js';
 import {RegularBook,freshRegulars,readRegulars,validRegulars} from './regulars.js';
@@ -8,6 +9,8 @@ export type KitchenTool=typeof kitchenTools[number];
 export interface Profile {
  tomorrow?:GoalRecord;
  firstTraceSeen?:boolean;
+ counter?:CounterSave;
+ carryStreak?:number;
  regulars:RegularBook;
  version:1;story:Neighborhood;recordStreak:number;brushSetting:1|2|3;kitchenOwned:KitchenTool[];kitchenEnabled:KitchenTool[];wallet:number;shop:boolean;owned:string[];equipped:string[];festival:Festival;events:Record<Festival,number>;mode:Mode;days:number;tutorial:boolean;rotorOwned:boolean;rotorOn:boolean;warmerOwned:boolean;warmerOn:boolean;panCount:number;flipperOwned:boolean;flipperOn:boolean;
 }
@@ -26,6 +29,11 @@ export function freshProfile():Profile{return {version:1,firstTraceSeen:false,st
  regulars:freshRegulars(),
 };}
 export function restoreProfile(raw:string|null):Profile{const p=freshProfile();try{const v=JSON.parse(raw||'null');if(!v||v.version!==1)return p;p.firstTraceSeen=v.firstTraceSeen!==false;const n=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)?Math.min(1e8,Math.max(0,Math.floor(x))):0;p.story=readNeighborhood(v.story);p.brushSetting=v.brushSetting===1||v.brushSetting===3?v.brushSetting:2;p.kitchenOwned=kitchenTools.filter(id=>Array.isArray(v.kitchenOwned)&&v.kitchenOwned.includes(id));p.kitchenEnabled=p.kitchenOwned.filter(id=>Array.isArray(v.kitchenEnabled)&&v.kitchenEnabled.includes(id));p.wallet=n(v.wallet);p.recordStreak=n(v.recordStreak);p.panCount=Math.min(3,Math.max(1,n(v.panCount)));p.flipperOwned=v.flipperOwned===true;p.flipperOn=p.flipperOwned&&v.flipperOn===true;p.rotorOwned=v.rotorOwned===true;p.rotorOn=p.rotorOwned&&v.rotorOn===true;p.warmerOwned=v.warmerOwned===true;p.warmerOn=p.warmerOwned&&v.warmerOn===true;p.shop=v.shop===true;p.days=Math.max(1,n(v.days));p.tutorial=v.tutorial===true;p.mode=v.mode==='tianjin'?'tianjin':'classic';p.festival=['spring','dragon','autumn'].includes(v.festival)?v.festival:'spring';p.owned=Array.isArray(v.owned)?[...new Set<string>(v.owned.filter((id:unknown)=>decorations.some(d=>d.id===id)))]:[];p.equipped=Array.isArray(v.equipped)?[...new Set<string>(v.equipped.filter((id:string)=>p.owned.includes(id)))]:[];for(const f of ['spring','dragon','autumn'] as Festival[])p.events[f]=n(v.events?.[f]);
+ if(v.counter&&typeof v.counter==='object'){
+  const plan=servicePlan({...p,counter:v.counter}),extra=plan.bits&plan.extraMask;
+  if(extra||plan.origin!==p.days)p.counter={day:p.days,phase:plan.phase,extra,origin:plan.origin};
+ }
+ if(n(v.carryStreak))p.carryStreak=Math.min(p.recordStreak,n(v.carryStreak));
  p.regulars=readRegulars(v.regulars,p.days);
  const tomorrow=readGoal(v.tomorrow);
  if(tomorrow)p.tomorrow=tomorrow;
