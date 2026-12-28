@@ -2,8 +2,10 @@ import {Mode,Profile,freshProfile,patienceMultiplier,rewardService} from './prog
 import {RushRun,rushCall} from './rush.js';
 import {Pace} from './pace.js';
 import {OrderDeck} from './orders.js';
-import {StoryShift,storyCount,specialRecipe,Special} from './neighborhood.js';
+import {StoryShift,storyCount,openingRecipe,specialRecipe,Special} from './neighborhood.js';
+import {RegularVisit,RegularPlan,RegularReceipt,regularPlan,regularTicket,recordRegular} from './regulars.js';
 import {tickRotor} from './equipment.js';
+import {ShiftLedger,GoalRecord,checkCookingGoal} from './closing.js';
 import {OrderReceipt,OpeningMove,StampLevel,moveTip,priceOrder,streakStamp} from './receipt.js';
 import {foodLabel,getLanguage} from '../i18n.js';
 export const foods = [
@@ -15,12 +17,26 @@ const ticketPrice=(recipe:Recipe)=>8+Object.values(recipe).reduce((sum,n)=>sum+(
 export type Stage='empty'|'batter'|'egg'|'flipped'|'folding'|'folded'|'bagged';
 export function stockCapacity(id:Food){return id==='egg'?12:8;}
 export class Inventory {
- constructor(readonly refillSeconds=5){}
+ constructor(readonly refillSeconds=5,private ledger?:ShiftLedger){}
  stock=Object.fromEntries(foods.map(([id])=>[id,stockCapacity(id)])) as Record<Food,number>;
  refill=0; refillFoods:Food[]=[];
- take(id:Food,n=1){if(this.stock[id]<n)return false;this.stock[id]-=n;return true;}
+ take(id:Food,n=1,source?:Cooking|'theft'){
+  if(!Number.isInteger(n)||n<1||this.stock[id]<n)return false;
+  this.stock[id]-=n;this.ledger?.take(id,n,source);return true;
+ }
  request(){if(this.refill || !foods.some(([id])=>this.stock[id]<stockCapacity(id)))return false;this.refillFoods=foods.filter(([id])=>this.stock[id]<stockCapacity(id)).map(([id])=>id);this.refill=this.refillSeconds;return true;}
- tick(dt:number){if(this.refill>0){this.refill=Math.max(0,this.refill-dt);if(!this.refill)for(const [id] of foods)this.stock[id]=stockCapacity(id);}}
+ tick(dt:number){
+  if(this.refill<=0)return;
+  this.refill=Math.max(0,this.refill-dt);
+  if(this.refill)return;
+  const delivered:Recipe={};
+  for(const [id] of foods){
+   const amount=stockCapacity(id)-this.stock[id];
+   if(amount>0)delivered[id]=amount;
+   this.stock[id]=stockCapacity(id);
+  }
+  this.ledger?.restock(delivered);
+ }
 }
 export interface EggLayer {
  x:number;y:number;age:number;spread:number;broken:boolean;loaded:boolean;pickedFor?:number;
@@ -179,7 +195,7 @@ export class Cooking {
   else if(id==='scallion'||id==='sesame'||id==='cilantro'){if(this.stage!=='egg'&&this.stage!=='flipped')return '摊开饼后再撒料';}
   else if(this.stage!=='flipped')return autoFlip?'摊匀所有鸡蛋后自动翻面':'先加鸡蛋，用铲子翻面';
   if((this.ingredients[id]||0)>=5)return '每种最多五份';
-  if(!inventory.take(id))return '用完了，叫右侧老板补货';
+  if(!inventory.take(id,1,this))return '用完了，叫右侧老板补货';
   this.ingredients[id]=(this.ingredients[id]||0)+1;
   if(id==='batter')this.stage='batter';
   if(id==='sweet'||id==='chili'){
@@ -213,7 +229,7 @@ export class Cooking {
   held.open=Math.min(1,Math.abs(x-this.eggGrabX)/42);
   if(held.open<1)return false;
   // Stock and recipe change together only after a complete manual opening.
-  if(!inventory.take('egg')){this.heldEgg=null;this.releaseEgg();return false;}
+  if(!inventory.take('egg',1,this)){this.heldEgg=null;this.releaseEgg();return false;}
   const first=this.eggLayers[0];
   this.twoFreshEggs=this.eggLayers.length===1&&!first.broken&&!this.releasedStrokes.get(first)?.broken;
   this.ingredients.egg=(this.ingredients.egg||0)+1;this.underside.egg=(this.underside.egg||0)+1;
@@ -408,8 +424,12 @@ export class Cooking {
  }
  flip(requiredEggs=1,complete=false){if(!this.canFlip(requiredEggs,complete))return false;this.endStroke();this.stage='flipped';this.flippedFor=0;return true;}
  canFold(){return this.stage==='flipped'&&!this.heldEgg;}
+ // Visual hand position belongs to this pancake, including after release.
+ foldGrip=0;
+ foldRevision=0;
  fold(){
   if(!this.canFold())return false;
+  this.foldGrip=0;this.foldRevision++;
   this.stage='folding';this.rollingBack=false;this.foldProgress=0;this.releaseFold();this.endStroke();return true;
  }
  beginFold(x:number,y:number){
@@ -417,6 +437,7 @@ export class Cooking {
   const h=foldTarget;
   if(Math.abs(x-h.x)>h.w/2||Math.abs(y-h.y)>h.h/2)return false;
   if(this.stage!=='folding'&&!this.fold())return false;
+  this.foldGrip=Math.max(-1,Math.min(1,(x-foldTarget.x)/92));
   this.rollingBack=false;this.foldDragging=true;this.foldGrab={x,y};this.foldProgress=0;return true;
  }
  pullFold(x:number,y:number){
@@ -467,7 +488,7 @@ export const foldTarget={x:640,y:572,tx:640,ty:470,w:252,h:58} as const;
 export function isPlain(recipe:Recipe){
  return !foods.some(([id])=>id!=='batter'&&recipe[id]);
 }
-export interface Customer {special?:Special;storySlot?:number;id:number;look:number;recipe:Recipe;patience:number;max:number;noCilantro:boolean;}
+export interface Customer {regular?:RegularVisit;special?:Special;storySlot?:number;id:number;look:number;recipe:Recipe;patience:number;max:number;noCilantro:boolean;}
 function recipeFeedback(expected:Recipe,actual:Recipe){
  const differences=foods.flatMap(([id])=>{
   const count=(expected[id]||0)-(actual[id]||0);
@@ -529,17 +550,21 @@ export class Game {
  private orderTime=0;
  get rushSpeed(){return this.rush?.speedBonus(this.orderTime)??0;}
  crafted=0;
+ coatingOrders=0;
  swept=0;
  static rushHour(mode:Mode,best=0,trail:string|null=null){
   // Keep the challenge identical for new players and owners of three griddles.
   const guest=freshProfile();guest.mode=mode;
   const run=new Game(Math.random,guest);
+  run.inventory=new Inventory();
   run.rush=new RushRun(mode);run.time=run.rush.duration;
   run.pace=new Pace(mode,best,trail);
   return run;
  }
- reaction:{craft:ReturnType<typeof craftResult>;shout:string;points:number;customer:Customer;actual:Recipe;taste:Taste;earned:number;bonus:number;receipt:OrderReceipt;stamp:StampLevel;slot:number;age:number}|null=null;
+ goalWon?:GoalRecord;
+ reaction:{goalHit?:boolean;regular?:RegularReceipt;craft:ReturnType<typeof craftResult>;shout:string;points:number;customer:Customer;actual:Recipe;taste:Taste;earned:number;bonus:number;receipt:OrderReceipt;stamp:StampLevel;slot:number;age:number}|null=null;
  inventory:Inventory;
+ readonly ledger=new ShiftLedger();
  cleanServed=0;
  movesEarned=0;
  catches=0;
@@ -597,15 +622,29 @@ export class Game {
  closedEarly=false;
 
  pans:Cooking[]=[];activePan=0;private panOrders:number[]=[];
+ // Reservations only belong to pancakes already on an iron. Empty pan
+ // previews use the remaining queue without promising one guest twice.
+ private departedOrders=new WeakSet<Cooking>();
+ panTickets(){
+  const seats=this.pans.map((pan,i)=>i===this.activePan?this.target:
+   pan.stage!=='empty'?this.customers.find(c=>c.id===this.panOrders[i]):undefined);
+  const free=this.customers.filter(c=>!seats.includes(c));
+  return this.pans.map((pan,index)=>{
+   const preview=pan.stage==='empty'&&index!==this.activePan;
+   const customer=preview?free.shift():seats[index];
+   return {pan,index,customer,preview:preview&&!!customer,departed:this.departedOrders.has(pan)};
+  });
+ }
  get cooking(){return this.pans[this.activePan];}
  set cooking(p:Cooking){this.pans[this.activePan]=p;}
  switchPan(index:number){
   if(!this.started||this.ended||this.paused||this.tutorial||!Number.isInteger(index)||!this.pans[index]||index===this.activePan)return false;
+  const chosen=this.panTickets()[index].customer;
   this.cooking.endStroke();this.cooking.releaseFold();this.cooking.releaseEgg();
-  this.panOrders[this.activePan]=this.cooking.stage==='empty'?0:this.next;
+  this.panOrders[this.activePan]=this.cooking.stage==='empty'?0:this.target?.id??0;
   this.activePan=index;
-  const old=this.panOrders[index];
-  this.next=this.customers.find(c=>c.id===old)?.id??this.freeCustomer()?.id??0;
+  this.panOrders[index]=0; // The active order now lives in next.
+  this.next=chosen?.id??this.freeCustomer()?.id??0;
   return true;
  }
  customers:Customer[]=[]; time=150; money=0; served=0; streak=0; bonusPoints=0; bestStreak=0; lost=0; ratings:number[]=[]; ended=false; started=false; paused=false; next=0; serial=0; spawn=0; theftIn=15; openingCompleted=0; theft:{customer:number;food:Food;remaining:number;slapped:boolean;reach?:number}|null=null; message='开摊啦！点击顾客接单，照着订单做一张热煎饼。';
@@ -613,11 +652,15 @@ export class Game {
  private plainPending=false;
  private colleaguePending=false;
  private houseRegulars=false;
+ readonly regularDay:number;
+ private readonly regularPlan?:RegularPlan;
  readonly story?:StoryShift;
  static openStall(profile:Profile,random=Math.random){
   return new Game(random,profile,false,profile.story.step===1,true);
  }
  constructor(public random=Math.random,public profile:Profile=freshProfile(),public tutorial=false,private openingService=false,storyMode=false){
+ this.regularDay=profile.days;
+ if(storyMode&&!tutorial)this.regularPlan=regularPlan(profile);
  this.deck=new OrderDeck(random);
  this.houseRegulars=storyMode&&!tutorial&&profile.story.step===6;
  this.colleaguePending=storyMode&&!tutorial&&profile.story.step===2&&profile.story.served===0;
@@ -632,7 +675,7 @@ export class Game {
  }
  if(openingService)this.time=240;
  if(tutorial)this.time=180;
- this.inventory=new Inventory(!tutorial&&profile.kitchenEnabled.includes('supplyCart')?3:5);
+ this.inventory=new Inventory(!tutorial&&profile.kitchenEnabled.includes('supplyCart')?3:5,tutorial?undefined:this.ledger);
  this.pans=Array.from({length:tutorial?1:profile.panCount},()=>this.newPan());}
  newPan():Cooking{
   const enabled=this.profile.kitchenEnabled;
@@ -681,10 +724,12 @@ export class Game {
   if(left)parts[id]=left;else delete parts[id];
   if(id==='crisp'&&left<2)this.cooking.snappedFor=0;
   // Anything that has touched the griddle stays out of the fresh tray.
+  this.ledger.remove(this.cooking,id);
   return true;
  }
  discard(){
   if(!this.started||this.paused||this.ended||this.cooking.stage==='empty')return false;
+  this.ledger.discard(this.cooking);
   this.cooking=this.newPan();
   // Rush has no supply button. A retry never resets the clock or the ticket.
   if(this.rush)this.inventory=new Inventory();
@@ -723,12 +768,7 @@ export class Game {
  makeRecipe():Recipe{
  if(this.rush)return this.rush.nextRecipe();
  if(this.tutorial)return {batter:1,egg:1,sweet:1,crisp:1};
- if(this.guidedOrder){
-  const recipe:Recipe={batter:1,egg:this.openingCompleted===3?2:1,sweet:1,crisp:1};
-  if(this.openingCompleted>=1)recipe.scallion=1;
-  if(this.openingCompleted===1)recipe.cilantro=1;
-  return recipe;
- }
+ if(this.guidedOrder)return openingRecipe(this.openingCompleted);
  return this.deck.next(this.profile.days,this.profile.mode);
  }
  newCustomer(keepSchedule=false){
@@ -748,10 +788,14 @@ export class Game {
  const visiting=slot===undefined&&(this.colleaguePending||this.houseRegulars&&this.serial%4===3);
  if(visiting)this.colleaguePending=false;
  const signature=visiting||(special&&(this.story?.step??0)>=4)?this.profile.story.signature:undefined;
- const recipe:Recipe=firstPlain?{batter:1}:special?.recipe??(visiting?specialRecipe(this.profile.story.signature):this.makeRecipe());
- if(firstPlain||special||visiting||this.guidedOrder)this.deck.remember(recipe);
- const look=special?.look??(visiting&&this.story?.step===2?0:this.guidedOrder?[1,0,2,1][this.openingCompleted]:(this.serial+1)%3);
- const max=100*patienceMultiplier(this.profile);const c:Customer={id:++this.serial,look,storySlot:slot,special:signature,recipe,patience:max,max,noCilantro:!recipe.cilantro&&!isPlain(recipe)&&(this.rush?!!recipe.egg&&!!recipe.scallion&&this.rush.orders>1:!this.guidedOrder||this.openingCompleted>=2)};if(this.tutorial)c.noCilantro=true;this.customers.push(c);if(!this.next||(this.cooking.stage==='empty'&&this.panOrders.some((id,i)=>i!==this.activePan&&id===this.next)))this.next=c.id;}
+ const regular=this.regularPlan&&!firstPlain&&!visiting?regularTicket(this.profile,this.regularPlan,slot,this.customers):undefined;
+ const recipe:Recipe=firstPlain?{batter:1}:special?.recipe??regular?.recipe??(visiting?specialRecipe(this.profile.story.signature):this.makeRecipe());
+ if(firstPlain||special||visiting||regular||this.guidedOrder)this.deck.remember(recipe);
+ const look=special?.look??regular?.look??(visiting&&this.story?.step===2?0:this.guidedOrder?[1,0,2,1][this.openingCompleted]:(this.serial+1)%3);
+ const max=100*patienceMultiplier(this.profile);const c:Customer={id:++this.serial,look,storySlot:slot,special:signature,recipe,patience:max,max,noCilantro:!recipe.cilantro&&!isPlain(recipe)&&(this.rush?!!recipe.egg&&!!recipe.scallion&&this.rush.orders>1:!this.guidedOrder||this.openingCompleted>=2)};
+ if(this.tutorial)c.noCilantro=true;
+ if(regular)c.regular=regular.visit;
+ this.customers.push(c);if(!this.next||(this.cooking.stage==='empty'&&this.panOrders.some((id,i)=>i!==this.activePan&&id===this.next)))this.next=c.id;}
 
  canSwitchMode(){return !this.started||this.ended;}
  switchMode(mode:Mode){if(mode===this.profile.mode)return true;if(!this.canSwitchMode()){this.message='收摊后可以切换模式';return false;}this.profile.mode=mode;for(const c of this.customers){c.recipe=this.makeRecipe();c.noCilantro=(!this.guidedOrder||this.openingCompleted>=2)&&!c.recipe.cilantro;}this.message='模式已切换，顾客已重新点单';return true;}
@@ -764,7 +808,7 @@ export class Game {
   if(!this.customers.some(c=>c.id===id))return false;
   const reserved=this.panOrders.findIndex((order,i)=>i!==this.activePan&&order===id&&this.pans[i].stage!=='empty');
   if(reserved!==-1)return this.switchPan(reserved);
-  this.next=id;return true;
+  this.next=id;this.departedOrders.delete(this.cooking);return true;
  }
  serve(oneStroke=false){
   const p=this.cooking,c=this.target;
@@ -785,6 +829,7 @@ export class Game {
   if(cleanOrder&&!this.tutorial){
    this.cleanServed++;
    if(oneStroke)this.swept++;
+   if(craft.egg!==null||craft.sauce!==null)this.coatingOrders++;
    if(craft.full)this.crafted++;
    if(!this.rush)this.profile.recordStreak=Math.max(this.profile.recordStreak,this.streak);
   }
@@ -800,7 +845,15 @@ export class Game {
   const shout=this.streak&&oneStroke?(zh?'一笔出餐，趁热拿！':'One sweep, served hot!'):
    this.streak&&(this.rush||this.streak===1||this.streak%3===0||stamp)?rushCall(this.streak,zh):'';
   this.reaction={craft,shout,points,customer:c,actual,taste,earned,bonus,receipt,stamp,slot:this.customers.indexOf(c),age:0};
-  if(!this.tutorial&&!this.rush){this.money+=earned;rewardService(this.profile,earned,accepted);}
+  if(this.regularPlan)this.reaction.regular=recordRegular(this.profile,this.regularPlan,c.regular,correct||refused?taste.doneness:'wrong');
+  if(!this.tutorial&&!this.rush){
+   const won=checkCookingGoal(this,cleanOrder);
+   if(won){this.goalWon=won;this.reaction.goalHit=true;}
+   this.money+=earned;
+   const gift=rewardService(this.profile,earned,accepted);
+   this.ledger.serve(p,receipt,this.servingWarmth<100);
+   if(gift)this.ledger.gift(gift);
+  }
   else if(this.tutorial&&accepted)this.profile.tutorial=true;
   if(accepted)this.story?.record(c);
   if(accepted&&this.guidedOrder){
@@ -868,7 +921,19 @@ export class Game {
  }
  this.spawn-=dt;if(this.customers.length<(this.profile.shop?5:3)&&this.spawn<=0){this.newCustomer();}
  for(const c of this.customers)c.patience-=dt*(c.id===this.next?.valueOf()? .72:.38);
- const leaving=this.customers.filter(c=>c.patience<=0);this.lost+=leaving.length;if(leaving.length)this.streak=0;for(const c of leaving)this.ratings.push(0);this.customers=this.customers.filter(c=>c.patience>0);if(this.theft&&!this.customers.some(c=>c.id===this.theft!.customer))this.theft=null;if(!this.customers.some(c=>c.id===this.next))this.next=this.freeCustomer()?.id||0;
+ if(this.pans.length>1&&this.customers.some(c=>c.patience<=0)){
+  // A cooling or abandoned pancake stays on its original pan. Keep the
+  // notice across pan switches until the cook chooses a replacement.
+  for(const {pan,customer} of this.panTickets()){
+   if(customer&&customer.patience<=0&&pan.stage!=='empty')this.departedOrders.add(pan);
+  }
+ }
+ const leaving=this.customers.filter(c=>c.patience<=0);this.lost+=leaving.length;if(leaving.length)this.streak=0;
+ for(const c of leaving){
+  this.ratings.push(0);
+  if(this.regularPlan&&c.regular)recordRegular(this.profile,this.regularPlan,c.regular,'left');
+ }
+ this.customers=this.customers.filter(c=>c.patience>0);if(this.theft&&!this.customers.some(c=>c.id===this.theft!.customer))this.theft=null;if(!this.customers.some(c=>c.id===this.next))this.next=this.freeCustomer()?.id||0;
  if(!this.guidedOrder)this.theftIn-=dt;if(!this.theft&&this.theftIn<=0&&this.customers.length){const choices=(this.profile.mode==='tianjin'?['crisp','scallion','youtiao'] as Food[]:['crisp','scallion','ham'] as Food[]).filter(id=>this.inventory.stock[id]>0);if(choices.length){this.theft={customer:this.customers[0].id,food:choices[Math.floor(this.random()*choices.length)],remaining:3,slapped:false};if(!this.swatterActive)this.message='有人用夹子偷吃！快点夹子！';}this.theftIn=22+this.random()*18;}
  if(this.theft){
   const attempt=this.theft;
@@ -877,7 +942,8 @@ export class Game {
   if(this.swatterActive&&!attempt.slapped&&attempt.remaining<=swatAt)this.slap();
   if(attempt.remaining<=0){
    if(!attempt.slapped){
-    const id=attempt.food;this.inventory.take(id,Math.min(2,this.inventory.stock[id]));this.message='哎呀，被顺走两份小料！';
+    const id=attempt.food;
+    if(this.inventory.take(id,Math.min(2,this.inventory.stock[id]),'theft'))this.message='哎呀，被顺走两份小料！';
    }
    this.theft=null;
   }

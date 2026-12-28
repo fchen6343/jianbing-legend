@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.23.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
-v0.23.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
+v0.24.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.24.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 
@@ -21,6 +21,8 @@ Existing saves remain valid. A preview or trial never creates a purchase. If an 
   "mode": "classic",
   "days": 1,
   "story": { "step": 1, "served": 0, "signature": "crisp" },
+  "firstTraceSeen": false,
+  "regulars": {"stamps": 0, "lastStampDay": 0, "last": {}},
   "tutorial": false,
   "rotorOwned": false,
   "rotorOn": false,
@@ -66,6 +68,22 @@ The swatter starts unowned on older profiles. Enabled IDs are restricted to owne
 其他键 / Other keys: `jianbing-legend:language`, `jianbing-legend:muted`, `jianbing-legend:last-day`. 最近一天成绩不是完整经营档案。数据只存本浏览器，不跨设备同步。
 The last-day record is not a full game save. Data stays in this browser without cross-device synchronization.
 
+
+## v0.24.0 · 首张引导、熟客和目标 / First circle, regulars and goals
+
+继续使用 v1。旧档没有以下字段时，保留钱包、设备、节日、模式和街坊任务。缺少新字段的老玩家不会看到首张虚线。
+
+| 字段 | 行为 |
+| --- | --- |
+| `firstTraceSeen` | 新档第一次显示虚线时写入本机一次性标记。第一笔正式保存再写入档案，避免只看首页就生成钱包。老档缺省为已看过。 |
+| `regulars.last` | 按 `wang`、`li`、`mei` 保存最近的营业日和结果。只记真正的熟客，其他同造型顾客互不影响。 |
+| `regulars.today` | 可选的指定单记录，包含游戏日、熟客和加料偏好。预览不改变存档。 |
+| `regulars.stamps`、`regulars.lastStampDay` | 累计印章和上次领取日。按游戏内营业日去重，纪念章从总数推算。 |
+| `tomorrow` | 主动记下的一个目标，只保存原因代号和计数。价格、差额、拥有状态与语言即时计算，完成或取消后清除。 |
+
+`jianbing-legend:first-trace-seen` 和 `jianbing-legend:ghost-guide` 分别保存是否显示过和是否允许显示。常驻圆环设置仍使用 `jianbing-legend:ring-guide`。临时锅、短票预览、逐笔试算明细和未完成的当班连对只在当前营业中存在。刷新不恢复正在制作的饼。
+
+Version 1 is unchanged. Older profiles retain their progress and skip the new trail. A one-time browser flag covers visits before the first transaction. Regulars remember the last result per named guest. The claim day prevents a second stamp that business day. Badges derive from the total. A saved goal stores its reason and count. Pan assignments, an unfinished order, the running streak and the detailed cost estimate are local to the current shift.
 
 ## v0.23.0 · 招牌与手势 / House specials and gestures
 

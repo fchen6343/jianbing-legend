@@ -1,10 +1,10 @@
 # 一摊，二翻，三开饭！
 
-[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.23.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
+[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.24.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
 
 ## 先赚第一笔 13 元
 
-1. **摊。** 第一次打开游戏，沿首页铁板的虚线划一圈。中途松手可以接着划，或点「开始营业」继续。营业时可以在空锅上直接绕圈，也能从面糊壶起手。还差一两处就沿发亮的饼边补一划。设置里能关闭摊饼圆环。
+1. **摊。** 新存档沿首页铁板的虚线划一圈，顺逆时针都行，经过的弧段会变绿。虚线只出现一次，老存档不补播。中途松手可以接着划，或点「开始营业」继续。营业时可以在空锅上直接绕圈，也能从面糊壶起手。还差一两处就沿发亮的饼边补一划。设置里可以分别关闭「首张虚线引导」和常驻的摊饼圆环。
 2. **敲。** 拿蛋，在饼面中央敲一下，横拉蛋壳，划回蛋黄。先沿外圈摊开，再补中间。想练手可以等锅面演示动作。
 3. **翻。** 想要手艺奖励就等摊蛋达到 100%。从锅侧向里一铲，或点翻面工具。订单要葱花或香菜时，可以先撒好再翻。
 4. **刷。** 从甜面酱碗拖到饼上，从上到下横着来回刷。亮点提示最后的空白。反复刷同一处不会扣钱，也不能替你刷完其他地方。双酱只要合起来涂满整张饼，并且两种都实际刷过。
@@ -45,6 +45,30 @@
 - **双脆咔嚓**　按住薄脆盘，拖到饼心再横划。天津模式用果篦儿。只点一下只加一份，分两次点也能完成订单。
 
 第一天收摊后能选，第四段试吃前还能改。试吃单完成一份就锁定。招牌动作奖励可和回铲叠加。五段结束后，自由经营每四位客人里有一位会特地点你的招牌。
+
+## 今天谁来吃饼？
+
+开摊前点「今日单」看配料。营业时看带 ★ 的名字。小王赶早班、老李爱吃脆的、小美想拍照。有人上次没等到、吃到焦饼或配料没对上，回来时会提起。自由经营中，满意的熟客下次还会加点料。
+
+配料做对、火候正好，指定单盖一枚印章。每个**游戏营业日**只能领一次，刷新或换菜单不会再领。每集三枚会获得一枚纪念章。练习和早市挑战各自独立。
+
+## 盯三口锅，别忘了翻饼
+
+看头像旁的锅号。空锅先预览排队的顾客。倒入面糊后小票跟着锅走，点已分配的顾客也能直接切回那一口。缺两颗蛋就显示两颗，快焦时先报火候。看到「↻」表示客人走了，选新客人前先对照手里的饼。窄横屏保留头像和锅号，省去名字。
+
+捏住饼底偏左或偏右的位置上拖，先合上靠手的那一边。分开装袋能看见铲子托饼、袋口撑开、饼落进袋里。赶时间时把手指直接拖向顾客，松手后空锅就能接下一张。
+
+## 今晚翻账本
+
+- **做对星**　首个街坊任务需要 75% 的交餐配方和火候都对。以后需要 80%。
+- **准时星**　至少交一张，没有等走的客人，也没有在袋里放凉的饼。
+- **目标星**　完成当天街坊任务。进入自由经营后，做对三张。
+- **试算净利**　从实收中减掉出餐耗材、报废、未完锅和失窃的估值。实收已经含小费，免费补货和节日礼物另列。估值不从钱包扣。展开「逐笔明细」可以核对份数。
+- **明日目标**　每晚只提一个建议。记下后可以在暂停页查看。没达成会保留原目标，直到做完或主动取消。连对需要在同一班完成。设备建议会考虑已有厨具和钱包，打开详情不会替你购买。
+
+**English.** Open **Daily** before a shift to preview the ★ ticket. Match the recipe and serve it at the right heat for one stamp per business day. Three stamps earn a badge. Tap a numbered pan or its assigned guest. A hot warning takes priority, and ↻ marks a walkout. Check the new ticket before using that pancake.
+
+Open **Books** after service. Earn stars independently for accuracy (75% in the introductory chapter, 80% later), timing (at least one handoff, no walkouts or cooled bags), and completing the chapter goal or three correct orders in free play. Transactions show ingredients used, waste, unfinished pancakes, theft and free supplies. Tips are included. Estimated costs leave the wallet unchanged. Save one goal for tomorrow, check it while paused or dismiss it.
 
 ## 试试第二局能不能更快
 

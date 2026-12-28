@@ -1,6 +1,14 @@
 export function canChooseSpecial(s) {
     return (s.step === 2 || s.step === 4) && s.served === 0;
 }
+export function openingRecipe(slot) {
+    const recipe = { batter: 1, egg: slot === 3 ? 2 : 1, sweet: 1, crisp: 1 };
+    if (slot >= 1)
+        recipe.scallion = 1;
+    if (slot === 1)
+        recipe.cilantro = 1;
+    return recipe;
+}
 export function specialRecipe(signature) {
     return { batter: 1, egg: 1, sweet: 1, crisp: 1, [signature]: 2 };
 }
@@ -71,6 +79,8 @@ export class StoryShift {
         return undefined;
     }
     ticket(slot) {
+        if (this.step === 1)
+            return { recipe: openingRecipe(slot), look: [1, 0, 2, 1][slot] };
         const base = this.step >= 4 ? specialRecipe(this.state.signature) : { batter: 1, egg: 1, sweet: 1, crisp: 1 };
         const look = [2, 1, 0][slot];
         if (this.step === 2)

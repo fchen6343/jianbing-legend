@@ -149,28 +149,74 @@ export class DoughSurface {
         }
     }
 }
-// Project the free half of the tucked sheet. The opposite face is the
-// matching toasted lid; the two meet without a jump at the closing pose.
+// Each side of the sheet wraps a fixed 106 units around a soft crease.
+// Integrate tangents along the dough. The outer lip gets ahead of the hinge
+// when lifted, then droops onto the stack rather than scaling through zero.
+export function wingArc(progress, thickness) {
+    const t = between(progress), swing = Math.sin(Math.PI * t), radius = 8 + Math.max(0, Math.min(32, thickness)) * .76;
+    return chain(0, 106, 2, u => {
+        const v = u / 106;
+        const crease = ramp(u / radius);
+        const finger = swing * (1.74 * (v - .37) - .66 * ramp((v - .79) / .21));
+        return crease * (t * Math.PI + finger);
+    });
+}
+export function tuckPose(progress, grip) {
+    const t = between(progress), g = Math.min(1, Math.max(-1, grip));
+    const first = ramp(t / .29), next = ramp((t - .155) / .29);
+    // A centre grab starts at the left. A deliberate right grip reverses
+    // the two wings. Keep the handedness fixed until the fold is undone.
+    return { left: g > .12 ? next : first, right: g > .12 ? first : next, close: ramp((t - .445) / .555) };
+}
+// The fast path must show both creases even if one pointer event reaches
+// the top. Input is already committed. Neither bagging nor a sale waits here.
+export function followFold(current, target, dt, held) {
+    const diff = between(target) - current;
+    const remaining = held ? Math.min(Math.abs(diff), Math.abs(diff) * (1 - Math.exp(-46 * Math.max(0, dt)))) : Math.abs(diff);
+    const step = Math.min(remaining, Math.max(0, dt) * (diff < 0 ? 5.65 : held ? 4.8 : 3.32));
+    return between(current + Math.sign(diff) * step);
+}
+// Project continuous cloth ribs. The brightness follows each rib's normal
+// and the centre of the folded flap follows the player's point of contact.
+export function flapProfile(close, thickness, grip) {
+    const t = between(close), lift = Math.sin(t * Math.PI), settle = ramp((t - .59) / .41);
+    const arc = foldArc(t, thickness);
+    const g = Math.min(1, Math.max(-1, grip));
+    return arc.map(({ run, height, angle }, i) => {
+        const v = i / (arc.length - 1), pulled = lift * v;
+        const corner = 12 * lift * (.16 + .84 * v);
+        const y = 502 + (1 - settle) * (run * 95 / 210 - height * .518) + settle * (25 - v * 120);
+        return { y, angle, corner, x: 640 + 9 * g * pulled,
+            lean: -.092 * g * pulled, width: 1 - .061 * lift * v };
+    });
+}
 export function rollLid(c, strip, lid, close, thickness, grip) {
     if (close >= 1) {
         c.drawImage(lid, 430, 407);
         return;
     }
-    const arc = foldArc(close, thickness), lift = Math.sin(close * Math.PI);
-    const settle = ramp((close - .78) / .22);
-    const project = (i) => {
-        const { run, height } = arc[i];
-        return 502 + (1 - settle) * (run * 95 / 210 - height * .51) - settle * i * 95 / 42;
-    };
+    const points = flapProfile(close, thickness, grip);
     const original = c.getTransform();
+    // Use the entire underside (including the rolled seam below the hinge).
+    // Restricting it to y < 502 makes the lower edge pop on the last frame.
+    const tip = points[42], lift = Math.sin(close * Math.PI);
+    const yAt = (p, v) => p.y + p.corner * v * v + p.lean * v * 104;
     for (let i = 0; i < 42; i++) {
-        const y = project(i), dy = project(i + 1) - y;
-        const source = dy >= 0 ? strip : lid;
-        const skew = -.079 * grip * lift * i / 42;
-        c.setTransform(original);
-        c.translate(640, y);
-        c.transform(1, skew, 0, 1, 0, 0);
-        c.drawImage(source, 106, dy >= 0 ? 95 + i * 95 / 42 : 95 - (i + 1) * 95 / 42, 208, 95 / 42, -104, dy >= 0 ? -.51 : -Math.abs(dy) - .51, 208, Math.abs(dy) + 1.02);
+        const a = points[i], b = points[i + 1];
+        const top = b.y >= a.y;
+        const source = top ? strip : lid, sh = (top ? 95 : 120) / 42;
+        const sy = top ? 95 + i * sh : 120 - (i + 1) * sh;
+        const sw = lift > .025 ? 52 : 208;
+        for (let u = -104; u < 104; u += sw) {
+            const l = u / 104, r = (u + sw) / 104;
+            const y = yAt(a, l), dy = yAt(b, l) - y;
+            const slope = (yAt(a, r) - y + yAt(b, r) - yAt(b, l)) / (2 * sw);
+            const h = Math.max(.12, Math.abs(dy));
+            const width = a.width;
+            c.setTransform(original);
+            c.transform(width, slope, 0, 1, a.x + u * width, Math.min(y, y + dy));
+            c.drawImage(source, 210 + u, sy, sw, sh, -.45, -.52, sw + .9, h + 1.04);
+        }
     }
     c.setTransform(original);
 }

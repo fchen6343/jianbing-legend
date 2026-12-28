@@ -8,13 +8,22 @@
 
 Circle the griddle to start. Swipe from either rim to the center, then pull back to catch the pancake for an extra ¥2 on a correct, hot order after the four starters.
 
-[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
+[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/?v=0.24.0)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
 
 [![老李的白饼正要翻面 · A pancake lifts over the spatula at the clay street stall](docs/clay-stall.webp)](https://fchen6343.github.io/jianbing-legend/)
 
-[**v0.23.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
+[**v0.24.0**](CHANGELOG.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
 
 </div>
+
+## 街坊早市 · The regulars are back
+
+第一张跟着锅上的虚线绕一圈，顺手往哪边转都行。试着捏住饼底偏右的位置往上带，看右侧先收拢，再把饼送进纸袋。锅空出来就能直接接下一单。
+
+点「今日单」看看谁要来、想吃什么。对准 ★ 小票，做好配料和火候，每个营业日能盖一枚街坊印章。三口锅各有自己的头像、号码和缺料提示。收摊点星星翻账本，看看试算净利，也可以给明天留个目标。
+
+Trace the first circle in either direction. Fold from the bottom right to tuck that side first. Tap **Daily** for the starred order. Earn one stamp per business day and a badge every three stamps. Pan tags track the customer and next step. Open **Books** for star details, estimated costs and a goal for your next shift.
+
 
 ## 今天卖什么？ · Your first shift
 
@@ -55,7 +64,7 @@ Open [localhost:5173](http://localhost:5173/). Tests compile the TypeScript and 
 | 入口 · Link | 内容 · Contents |
 | --- | --- |
 | [版本记录](CHANGELOG.md) · [开发日志](DEVLOG.md) | Player-facing changes and release evidence |
-| [68 项表格](docs/BACKLOG.md) · [路线图](docs/ROADMAP.md) | 20 improvements implemented and 48 proposals under review |
+| [68 项表格](docs/BACKLOG.md) · [路线图](docs/ROADMAP.md) | 25 improvements implemented and 43 proposals under review |
 | [操作与架构](docs/PROJECT_GUIDE.md) · [存档](docs/SAVE_FORMAT.md) | Controls, source layout and compatibility |
 | [参与测试](CONTRIBUTING.md) · [验收标准](docs/QUALITY_GATES.md) | How to report issues and reproduce browser checks |
 | [GamePix 测试包](docs/GAMEPIX.md) | Separate portal build and mock checks. The public game runs without an ad SDK. |

@@ -46,10 +46,11 @@ test('the mouth opens before entry and leaves clearance for a fully loaded panca
 test('bag paints the folded pancake between the inner pocket and the clipped paper front',()=>{
  const scene=Object.create(Scene.prototype),draws=[],noop=()=>{};
  scene.foodAtlas={naturalWidth:460,naturalHeight:460};
- scene.ellipse=noop;
- scene.ctx={save:noop,restore:noop,translate:noop,scale:noop,moveTo:noop,lineTo:noop,
+ scene.ellipse=noop;scene.sprite=id=>assert.equal(id,14);
+ scene.ctx={save:noop,restore:noop,translate:noop,scale:noop,rotate:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,
   beginPath:noop,closePath:noop,stroke:noop,createLinearGradient:()=>({addColorStop:noop}),
-  fill:()=>draws.push('inner'),clip:()=>draws.push('rim'),
+  // The shaded rear pocket is the first fill. Gussets and the seal have their own paint.
+  fill:()=>{if(!draws.length)draws.push('inner');},clip:()=>draws.push('rim'),
   drawImage:img=>{assert.equal(img,scene.foodAtlas);draws.push('paper');}};
  const p=new Cooking();p.stage='bagged';p.ingredients={...loaded};
  scene.foldSurfaces=dish=>({shape:wrapContour(dish)});

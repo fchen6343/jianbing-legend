@@ -1,5 +1,17 @@
 # 更新记录 / Changelog
 
+## 0.24.0 · 街坊早市 / The regulars are back
+
+- 第一张饼跟着虚线转一圈。顺时针、逆时针都能摊开，摸到的地方会变绿。可在设置里关闭，已有存档不会重放。
+- 捏住饼底偏左或偏右的位置，那一侧先收进来。撒料会散开落稳，纸袋撑开接住整张饼。点顾客或直接拖过去都能递餐，下一张随时能开始。
+- 每口锅有独立短票，标明锅号、顾客、缺料和快焦状态。顾客离开时，饼留在原锅并提示改派。
+- 点「今日单」提前看配料。小王、老李和小美会提起上次的饼。每个营业日最多收一枚街坊印章，三枚解锁一枚纪念章。
+- 收摊点星星，查看做对、准时和今日目标三项结果。账本按实际用料试算净利，钱包照常收钱。可以记下一个明日目标，或直接跳过。
+
+A one-time trail follows your first circle in either direction. Grab either side to tuck it first, watch toppings settle and pass the paper bag straight to the customer. Start the next order immediately. Each griddle has its own customer, number and live cue.
+
+Wang, Mr Li and Mei remember their last visit. Preview the starred ticket in **Daily**, earn a stamp once per business day and collect a badge every three stamps. **Books** shows three independent stars and an itemized profit estimate. Costs never reduce your wallet. Save a goal for the next shift or dismiss it.
+
 ## 0.23.0 · 黏土早市 / The clay breakfast stall
 
 - 胡同、顾客、搪瓷碗和锅台换成了手捏黏土风格。饼边能搭在铲背上，翻起时下垂，卷的时候会裹住你刚刷好的酱和撒下的葱花。

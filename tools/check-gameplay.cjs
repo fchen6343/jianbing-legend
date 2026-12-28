@@ -1,14 +1,14 @@
-// Run from the project root with Chrome and the same playwright-core as check-service.
-// Uses the offline game, genuine mouse/touch events, and an isolated browser profile.
+// Run from the project root with the same playwright-core as check-service.
+// Default: Chrome with mouse input in landscape and CDP touch paths in portrait.
+// GAMEPLAY_BROWSER=webkit node tools/check-gameplay.cjs after
+// WebKit uses mouse paths and portrait touch taps. This checks pointer compatibility.
 // The observers read canvas labels & final audio levels. No game state is injected.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
-const {chromium} = require('playwright-core');
-const output=path.resolve('output/playwright');
-fs.mkdirSync(output,{recursive:true});
-const gameURL=pathToFileURL(path.resolve('play.html')).href;
+const {chromium,webkit} = require('playwright-core');
+const offlinePage=path.resolve('play.html');
 const tracks={
  scrape:[417,657],batter:[94,400],sweet:[218,414],chili:[312,410],egg:[273,527],crisp:[277,604],
  scallion:[92,506],cilantro:[91,571],sesame:[91,650],pork:[272,659],
@@ -21,10 +21,22 @@ const points=([x1,y1],[x2,y2],count)=>Array.from({length:count+1},(_,i)=>[x1+(x2
 const ring=(w,h,n=22)=>Array.from({length:n+1},(_,i)=>[640+Math.cos(i/n*Math.PI*2)*w,502+Math.sin(i/n*Math.PI*2)*h]);
 const brushLines=[[[517,455],[761,455]],[[812,486],[464,486]],[[469,518],[811,518]],[[765,549],[514,549]]];
 const foldPath=points([640,573],[638,462],7);
+// Fast strokes can finish well before cookTimes.ready (4s). Allow for frame
+// scheduling only on prompts that cannot appear until the folded pancake cooks.
+const cookedPromptMs=4000+1200;
 async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
+ const isWebKit=browser.browserType().name()==='webkit';
+ const output=path.resolve('output/playwright',isWebKit?'webkit':'');
+ fs.mkdirSync(output,{recursive:true});
  const viewport=phone?{width:390,height:844}:{width:1280,height:720};
  const ctx=await browser.newContext({viewport,locale,hasTouch:phone,isMobile:phone});
- await ctx.setOffline(true);
+ // WebKit rejects file: navigation in offline mode. Serve the same standalone
+ // HTML from disk through Playwright so a fresh checkout needs no HTTP server.
+ const gameURL=isWebKit?'http://localhost/play.html':pathToFileURL(offlinePage).href;
+ if(isWebKit){
+  await ctx.route('**/*',route=>route.request().url()===gameURL?
+   route.fulfill({path:offlinePage,contentType:'text/html; charset=utf-8'}):route.abort());
+ }else await ctx.setOffline(true);
  const page=await ctx.newPage(),errors=[];
  const label=phone?'portrait':'wide';
  page.setDefaultTimeout(6000);
@@ -87,16 +99,19 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   else if(pos==='ticketCrisp2'){x=706;y=359;}
   return {x:box.x+x*box.width/(phone?720:1280),y:box.y+y*box.height/(phone?1360:720)};
  }
- const session=phone?await ctx.newCDPSession(page):null;
- const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+ const session=phone&&!isWebKit?await ctx.newCDPSession(page):null;
+ async function strokePoint(pt,i){
+  if(session)return session.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[pt]});
+  await page.mouse.move(pt.x,pt.y);
+  if(!i)await page.mouse.down();
+ }
+ const endStroke=()=>session?session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.mouse.up();
  async function dragChecked(path,observe){
   for(const [i,pos] of path.entries()){
-   const pt=map(pos);
-   if(phone)await touch(i?'touchMove':'touchStart',[pt]);
-   else{await page.mouse.move(pt.x,pt.y);if(!i)await page.mouse.down();}
+   await strokePoint(map(pos),i);
    if(observe)await observe(i);
   }
-  if(phone)await touch('touchEnd',[]);else await page.mouse.up();
+  await endStroke();
   await page.waitForTimeout(40);
  }
  const drag=(...path)=>dragChecked(path);
@@ -126,12 +141,9 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   assert.ok(rect&&rect.width>0);
   for(const [i,[x,y]] of segment.entries()){
    const pt={x:rect.x+(x-340)*rect.width/600,y:rect.y+(y-360)*rect.height/284};
-   if(phone)await touch(i?'touchMove':'touchStart',[pt]);
-   else{await page.mouse.move(pt.x,pt.y);if(!i)await page.mouse.down();}
+   await strokePoint(pt,i);
   }
-  if(release){
-   if(phone)await touch('touchEnd',[]);else await page.mouse.up();
-  }
+  if(release)await endStroke();
   started=Date.now();await page.waitForTimeout(80);
  }
  const audio=async yes=>{
@@ -202,7 +214,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   await page.waitForTimeout(240);
  }
  const close=async()=>{assert.deepEqual(errors,[]);await ctx.close();};
- return {ctx,page,load,startFromTitle,label,click,tap,size,drag,pressWrap,shot,expectLabel,audio,rows,store,batter,circle,egg,flip,flipCatch,sauce,deliver,sweep,close};
+ return {ctx,page,output,load,startFromTitle,label,click,tap,size,drag,pressWrap,shot,expectLabel,audio,rows,store,batter,circle,egg,flip,flipCatch,sauce,deliver,sweep,close};
 }
 async function rushRun(browser,phone=false,full=false){
  const kit=await setup(browser,phone);
@@ -287,7 +299,7 @@ async function rushRun(browser,phone=false,full=false){
   await click('save-beat');
   const download=await downloadPromise;
   assert.match(download.suggestedFilename(),/\.wav$/);
-  const filename=path.join(output,kit.label+'-beat.wav');
+  const filename=path.join(kit.output,kit.label+'-beat.wav');
   await download.saveAs(filename);
   const wave=fs.readFileSync(filename);
   assert.equal(wave.subarray(0,4).toString(),'RIFF');
@@ -320,6 +332,153 @@ async function rushRun(browser,phone=false,full=false){
  finally{await kit.close();}
 }
 
+// Runs in throwaway contexts. Only the migration case is seeded, through
+// public v1 local storage; every pan and ticket is operated via the UI.
+async function checkTicketBounds(page,width,height){
+ await page.setViewportSize({width,height});
+ await page.waitForTimeout(140);
+ const fail=await page.locator('#pans button').evaluateAll(buttons=>{
+  const bad=[];
+  for(const b of buttons){
+   const r=b.getBoundingClientRect();
+   if(!r.width||r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)bad.push('off screen '+b.title);
+   for(const el of b.querySelectorAll('b,canvas,.pan-head span,.pan-step span')){
+    const u=el.getBoundingClientRect();
+    if(!u.width)continue;
+    if(u.left<r.left-1||u.right>r.right+1||u.top<r.top-1||u.bottom>r.bottom+1||el.scrollWidth>el.clientWidth+1&&el.clientWidth>0)
+     bad.push(el.outerHTML.slice(0,110)+' in '+b.title);
+   }
+  }
+  // Measure actual rendered glyphs on a throwaway copy. This includes
+  // notices that cannot be provoked together in a single short visit.
+  const real=buttons[0].parentElement,trial=real.cloneNode(true);
+  trial.style.opacity='0';real.after(trial);
+  try{
+   for(const b of trial.children){
+    const num=b.querySelector('b');
+    num.textContent='↻'+num.textContent;
+    b.dataset.hot='true';b.dataset.reroute='true';
+    b.querySelector('.pan-head span').textContent='Student';
+    for(const [full,short] of [['Sweet sauce','Sweet'],['Guobier ×2','2 pcs'],['Scorched','Scorch'],
+     ['Sausage','Sausage'],['Cilantro','Cilantro'],['Chicken','Chicken'],['Youtiao','Youtiao'],['Scallions','Onion'],
+     ['Double egg','2 eggs'],['Reassign','Swap'],['果篦儿 ×2','果篦儿 ×2']]){
+     const [a,z]=b.querySelectorAll('.pan-step span');
+     a.textContent=full;z.textContent=short;
+     const r=b.getBoundingClientRect();
+     for(const child of b.querySelectorAll('.pan-head,.pan-step')){
+      const u=child.getBoundingClientRect();
+      if(u.left<r.left-.55||u.right>r.right+.55||u.top<r.top-1||u.bottom>r.bottom+1)
+       bad.push(child.innerText.replaceAll(String.fromCharCode(10),' ')+' '+Math.ceil(u.width)+'px / '+Math.floor(r.width)+'px');
+     }
+    }
+   }
+  }finally{trial.remove();}
+  return [...new Set(bad)];
+ });
+ assert.deepEqual(fail,[],width+'x'+height+' '+fail);
+}
+async function basics(browser){
+ const kit=await setup(browser,true,'en-US');
+ const {page,click,load,shot,size,store,tap}=kit;
+ try{
+  await page.waitForFunction(()=>localStorage.getItem('jianbing-legend:first-trace-seen')==='1');
+  assert.equal(await store('progress'),null);
+  await shot('trail');
+  await click('settings-open');await click('ghost-guide');
+  assert.equal(await store('ghost-guide'),'false');await click('settings-close');
+  await load();
+  await click('settings-open');assert.equal(await page.locator('#ghost-guide').getAttribute('aria-pressed'),'false');
+  await click('ghost-guide');await click('settings-close');
+  await page.evaluate(()=>{
+   localStorage.removeItem('jianbing-legend:first-trace-seen');
+   localStorage.setItem('jianbing-legend:progress',JSON.stringify({version:1,days:3,panCount:3,wallet:50,shop:true,
+    story:{step:3,served:0,signature:'crisp'}}));
+  });
+  await load();
+  const lobby=JSON.parse(await store('progress'));
+  assert.equal(await store('first-trace-seen'),null);
+  await page.setViewportSize({width:320,height:568});
+  await click('regular-open');
+  await page.locator('#journal .daily-recipe').waitFor();
+  const daily=await page.locator('#journal-body').innerText();
+  assert.doesNotMatch(daily,/\p{Script=Han}/u);
+  assert.match(daily,/Mei/);assert.match(daily,/egg.*2/i);
+  assert.equal(await page.locator('.memory-lines li').count(),3);
+  await shot('daily-en');await click('journal-close');
+  assert.deepEqual(JSON.parse(await store('progress')),lobby);
+  await click('open-day');await size();await tap('batter');
+  await page.locator('#pans button[data-customer="3"]').waitFor({timeout:14200});
+  const buttons=page.locator('#pans button');
+  assert.equal(await buttons.count(),3);
+  for(const id of [1,2]){
+   await buttons.nth(id).tap();
+   await tap('batter');
+  }
+  for(const id of [0,1,2,0]){
+   await buttons.nth(id).tap();
+   assert.equal(await buttons.nth(id).getAttribute('aria-pressed'),'true');
+   const ids=await buttons.evaluateAll(bs=>bs.map(b=>b.dataset.customer));
+   assert.deepEqual(ids,['1','2','3']);
+  }
+  for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1280,720]]){
+   await checkTicketBounds(page,width,height);
+   await shot('three-'+width);
+  }
+  assert.equal(await store('first-trace-seen'),null);
+  assert.equal(JSON.parse(await store('progress')).wallet,50);
+  await click('pause');await click('end-day');await page.locator('#day-receipt').waitFor();
+  await click('ledger-open');
+  assert.equal(await page.locator('.star-breakdown .won').count(),0);
+  assert.doesNotMatch(await page.locator('#journal-body').innerText(),/\p{Script=Han}/u);
+  await page.locator('#journal summary').click();
+  assert.match(await page.locator('.transactions').innerText(),/Unfinished/);
+  await page.setViewportSize({width:320,height:568});await shot('ledger-en');
+  await click('journal-close');await click('night-plan');await click('goal-pin');
+  assert.equal(JSON.parse(await store('progress')).wallet,50);
+  await load();
+  assert.equal((await page.locator('#night-plan').count()),1);
+  await page.locator('#night-plan').waitFor();
+  assert.match(await page.locator('#night-plan').innerText(),/Saved/);
+  await shot('goal-en');
+  await click('night-plan');await click('goal-hide');
+  assert.equal(JSON.parse(await store('progress')).tomorrow,undefined);
+  console.log('PASS: first trail setting, v1 migration, bilingual daily recipe, three assigned pans and five English layouts');
+ }catch(e){await shot('basics-failure');throw e;}
+ finally{await kit.close();}
+}
+
+async function checkClosingBook(kit,wallet){
+ const {page,click,store,shot}=kit;
+ const progress=async()=>JSON.parse(await store('progress'));
+ if(await page.locator('#skip-night').isVisible())await page.locator('#skip-night').evaluate(b=>b.click());
+ assert.equal(await page.locator('#ledger-open .lit').count(),3);
+ await page.setViewportSize({width:320,height:568});await page.waitForTimeout(120);
+ await shot('three-stars');await click('ledger-open');
+ await page.locator('#journal[open] .star-breakdown').waitFor();
+ assert.equal(await page.locator('.star-breakdown li.won').count(),3);
+ const lines=page.locator('.profit-lines dd');
+ assert.equal(await lines.first().innerText(),'¥'+wallet);
+ const profit=Number((await lines.last().innerText()).replace('¥',''));
+ assert.ok(profit>0&&profit<wallet);
+ await shot('ledger');
+ await page.locator('#journal summary').click();
+ assert.ok(await page.locator('.transactions li').count()>=4);
+ await page.locator('#journal-nav [data-page="people"]').click();
+ assert.equal(await page.locator('#journal .inked').count(),1);
+ assert.equal((await progress()).regulars.stamps,1);
+ await shot('regulars');
+ await page.locator('#journal-nav [data-page="goal"]').click();
+ await click('goal-pin');assert.ok((await progress()).tomorrow);
+ await shot('plan');await click('journal-close');
+ await click('night-plan');await click('goal-hide');
+ assert.ok(await page.locator('#night-plan').isHidden());
+ assert.equal((await progress()).tomorrow,undefined);
+ assert.equal((await progress()).wallet,wallet);
+ assert.equal((await progress()).regulars.stamps,1);
+ await page.setViewportSize({width:1280,height:720});
+ console.log('PASS: close, stars, wallet, detailed receipts, single stamp, pin and dismiss one goal');
+}
+
 async function opening(browser){
  const kit=await setup(browser);
  const {page,click,shot,store,rows,expectLabel,size,batter,egg,flip,sauce,tap,deliver}=kit;
@@ -340,6 +499,7 @@ async function opening(browser){
   assert.equal(JSON.parse(await store('progress')).days,2);
   assert.match(await page.locator('#stamps').innerText(),/初露锋芒/);
   const wallet=JSON.parse(await store('progress')).wallet;
+  await checkClosingBook(kit,wallet);
   const warmer=page.locator('[data-target="warmer"][data-confirm=buy]');
   assert.match(await page.locator('#equipment-open').innerText(),/保温台/);
   await click('equipment-open');await warmer.waitFor();
@@ -533,7 +693,7 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
   await expectLabel(/一笔出餐/);await shot('edge');
   // Aiming too low must never serve a ticket to the projected guest.
   await drag([640,573],[630,501],[610,460],'ticketTitle');
-  await page.waitForTimeout(450);await check(2,30);await expectLabel(/装进纸袋/);
+  await page.waitForTimeout(450);await check(2,30);await expectLabel(/装进纸袋/,cookedPromptMs);
   await tap('fold');await expectLabel(/一笔出餐/);
   // Fast release crossing the crease and the portrait ticket strip.
   await drag([640,573],...(phone?[[608,532],[535,342]]:[]),'guest');
@@ -566,11 +726,15 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    assert.equal((await progress()).story.signature,special);
    assert.equal(await page.locator('#special-'+special).getAttribute('aria-pressed'),'true');
    await shot('five-day');
-   await click('open-day');await size();await circle();
+   assert.match(await page.locator('#night-plan').innerText(),/连做对 5 张/);
+   await click('night-plan');await click('goal-go');
+   assert.equal((await progress()).tomorrow.code,'streak');
+   await click('pause');assert.match(await page.locator('#pause-report').innerText(),/0\/5/);
+   await click('resume-service');await size();await circle();
    await egg();await tap('scallion');await flip();await sauce();
    // Forgot the crisp on Mr Li's regular order. Recover without losing the coat.
    await drag(...foldPath);await expectLabel(/点薄脆，展开补上/);await shot('li-missing');
-   await tap('crisp');await drag(...foldPath);await expectLabel(/直接把饼拖给客人/);
+   await tap('crisp');await drag(...foldPath);await expectLabel(/直接把饼拖给客人/,cookedPromptMs);
    await drag([640,498],[590,416],'ticketTitle');
    await page.waitForTimeout(280);assert.equal((await progress()).wallet,81);
    await drag([646,515],[577,451],[540,378],'guest');
@@ -593,6 +757,14 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    const friend=await progress();
    assert.equal(friend.story.served,1);assert.equal(friend.wallet,111);
    await shot('friend-paid');await shot('friend-'+special);
+   await click('finish-intro');await page.locator('#day-receipt').waitFor();
+   assert.match(await page.locator('#night-plan').innerText(),/已记下\s*连做对 5 张/);
+   assert.equal((await progress()).tomorrow.count,5);
+   assert.equal((await progress()).regulars.stamps,2);
+   await click('night-plan');assert.ok(await page.locator('#goal-pin').isDisabled());
+   await click('journal-close');await click('regular-open');
+   assert.equal(await page.locator('#journal .inked').count(),2);
+   await shot('day-two-book');
    console.log('PASS: '+kit.label+' fifth flip catch, ¥81, stamp, close, day two rescue, decoration, '+special+' special, ¥111');
    return;
   }
@@ -605,7 +777,8 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
 }
 
 module.exports=async (browser,test='all')=>{
- if(!['all','wide','full','phone','opening','tianjin','first','second','guide','resume','after','swap'].includes(test))throw new Error('Unknown gameplay check '+test);
+ if(!['all','basics','wide','full','phone','opening','tianjin','first','second','guide','resume','after','swap'].includes(test))throw new Error('Unknown gameplay check '+test);
+ if(test==='basics'||test==='all')await basics(browser);
  if(test==='first'||test==='all')for(const phone of [false,true])await freshStart(browser,phone);
  if(test==='resume'||test==='all')await resumeSecond(browser);
  if(test==='guide'||test==='all')for(const phone of [false,true])await edgeGuide(browser,phone);
@@ -618,6 +791,9 @@ module.exports=async (browser,test='all')=>{
  if(test==='tianjin'||test==='all')await tianjinRun(browser);
 };
 if(require.main===module)(async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true});
+ const engine=process.env.GAMEPLAY_BROWSER||'chrome';
+ if(!['chrome','webkit'].includes(engine))throw new Error('GAMEPLAY_BROWSER must be chrome or webkit');
+ if(engine==='webkit')console.log('WebKit pointer check (mouse drags, touch taps in emulated portrait)');
+ const browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({channel:'chrome',headless:true});
  try{await module.exports(browser,process.argv[2]);}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

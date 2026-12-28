@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-**v0.23.0 · 黏土早市 / Clay Street Breakfast**
+**v0.24.0 · 街坊早市 / The regulars are back**
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -11,6 +11,12 @@
 第一次开摊可在首页按住锅面划一圈。开始营业后接着做刚才那张饼。首日完成四张引导单可直接收摊，首购提示可带你查看 12 元的保温台。购买需确认。
 
 The first title griddle is playable. Continue the same pancake in service. Finish four introductory orders to close the first day or stay open for a plain pancake. The ¥12 warmer is an optional purchase.
+
+## 锅边的短票和街坊簿 / Pan tickets and regulars
+
+新档第一张可跟随虚线。按住饼底往上带，靠近手指的饼边先收拢，分步包好或一划直接交给顾客。多锅时按头像和锅号切换，快焦会盖过普通缺料提示。开摊前点「今日单」看指定配料，收摊点星星看得星原因、估算用料和明日目标。详见[操作与账本](MECHANICS_PLAYTEST.md)。
+
+New players can trace a single circle either way. Grab the lower edge to fold and drag to the guest, or pack and serve separately. Each pan has its own guest and heat cue. Open **Daily** for the starred ticket, then **Books** after closing to inspect the stars and ingredient costs or set a goal.
 
 ## 街坊五日 / Five neighborhood goals
 

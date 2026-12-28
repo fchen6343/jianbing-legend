@@ -1,4 +1,5 @@
 import {foodLabel,getLanguage} from './i18n.js';
+import {regularName} from './systems/regulars.js';
 import {rotorWorking} from './systems/equipment.js';
 import {Game,Cooking,Food,foods,cookTimes,stockCapacity,isPlain,theftReach,foldTarget,missingBrush} from './systems/game.js';
 import {receiptLine,stampName,stampLevels} from './systems/receipt.js';
@@ -88,6 +89,7 @@ export function nextReward(g:Game,zh:boolean){
 }
 export function serviceBadge(g:Game,r:NonNullable<Game['reaction']>,zh:boolean){
  if(g.rush||g.tutorial)return '';
+ if(r.goalHit)return (zh?'✓ 目标达成':'✓ Goal met')+(r.stamp?' · ★ '+stampName(r.stamp,zh):'');
  if(r.stamp)return '★ '+stampName(r.stamp,zh)+(r.bonus?'  ·  +'+r.bonus+(zh?' 连单分':' combo pts'):'');
  if(r.receipt.special)return zh?'招牌做对啦！':'House special!';
  if(g.target?.special&&r.customer.storySlot===0&&g.story?.step===2){
@@ -471,6 +473,59 @@ export function nextAction(g:Game,turn?:FlipReturn|null,queued=false){
 export function ingredientStatus(g:Game,id:Food){const expected=g.target?.recipe[id]||0,actual=g.cooking.ingredients[id]||0;return actual>expected?'extra':actual>=expected&&expected>0?'done':'needed';}
 // Both layouts reserve two lines for requests. Keep quantities next to the
 // food even on tickets with two special requests and an extra topping.
+// C02. Each short ticket reads its own pan and guest. In particular the
+// background egg, sauce and heat checks must not call active-pan getters.
+function panNextStep(p:Cooking,c:NonNullable<Game['target']>,tianjin:boolean,zh:boolean){
+ const words=(cn:string,en:string,compact=en)=>({state:zh?cn:en,short:zh?cn:compact,need:undefined as Food|undefined});
+ const ingredient=(id:Food,n=1)=>{
+  const label=foodLabel(id,tianjin);
+  const full=n>1?label+' ×'+n:label;
+  const brief=zh?full:id==='scallion'?'Onion':id==='sweet'?'Sweet':id==='chili'?'Chili':
+   id==='egg'&&n>1?'2 eggs':id==='crisp'&&n>1?'2 pcs':full;
+  return {state:full,short:brief,need:id};
+ };
+ if(p.stage==='empty')return ingredient('batter');
+ if(p.stage==='batter')return words('摊糊','Spread');
+ const missing=(id:Food)=>(c.recipe[id]||0)-(p.ingredients[id]||0);
+ const eggs=missing('egg');
+ if(p.stage==='egg'){
+  if(p.heldEgg)return p.heldEgg.phase==='held'?words('敲开','Crack'):words('拉壳','Pull');
+  if(eggs>0)return ingredient('egg',eggs);
+  if(eggs<0)return words('多蛋','Extra egg','Extra');
+  if(p.ingredients.egg&&p.eggSpread<1)return words('抹蛋','Spread egg','Spread');
+  return words('翻面','Flip');
+ }
+ if(p.stage==='bagged')return words('交餐','Serve');
+ if(eggs!==0)return words('换单','Reassign','Swap');
+ if(p.stage==='flipped'&&p.activeSauce&&(p.sauce<.65||missingBrush(p)))return words('刷匀','Brush');
+ for(const [id] of foods){
+  const n=missing(id);
+  if(id!=='batter'&&n>0)return ingredient(id,n);
+ }
+ if(foods.some(([id])=>missing(id)<0))return words('多料','Extra');
+ if(p.stage==='folded')return p.doneness==='raw'?words('烙熟','Heat'):words('装袋','Pack');
+ return words('折叠','Fold');
+}
+export function panTicketView(g:Game){
+ const zh=getLanguage()==='zh';
+ return g.panTickets().map(({index,pan:p,customer:c,preview,departed})=>{
+  const guest=c?.regular?regularName(c.regular.id,zh):c?(zh?['学生','骑手','老李']:['Student','Rider','Mr Li'])[c.look]:'';
+  const number=index+1;
+  const name=(zh?'锅':'Pan ')+number;
+  const heat=p.stage!=='empty'&&p.stage!=='bagged'&&p.heat>=p.scorchAt-8;
+  const hazard=!heat?'':p.doneness==='charred'?(zh?'糊透':'Burnt'):p.doneness==='scorched'?(zh?'焦边':'Scorched'):(zh?'快焦':'Hot!');
+  const reroute=departed||!c&&p.stage!=='empty';
+  const waiting=reroute?(zh?'待改派':'Reassign'):(zh?'等客':'Wait');
+  const step=c?panNextStep(p,c,g.profile.mode==='tianjin',zh):{state:waiting,short:reroute&&!zh?'Swap':waiting,need:undefined};
+  const state=hazard||step.state,short=hazard?(hazard==='Scorched'?'Scorch':hazard):step.short;
+  const diet=c?.noCilantro?(zh?'不加香菜':'No cilantro'):'';
+  const changed=departed?(zh?'客人离开，需改派':'Guest left, check the new order'):'';
+  const label=[name,changed,c?guest+' #'+c.id:'',diet,hazard,step.state].filter(Boolean).join(' · ');
+  return {index,number,name,guest,id:c?.id,look:c?.look,preview,state,short,need:step.need,
+   heat,reroute,label,selected:index===g.activePan};
+ });
+}
+
 export function ticketHeader(g:Game,zh:boolean){
  const target=g.target!;
  const r=target.recipe,added=g.cooking.ingredients;

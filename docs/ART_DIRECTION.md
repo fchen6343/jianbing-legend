@@ -1,5 +1,13 @@
 # 美术方向与生成记录 / Art direction and generation record
 
+## v0.24.0 · 锅边的动作 / Motion at the griddle
+
+饼皮沿弧长弯折。上拖左下或右下时对应的饼边先包住馅，厚料撑开折痕。饼皮合上时两角稍慢，撤回补料时展开。配料先落地再停稳，撒开的位置与实际下锅的份数一致。铲子托起卷饼，纸袋张开，饼落入后袋底压缩再回弹。
+
+手指交餐时沿松开的位置递给客人，点按交餐从锅台递出。切锅、开始下一张或开启减少动态效果会让这段动作让位。街坊簿复用顾客的黏土头像，夜间用盖章、纸票和暖灯色区分经营反馈。
+
+The grabbed edge leads the tuck. The filled pancake bends over the spatula and settles inside a paper bag. A tap sends the bag from the counter, while a drag continues from the point of release. The next order can begin immediately. Reuse the clay portraits and paper tickets in the journal.
+
 ## v0.23.0 · 黏土早市 / A miniature clay breakfast stall
 
 [查看实玩画面](clay-stall.webp) · [七单试玩方法](MECHANICS_PLAYTEST.md)

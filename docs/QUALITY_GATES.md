@@ -15,12 +15,12 @@ This changes implementation priority without cancelling scope. The linked Chines
 | Batter / 摊糊 | The title and empty manual griddles remember the first contact. A switchable ring shows uncovered sectors / 首次触点计入实际轨迹，空锅可绕圈起手，圆环可关闭 | Representative mouse and touch play; user enjoyment / 鼠标触屏代表性试玩、趣味性反馈 |
 | Seasoning and heat / 刷酱与火候 | Both brushes reward actual coverage. Heat continues until bagging. Refused and discounted meals show actual payment. | Human review of brush control, browning pace and local voice |
 | Eggs / 鸡蛋 | v0.11.0: pick, tap, pull shell, settle and spatially spread each egg / 手动拿蛋、敲壳、拉开、落液和逐蛋空间涂抹 | Double egg logic tested. Human ten-order review pending / 一张双蛋浏览器整单通过，十单/真人/触屏待验收 |
-| Folding / 折叠 | v0.14.6: one upward drag tucks the sides and folds the pancake in half, with rollback and unwrap / 上拖下沿，收边后对折包馅，保留回落和展开 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
+| Folding / 折叠 | Drag to tuck the gripped side first, wrap, reopen, bag and hand off / 抓住的一侧先收拢，对折包馅、展开补料、装袋与递餐 | Automated whole-order flows pass; new gesture still needs human/touch review / 自动整单通过，新手势待真人触屏验收 |
 | Automation / 设备 | Independent griddles, optional rotor, instant flipper, metered brush, heavy plate, supply cart and swatter / 多锅、摊糊机、即时翻面铲、定量刷、厚底锅、备料推车和自动苍蝇拍 | Physical touch and sustained multi-pan play pending / 多锅实机体验待验收 |
 | Saves / 存档 | One local profile, recovery copy and conflict checks / 一份本机档案、备份与冲突检测 | Three isolated slots and file transfers / 三槽隔离及导入导出 |
 | Screens / 场景 | The title offers a playable griddle, a timed rush, practice and settings. Management offers the shop, decor, modes and a home icon. / 首页可摊饼、挑战、练习与设置，经营页可开摊、购物、装修、切换模式及返回首页 | Physical mobile layout review pending / 手机实机待验收 |
 | Long-term / 长线 | Five neighborhood goals, wallet, storefront, nine decorations and three festivals / 街坊五日、钱包、开店、九件装饰与三个节日 | 50-day progression, five buildings, story/relationships/economy / 五十天、五建筑、剧情关系、经济 |
-| Characters / 角色 | Three neighbor looks and owner / 三个街坊形象与老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
+| Characters / 角色 | Three named regulars with memories, daily tickets and a stamp book, plus the owner / 三位熟客、上单记忆、每日指定单、街坊印章和老板 | Eight distinct regulars with real story/choices / 八位熟客与实际剧情选择 |
 | Completion / 完整版 | Playable prototype / 可玩原型 | Full specification acceptance / 总需求全部验收 |
 
 ## Implementation sequence / 实施顺序
@@ -49,6 +49,18 @@ Every increment retains a complete cooking-to-service loop. Future screens/featu
   设备要真实改变操作，有过程、可关闭；验证手动/自动/关闭、钱不足、暂停、刷新及重复输入。
 - Update status/gaps, version, log, source/outputs and verify deployment. State untested parts plainly.
   更新差距、版本、日志、源码和构建产物，核实部署；明确未测试部分。
+
+## v0.24.0 · 街坊早市 / The regulars are back
+
+| 项目 | 可复现检查 | 真机待验收 |
+| --- | --- | --- |
+| 首张虚线 | 新档顺逆时针、断笔续摊、淡出、开关、老档和刷新 | 新玩家能否无提示绕过第一圈并主动开始第二张 |
+| 折饼与装袋 | 两翼长度、厚馅、回退补料、快划、接袋、抛撒轨迹、点交和拖交 | 小屏上是否能辨认受力方向，急操作会不会遮手 |
+| C02 | 独立点单、离开改派、缺料和焦边优先，三锅英文五种尺寸 | iPhone 同时盯三锅、窄屏误触 |
+| F01 与每日单 | 三位熟客记住结果，普通与天津各模拟 12 日，跨档案重开、同日去重和三枚纪念章规则 | 玩家是否能认出回访，是否愿意为下一枚章再开摊 |
+| E04 / E06 / E07 | 对账，分别验证零星和三星，跳过动画，下一班查看目标、完成和撤销 | 用户能否解释实收和试算净利的差额，明日目标是否合适 |
+
+WebKit and Chrome checks are automated. Physical iPhone play, perceived responsiveness and voluntary return play remain pending.
 
 ## v0.23.0 · 黏土早市 / The clay breakfast stall
 

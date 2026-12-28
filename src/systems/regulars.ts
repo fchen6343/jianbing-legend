@@ -1,0 +1,148 @@
+import {StoryShift} from './neighborhood.js';
+import type {Customer,Doneness,Recipe} from './game.js';
+import type {Profile} from './progress.js';
+
+export const regularIds=['wang','li','mei'] as const;
+export type RegularId=typeof regularIds[number];
+type RegularOutcome=Doneness|'wrong'|'left';
+interface RegularResult {day:number;outcome:RegularOutcome}
+export interface RegularPlan {day:number;id:RegularId;extra:boolean}
+export interface RegularBook {
+ stamps:number;
+ lastStampDay:number;
+ today?:RegularPlan;
+ last:Partial<Record<RegularId,RegularResult>>;
+}
+export interface RegularVisit {id:RegularId;day:number;daily:boolean;previous?:RegularResult}
+export interface RegularReceipt extends RegularResult {id:RegularId;daily:boolean;earned:boolean;stamps:number;badge:number}
+
+export function freshRegulars():RegularBook{return {stamps:0,lastStampDay:0,last:{}};}
+const regularOutcomes:RegularOutcome[]=['ready','wrong','raw','scorched','charred','left'];
+function parseRegulars(value:Partial<RegularBook>|undefined,day:number){
+ const book=freshRegulars();
+ const validDay=(d:number)=>Number.isInteger(d)&&d>=1&&d<=day;
+ if(!value||typeof value!=='object')return {book,intact:false};
+ const {stamps,lastStampDay,today,last}=value;
+ let intact=!!last&&typeof last==='object'&&!Array.isArray(last);
+ if(typeof lastStampDay==='number'&&(validDay(lastStampDay)||lastStampDay===0)){
+  // Keep a valid claim date even if the counter itself was damaged.
+  book.lastStampDay=lastStampDay;
+  if(typeof stamps==='number'&&Number.isInteger(stamps)&&stamps>=0&&stamps<=lastStampDay)book.stamps=stamps;
+  else intact=false;
+ }else intact=false;
+ if(today&&validDay(today.day)&&regularIds.includes(today.id)&&typeof today.extra==='boolean'){
+  book.today={day:today.day,id:today.id,extra:today.extra};
+ }else if(today!==undefined||book.lastStampDay>0)intact=false;
+ for(const id of regularIds){
+  const entry=last?.[id];
+  if(entry&&validDay(entry.day)&&regularOutcomes.includes(entry.outcome)){
+   book.last[id]={day:entry.day,outcome:entry.outcome};
+  }else if(entry!==undefined)intact=false;
+ }
+ return {book,intact};
+}
+export function readRegulars(value:Partial<RegularBook>|undefined,day:number){return parseRegulars(value,day).book;}
+export function validRegulars(value:Partial<RegularBook>|undefined,day:number){return parseRegulars(value,day).intact;}
+
+// These are the actual named story guests. Other customers who share the same
+// illustration never inherit their history. Only use unserved story slots.
+const regularGuests:RegularId[][]=[[],['wang','mei','li','wang'],['li'],['wang','mei','li'],['li','wang'],['li','wang','mei'],[]];
+function remainingRegulars(profile:Profile){
+ return regularGuests[profile.story.step].filter((_,slot)=>!(profile.story.served&(1<<slot)));
+}
+export function regularPlan(profile:Profile,day=profile.days):RegularPlan{
+ const book=profile.regulars;
+ if(book.today?.day===day)return book.today;
+ const preferred=regularIds[(day-1)%regularIds.length],remaining=remainingRegulars(profile);
+ const id=remaining.includes(preferred)?preferred:remaining[0]??preferred;
+ return {day,id,extra:book.last[id]?.outcome==='ready'};
+}
+function regularOrder(plan:RegularPlan):Recipe{
+ const recipe:Recipe={batter:1,egg:1,sweet:1};
+ if(plan.id==='mei')recipe.youtiao=1;
+ else recipe.crisp=1;
+ if(plan.id==='li'||(plan.id==='wang'&&plan.extra))recipe.scallion=1;
+ if(plan.extra&&plan.id==='mei')recipe.cilantro=1;
+ if(plan.extra&&plan.id==='li')recipe.crisp=2;
+ return recipe;
+}
+// Preview the next actual ticket, including a restored half-shift or
+// a changed house special. No customer, inventory or random roll is used.
+export function dailyRecipe(profile:Profile){
+ const plan=regularPlan(profile),{step,served}=profile.story;
+ if(profile.regulars.lastStampDay===plan.day)return;
+ const slot=regularGuests[step].findIndex((id,i)=>id===plan.id&&!(served&(1<<i)));
+ return slot<0?regularOrder(plan):new StoryShift(profile.story).ticket(slot).recipe;
+}
+export function regularTicket(profile:Profile,plan:RegularPlan,slot:number|undefined,queue:Customer[]){
+ if(profile.days!==plan.day)return;
+ const {day}=plan,book=profile.regulars;
+ const id=slot===undefined?plan.id:regularGuests[profile.story.step][slot];
+ const daily=plan.id===id&&book.lastStampDay<day;
+ if(!id||queue.some(c=>c.regular?.id===id))return;
+ if(slot===undefined){
+  // In free play, or after a slightly scorched but accepted story order,
+  // offer one real walk-in. Never displace a story ticket or Li's companion.
+  if(!daily||remainingRegulars(profile).includes(id))return;
+ }else if(profile.story.step===1&&slot===3&&!daily)return;
+ const visit:RegularVisit={day,id,daily,previous:book.last[id]};
+ const look={wang:1,li:2,mei:0}[id];
+ return {visit,look,recipe:slot===undefined?regularOrder(plan):undefined};
+}
+export function recordRegular(profile:Profile,plan:RegularPlan,visit:RegularVisit|undefined,outcome:RegularOutcome):RegularReceipt|undefined{
+ const {day}=plan,book=profile.regulars;
+ if(day!==profile.days||visit&&visit.day!==day)return;
+ // Commit the target alongside the first real transaction, even if another
+ // griddle was served first. Previewing an opening ticket never mutates a save.
+ if(book.today?.day!==day)book.today={...plan};
+ if(!visit)return;
+ const {id,daily}=visit;
+ const earned=daily&&id===book.today.id&&outcome==='ready'&&book.lastStampDay<day;
+ if(earned){book.lastStampDay=day;book.stamps++;}
+ book.last[id]={day,outcome};
+ const badge=earned&&book.stamps%3===0?book.stamps/3:0;
+ return {id,day,daily,outcome,earned,stamps:book.stamps,badge};
+}
+
+export function regularName(id:RegularId,zh:boolean){
+ return (zh?{wang:'小王',li:'老李',mei:'小美'}:{wang:'Wang',li:'Mr Li',mei:'Mei'})[id];
+}
+const regularRemarks:Record<RegularOutcome,[string,string]>={
+ ready:['火候正好','Just right'],wrong:['配料有误','Wrong toppings'],raw:['饼还没熟','Undercooked'],
+ scorched:['火候偏大','Overdone'],charred:['饼烤焦了','Burnt'],left:['没等到饼','Left hungry']
+};
+export function regularMemory(profile:Profile,id:RegularId,zh:boolean){
+ const last=profile.regulars.last[id];
+ if(!last)return zh?'还没遇见':'Not met yet';
+ return (zh?'第 '+last.day+' 天':'Day '+last.day)+' · '+regularRemarks[last.outcome][zh?0:1];
+}
+export function regularLine(visit:RegularVisit,zh:boolean){
+ const {id,previous}=visit;
+ if(!previous)return (zh?{wang:'赶早班，带着走！',li:'我爱吃脆的。',mei:'我拍一下再吃！'}:
+  {wang:'Off to work!',li:'I love a crunch.',mei:'Photo first!'})[id];
+ if(previous.outcome==='ready')return (zh?{wang:'上回那张，赶上车了！',li:'上回火候正好！',mei:'上回那张真上镜！'}:
+  {wang:'Made my bus last time!',li:'Perfect heat last time!',mei:'Loved that last photo!'})[id];
+ if(previous.outcome==='left')return zh?'上回没等到，这次呢？':'Had to run last time!';
+ if(previous.outcome==='wrong')return zh?'上回配料没对上。':'Check my toppings!';
+ if(previous.outcome==='raw')return zh?'上回还差点火候。':'Cook it through this time.';
+ return zh?'上回有点焦，火小些。':'Less heat this time!';
+}
+export function regularBadge(index:number,zh:boolean){
+ if(!Number.isInteger(index)||index<1)return '';
+ const names=zh?['早班之星','金脆老友','街坊招牌']:['Early Bird','Golden Crisp','Local Legend'];
+ const tier=Math.ceil(index/names.length);
+ return names[(index-1)%names.length]+(tier>1?' '+tier:'');
+}
+export function regularReply(receipt:RegularReceipt,zh:boolean){
+ if(receipt.badge)return (zh?'新徽章 · ':'Badge · ')+regularBadge(receipt.badge,zh);
+ if(receipt.earned)return zh?'街坊印章 +1':'Stamp +1';
+ if(receipt.outcome!=='ready')return regularRemarks[receipt.outcome][zh?0:1];
+ return (zh?{wang:'上班去啦！',li:'下回还来！',mei:'拍好啦！'}:{wang:'Off to work!',li:'I’ll be back!',mei:'Got the shot!'})[receipt.id];
+}
+export function regularCard(profile:Profile,zh:boolean,day=profile.days){
+ const {id}=regularPlan(profile,day);
+ const {stamps,lastStampDay,last}=profile.regulars,done=lastStampDay===day;
+ const count=done&&stamps>0&&stamps%3===0?3:stamps%3;
+ const line=done?(zh?'今天的印章已收好！':'Stamp collected!'):regularLine({id,day,daily:true,previous:last[id]},zh);
+ return {id,name:regularName(id,zh),line,done,stamps,progress:(zh?'街坊印章 ':'Stamps ')+count+'/3',badge:regularBadge(Math.floor(stamps/3),zh)};
+}
