@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Game} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {restoreProfile} from '../dist/js/systems/progress.js';
 import {buyRotor,setRotor,rotorWorking,tickRotor} from '../dist/js/systems/equipment.js';
-import {nextAction} from '../dist/js/ui.js';
+import {nextAction} from '../dist/js/ui.hot.js';
 import {setLanguage,t} from '../dist/js/i18n.js';
 import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 const tick=(g,n)=>{for(let i=0;i<n;i++)g.tick(.1);};

@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
   await page.locator('#lobby-title').filter({hasText:'今日收摊'}).waitFor();
   await page.goto('http://127.0.0.1:8123/dist/');await page.locator('#loading').waitFor({state:'hidden'});await page.locator('#open-day').click();
   await page.evaluate(async()=>{
-   const [{Scene},{Game,foods,stockCapacity},{stationRect}]=await Promise.all([import('/dist/js/render/scene.js'),import('/dist/js/systems/game.js'),import('/dist/js/ui.js')]);
+   const [{Scene},{Game,foods,stockCapacity},{stationRect}]=await Promise.all([import('/dist/js/render/scene.hot.js'),import('/dist/js/systems/game.hot.js'),import('/dist/js/ui.hot.js')]);
    const c=document.createElement('canvas');c.width=1280;c.height=720;
    const view=new Scene(c);await Promise.all([view.market,view.trayFood,view.background,view.neighbors,view.foodAtlas,view.kitchen,view.hands].map(a=>a.decode()));
    const game=new Game();game.started=true;game.newCustomer();view.draw(game,0);
@@ -46,15 +46,12 @@ const assert=require('node:assert/strict');
     if(hit?.id!=='food:'+id)throw Error('Blocked ingredient '+id);
     return {id,r};
    });
-   // Compare the actual tray pixels. Guests, the street and guidance arrows
-   // also move behind and above the trays, even in a zero-length frame.
    function samples(){
     return portions.map(({id})=>{
      const {tile}=view.counter.tiles.get(id);
      return tile.getContext('2d').getImageData(0,0,tile.width,tile.height).data;
     });
    }
-   // Repeated reads of a static canvas can differ by one unit per channel.
    const changed=(a,b)=>a.some((v,k)=>Math.abs(v-b[k])>2);
    const full=samples();
    for(const {id} of portions)game.inventory.stock[id]=stockCapacity(id)/2;
@@ -69,7 +66,7 @@ const assert=require('node:assert/strict');
    }
   });
   await page.evaluate(async()=>{
-   const [{Scene},{Cooking,Inventory,eggAreas}]=await Promise.all([import('/dist/js/render/scene.js'),import('/dist/js/systems/game.js')]);
+   const [{Scene},{Cooking,Inventory,eggAreas}]=await Promise.all([import('/dist/js/render/scene.hot.js'),import('/dist/js/systems/game.hot.js')]);
    const ca=document.createElement('canvas');ca.width=1280;ca.height=720;const view=new Scene(ca),ctx=ca.getContext('2d');
    for(const enabled of [false,true]){
     const p=new Cooking(enabled,false,.62),stock=new Inventory();
@@ -94,7 +91,6 @@ const assert=require('node:assert/strict');
     if(p.sauce!==1||eggAreas.some(({x,y})=>!pixel(Math.round(x),Math.round(y))[3]))throw Error('Full coating must also cover the rim on the canvas');
    }
   });
-  // Regular service now ends on the last accepted ticket, or through Pause.
   await page.locator('#pause').click();await page.locator('#end-day').click();
   await page.locator('#lobby-title').filter({hasText:'今日收摊'}).waitFor();await page.locator('#equipment-open').click();await page.locator('#equipment-close').click();
   await page.locator('#open-day').click();assert.ok(!await page.locator('#lobby').isVisible());

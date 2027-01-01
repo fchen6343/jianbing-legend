@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,cookTimes} from '../dist/js/systems/game.js';
+import {Game,cookTimes} from '../dist/js/systems/game.hot.js';
 import {freshProfile} from '../dist/js/systems/progress.js';
-import {nextAction,onFold,toolEnabled} from '../dist/js/ui.js';
+import {nextAction,onFold,toolEnabled} from '../dist/js/ui.hot.js';
 import {completeFold,spreadBatter} from './helpers.mjs';
 
 function wrap(g=new Game(()=>.4,freshProfile())){

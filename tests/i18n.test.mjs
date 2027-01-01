@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {t,setLanguage,foodLabel,getLanguage} from '../dist/js/i18n.js';
-import {Game,foods,recipeText} from '../dist/js/systems/game.js';
+import {Game,foods,recipeText} from '../dist/js/systems/game.hot.js';
 
 test('switching language translates active messages, all ingredients and a full double-egg order',()=>{
  const game=new Game(()=>.2);game.newCustomer();

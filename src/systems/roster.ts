@@ -1,19 +1,18 @@
-import type {Customer,Recipe} from './game.js';
+import {PhotoJob,photoJob} from './route.js';
+import type {Customer,Recipe} from './game.hot.js';
 import type {Profile} from './progress.js';
 import {OrderDeck} from './orders.js';
 import {servicePlan,StoryShift,specialRecipe} from './neighborhood.js';
 
-// A reserved place belongs to an order until it is accepted. Retrying,
-// switching pans or reloading must never replace it with an easier menu.
 export class ServiceRoster {
+ readonly photo?:PhotoJob;
  readonly plan:ReturnType<typeof servicePlan>;
  private tickets:Recipe[]=[];
  private bits:number;
  constructor(private profile:Profile){
   this.plan=servicePlan(profile);
+  this.photo=photoJob(profile,this.plan);
   this.bits=this.plan.bits;
-  // Restore the day's walk-ins without advancing the game's visual or
-  // theft random stream. Rebuilding the menu doesn't change a save.
   let seed=(Math.imul(this.plan.origin,7919)+this.plan.phase*233+197)>>>0;
   const deck=new OrderDeck(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});
   const chapter=new StoryShift(profile.story);
@@ -22,7 +21,7 @@ export class ServiceRoster {
    const recipe=slot!==undefined?chapter.ticket(slot).recipe:this.isPlain(i)?{batter:1}:
     this.isSpecial(i)?specialRecipe(profile.story.signature):deck.next(this.plan.origin,profile.mode);
    if(slot!==undefined||this.isPlain(i)||this.isSpecial(i))deck.remember(recipe);
-   this.tickets.push(recipe);
+   this.tickets.push(this.photo?.seat===i&&this.photo.recipe?this.photo.recipe:recipe);
   }
  }
  get total(){return this.plan.total;}
@@ -49,8 +48,6 @@ export class ServiceRoster {
   const i=c.place;
   if(i===undefined||i<0||i>=this.total)return;
   this.bits|=1<<i;
-  // The v1 story mask still owns its original tickets. Store only new
-  // positions, so an old partial shift can be continued as-is.
   if(i>=this.plan.core)this.profile.counter={day:this.profile.days,phase:this.plan.phase,extra:this.bits&this.plan.extraMask,origin:this.plan.origin};
  }
 }

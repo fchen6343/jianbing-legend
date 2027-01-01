@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {checkCode,missingLinks} from '../tools/lint.mjs';
+
+test('mobile layout checks use the visible screen even when an overflowing element expands the page',()=>{
+ const probe='tools/check-phone.cjs';
+ assert.equal(checkCode(probe,'screen.right > innerWidth || screen.bottom > window.innerHeight').length,2);
+ assert.deepEqual(checkCode(probe,"el.right > visualViewport.width; log('innerWidth')"),[]);
+});
+
+test('frame paths use hot filenames and reuse the surface at the critical handoff',()=>{
+ const name='src/render/service.hot.ts';
+ const frame="class Pan {tick(){} drawHandOff(){document.createElement('canvas')}}";
+ assert.match(checkCode('src/pan.ts',frame)[0],/hot/);
+ assert.match(checkCode(name,frame)[0],/reuse/);
+ assert.match(checkCode(name,'function drawBlade(){new OffscreenCanvas(12,12)}')[0],/reuse/);
+ assert.deepEqual(checkCode(name,'class Pan {tick(){} drawHandOff(){this.paper.draw()}}'),[]);
+});
+
+test('cleaning up a retired page cannot leave dead local Markdown links',()=>{
+ const found=missingLinks('docs/guide.md','[guide](../README.md#setup) [here](#today) [old](gone.md) [issue](https://example.org/x)',
+  file=>file.endsWith('README.md'));
+ assert.deepEqual(found,['docs/guide.md missing gone.md']);
+});

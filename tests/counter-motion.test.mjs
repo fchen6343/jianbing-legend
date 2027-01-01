@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,Inventory,gripAt,stockCapacity} from '../dist/js/systems/game.js';
-import {clawLoad,clawPose,supplyDrop,supplyPose} from '../dist/js/render/errands.js';
-import {bladePose,catchPose,flipSeconds} from '../dist/js/render/flex.js';
+import {Game,Inventory,gripAt,stockCapacity} from '../dist/js/systems/game.hot.js';
+import {clawLoad,clawPose,supplyDrop,supplyPose} from '../dist/js/render/errands.hot.js';
+import {bladePose,catchPose,flipSeconds} from '../dist/js/render/flex.hot.js';
 
 function approaching(){
  const g=new Game(()=>.3);g.started=true;g.newCustomer();

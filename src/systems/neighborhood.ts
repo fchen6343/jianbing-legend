@@ -1,7 +1,5 @@
-import type {Customer,Recipe} from './game.js';
+import type {Customer,Recipe} from './game.hot.js';
 
-// A story day may span several shifts. Bits identify individual tickets so serving
-// the queue out of order, changing pans or reloading never duplicates a delivery.
 export type Special='egg'|'crisp';
 export interface Neighborhood {step:number;served:number;signature:Special}
 export function canChooseSpecial(s:Neighborhood){
@@ -23,7 +21,7 @@ export function readNeighborhood(value?:Partial<Neighborhood>):Neighborhood{
  const step=valid?rawStep:1;
  const limit=1<<storySizes[step];
  let served=valid&&typeof rawMask==='number'&&Number.isInteger(rawMask)&&rawMask>=0&&rawMask<limit?rawMask:0;
- if(step===1&&((served+1)&served)!==0)served=0; // the opening tickets are sequential
+ if(step===1&&((served+1)&served)!==0)served=0;
  return {step,served,signature:value?.signature==='egg'?'egg':'crisp'};
 }
 export function storyCount(s:Neighborhood){
@@ -110,8 +108,6 @@ export class StoryShift {
 }
 
 
-// The four original teaching tickets remain in the same save slots.
-// They are now served over two short mornings, followed by the plain flip.
 export interface CounterSave {day:number;phase:number;extra:number;origin?:number}
 type CounterProfile={story:Neighborhood;days:number;counter?:CounterSave};
 export function servicePlan(p:CounterProfile){
@@ -126,8 +122,6 @@ export function servicePlan(p:CounterProfile){
  const extra=save?.phase===phase&&save.day===p.days&&Number.isInteger(save.extra)&&save.extra>=0&&
   save.extra<=extraMask&&!(save.extra&coreMask)?save.extra:0;
  let bits=((served>>>start)&coreMask)|extra;
- // A fully settled snapshot always has the next day. Damaged extra
- // fields cannot auto-complete a day, pay it twice or strand the player.
  if(bits===(1<<total)-1)bits&=coreMask;
  let done=0;
  for(let m=bits;m;m>>>=1)done+=m&1;

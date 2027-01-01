@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {beatWav,beatStep} from '../dist/js/systems/audio.js';
+import {beatWav,beatStep} from '../dist/js/systems/audio.hot.js';
 
 const tick=30/108;
 const first=['pour','spread','egg','eggDrop','spread','flip','pour','brush','crisp','fold','bag','coin'];

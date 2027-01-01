@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {restoreProfile,freshProfile} from '../dist/js/systems/progress.js';
 import {readNeighborhood,storyCount,serviceIntro,storyProgress,storyGuest} from '../dist/js/systems/neighborhood.js';
-import {ingredientStatus,ticketHeader,ticketMark} from '../dist/js/ui.js';
+import {ingredientStatus,ticketHeader,ticketMark} from '../dist/js/ui.hot.js';
 import {cookOrder} from './cook-order.mjs';
 
 function open(profile){

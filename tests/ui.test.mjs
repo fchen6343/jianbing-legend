@@ -1,8 +1,8 @@
 import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,foods} from '../dist/js/systems/game.js';
-import {nextAction,toolEnabled,ingredientStatus,insideGriddle,tutorialAllows,tutorialStepCount} from '../dist/js/ui.js';
+import {Game,foods} from '../dist/js/systems/game.hot.js';
+import {nextAction,toolEnabled,ingredientStatus,insideGriddle,tutorialAllows,tutorialStepCount} from '../dist/js/ui.hot.js';
 
 test('pause freezes the whole service, including patience, cooking, refill and theft',()=>{
  const g=new Game(()=>.2);g.started=true;g.newCustomer();g.inventory.take('egg');g.inventory.request();g.cooking.add('batter',g.inventory);g.theft={customer:g.target.id,food:'crisp',remaining:2,slapped:false};g.paused=true;

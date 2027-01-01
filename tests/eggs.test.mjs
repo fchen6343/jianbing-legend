@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Inventory,Game} from '../dist/js/systems/game.js';
-import {nextAction,tutorialAction,tutorialAllows,toolEnabled} from '../dist/js/ui.js';
+import {Cooking,Inventory,Game} from '../dist/js/systems/game.hot.js';
+import {nextAction,tutorialAction,tutorialAllows,toolEnabled} from '../dist/js/ui.hot.js';
 import {setLanguage,t} from '../dist/js/i18n.js';
 import {spreadBatter,crackEgg,spreadEgg} from './helpers.mjs';
 function ready(){const p=new Cooking(),stock=new Inventory();p.add('batter',stock);spreadBatter(p);return {p,stock};}

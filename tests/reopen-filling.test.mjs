@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,craftResult,foldTarget,missingBrush} from '../dist/js/systems/game.js';
+import {Game,craftResult,foldTarget,missingBrush} from '../dist/js/systems/game.hot.js';
 import {freshProfile} from '../dist/js/systems/progress.js';
-import {nextAction,tutorialAllows} from '../dist/js/ui.js';
+import {nextAction,tutorialAllows} from '../dist/js/ui.hot.js';
 import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 
 function stall(step,served=0,mode='classic',panCount=1){
@@ -99,7 +99,6 @@ test('practice still requires the guided topping before folding',()=>{
  g.started=true;g.newCustomer();
  const p=flipped(g);g.addFood('sweet');brushSauce(p);
  assert.ok(!tutorialAllows(g,'fold'));assert.ok(tutorialAllows(g,'food:crisp'));
- // Even a forced fold outside the guided input path cannot unlock the shortcut.
  completeFold(p);const stock={...g.inventory.stock};
  assert.deepEqual(g.foldOmissions,[]);g.addFood('crisp');
  assert.equal(p.stage,'folded');assert.deepEqual(g.inventory.stock,stock);

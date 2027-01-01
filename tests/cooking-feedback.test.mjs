@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Scene,herbScatter,fillingPieces,packingPose} from '../dist/js/render/scene.js';
-import {Game} from '../dist/js/systems/game.js';
+import {Scene,herbScatter,fillingPieces,packingPose} from '../dist/js/render/scene.hot.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {spreadBatter,crackEgg,spreadEgg} from './helpers.mjs';
 
 test('each portion covers center, middle and rim in all quadrants with stable positions',()=>{

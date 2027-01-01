@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shownStock} from '../dist/js/render/counter.js';
-import {foods} from '../dist/js/systems/game.js';
-import {stationRect,ticketSpace,toolIds,toolRect} from '../dist/js/ui.js';
+import {shownStock} from '../dist/js/render/counter.hot.js';
+import {foods} from '../dist/js/systems/game.hot.js';
+import {stationRect,ticketSpace,toolIds,toolRect} from '../dist/js/ui.hot.js';
 
 test('liquid follows the stock change smoothly and a restock picks up at the current level',()=>{
  const pour={from:8,to:7,since:12,duration:.52};

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Scene,herbScatter,herbMotion,fillingPieces,fillingMotion} from '../dist/js/render/scene.js';
-import {Game} from '../dist/js/systems/game.js';
+import {Scene,herbScatter,herbMotion,fillingPieces,fillingMotion} from '../dist/js/render/scene.hot.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 
 const herbs=['scallion','sesame','cilantro'];
 test('a pinch starts immediately, turns in flight, touches down, bounces and keeps its seeded footprint',()=>{

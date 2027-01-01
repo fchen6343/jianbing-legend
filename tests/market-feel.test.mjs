@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,missingBrush,craftResult} from '../dist/js/systems/game.js';
+import {Game,missingBrush,craftResult} from '../dist/js/systems/game.hot.js';
 import {RushRun} from '../dist/js/systems/rush.js';
-import {rimGrab,rimSweep,edgeDirection,yolkCrossing,coatingStatus,nextAction,serviceStats,tutorialAllows,toolEnabled} from '../dist/js/ui.js';
+import {rimGrab,rimSweep,edgeDirection,yolkCrossing,coatingStatus,nextAction,serviceStats,tutorialAllows,toolEnabled} from '../dist/js/ui.hot.js';
 import {spreadBatter,crackEgg,spreadEgg,brushSauce,completeFold} from './helpers.mjs';
 import {setLanguage,t} from '../dist/js/i18n.js';
 
@@ -166,7 +166,7 @@ test('rush retries retain the same ticket and clock even after an entire tray of
  assert.equal(normal.inventory.stock.batter,start-1);
 });
 test('partial work reports real coverage, with a hint when only one of two colors touched the pancake',async()=>{
- const {coatingReview}=await import('../dist/js/ui.js');
+ const {coatingReview}=await import('../dist/js/ui.hot.js');
  for(const both of [true,false]){
   const g=open(true),p=g.cooking;
   g.target.recipe=both?{batter:1,sweet:1,chili:1}:{batter:1,sweet:1};

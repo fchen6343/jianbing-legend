@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,isPlain} from '../dist/js/systems/game.js';
+import {Game,isPlain} from '../dist/js/systems/game.hot.js';
 import {circleToPour} from '../dist/js/systems/first.js';
 import {freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
-import {nextAction,serviceStats} from '../dist/js/ui.js';
+import {nextAction,serviceStats} from '../dist/js/ui.hot.js';
 import {cookOrder} from './cook-order.mjs';
 
 function start(step,options={},roll=.25){

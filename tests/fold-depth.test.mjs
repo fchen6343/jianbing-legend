@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking} from '../dist/js/systems/game.js';
-import {Scene,packingPose,wrapContour} from '../dist/js/render/scene.js';
+import {Cooking} from '../dist/js/systems/game.hot.js';
+import {Scene,packingPose,wrapContour} from '../dist/js/render/scene.hot.js';
 
 function contour(ingredients){
  const p=new Cooking();p.ingredients=ingredients;return wrapContour(p);
@@ -49,7 +49,6 @@ test('bag paints the folded pancake between the inner pocket and the clipped pap
  scene.ellipse=noop;scene.sprite=id=>assert.equal(id,14);
  scene.ctx={save:noop,restore:noop,translate:noop,scale:noop,rotate:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,
   beginPath:noop,closePath:noop,stroke:noop,createLinearGradient:()=>({addColorStop:noop}),
-  // The shaded rear pocket is the first fill. Gussets and the seal have their own paint.
   fill:()=>{if(!draws.length)draws.push('inner');},clip:()=>draws.push('rim'),
   drawImage:img=>{assert.equal(img,scene.foodAtlas);draws.push('paper');}};
  const p=new Cooking();p.stage='bagged';p.ingredients={...loaded};

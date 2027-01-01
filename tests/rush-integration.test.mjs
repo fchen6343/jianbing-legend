@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,missingBrush} from '../dist/js/systems/game.js';
+import {Game,missingBrush} from '../dist/js/systems/game.hot.js';
 import {freshProfile} from '../dist/js/systems/progress.js';
 import {receiptLine} from '../dist/js/systems/receipt.js';
-import {rushGoalText,rushResultText} from '../dist/js/ui.js';
+import {rushGoalText,rushResultText} from '../dist/js/ui.hot.js';
 import {completeFold,spreadEgg} from './helpers.mjs';
 
-// Drive the service clock in tenths through every delivery.
 function ticks(g,count){
  for(let i=0;i<count;i++)g.tick(.1);
 }
@@ -26,7 +25,6 @@ function stall(mode,recipe){
  return g;
 }
 
-// Sweep real overlapping strips, narrowing the strokes along the curved rim.
 function coat(p,id){
  assert.ok(p.selectSauce(id));
  for(const offset of [-70,-50,-30,-10,10,30,50,70]){
@@ -62,8 +60,6 @@ function stopAtFirstFlip(p){
  assert.ok(p.canFlip(1)&&!p.canFlip(1,true));
 }
 
-// Five seconds per ticket unless the caller explicitly waits. Every step uses
-// normal input methods. No stage, heat, coating or score is set by the test.
 function pack(g,{actual=g.target.recipe,paint=paintAll,spread=spreadEgg,wait=0}={}){
  const p=g.cooking,eggs=actual.egg??0;
  g.addFood('batter');
@@ -251,12 +247,12 @@ for(const mode of ['classic','tianjin']){
   assert.equal(g.cooking.foldTime,held);
   g.paused=false;
   assert.ok(g.serve());
-  assert.equal(g.reaction.points,166); // 100 + 50 + 8 seconds saved
+  assert.equal(g.reaction.points,166);
   assert.deepEqual(g.reaction.craft,{egg:null,sauce:1,full:true});
   ticks(g,70);
   pack(g);
   assert.ok(g.serve());
-  assert.equal(g.reaction.points,172); // 7 seconds waiting + 5 cooking
+  assert.equal(g.reaction.points,172);
   assert.deepEqual(g.reaction.craft,{egg:1,sauce:null,full:true});
   assert.equal(g.rush.score,338);
   assert.ok(Math.abs(g.time-68)<1e-8);

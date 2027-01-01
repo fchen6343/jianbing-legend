@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {foods} from '../dist/js/systems/game.js';
+import {foods} from '../dist/js/systems/game.hot.js';
 import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 
 export function cookOrder(g,recipe=g.target.recipe){

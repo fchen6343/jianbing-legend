@@ -1,4 +1,3 @@
-// UI text is translated at render time so a language change also updates active messages.
 export type Language = 'zh' | 'en';
 let language: Language = 'zh';
 export function getLanguage(){ return language; }

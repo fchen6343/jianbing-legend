@@ -1,16 +1,73 @@
-# jianbing-legend · 煎饼摊传奇
+<div align="center">
 
-煎饼摊传奇 — 第一视角中文街头煎饼摊经营游戏 / TypeScript + Canvas
+# 煎饼摊传奇 · Jianbing Legend
 
-Jianbing Legend — a first-person Chinese street-food stall game built with TypeScript and Canvas.
+**一摊，二翻，三开饭！**
 
-**在线试玩 / Play online:** https://fchen6343.github.io/jianbing-legend/
+六路司机老李快退休了。他拍遍了一车人，没一张里有自己。你能趁他来买早饭，和小美偷偷给他拍一张吗？
 
-点击右上角 **English / 中文** 随时切换语言；偏好保存在当前浏览器。推荐桌面横屏。
-Use **English / 中文** in the top-right corner to switch languages at any time. Your browser remembers the choice. A landscape desktop screen is recommended.
+Mr Li, the No. 6 bus driver, has a photo of everyone on his route except himself. Can you help Mei get him in the frame before his last shift?
 
-下载项目后打开 `play.html`，也可离线游玩。在线页面由 `docs/index.html` 提供，游戏代码和压缩美术一起加载；运行构建会同步更新。
-For offline play, download the project and open `play.html`. GitHub Pages serves `docs/index.html`, refreshed by the build.
+[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/?v=0.26.0)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
+
+[![老李的白饼正要翻面 · A pancake lifts over the spatula at the clay street stall](docs/clay-stall.webp)](https://fchen6343.github.io/jianbing-legend/)
+
+[**v0.26.0**](CHANGELOG.md)　 · 　[**换电脑接着做 · Handoff**](CODEX_HANDOFF.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
+
+</div>
+
+## 六路早班车 · The No. 6
+
+在首页的锅上绕一圈，摊出第一张饼。薄脆可以点一下让它落锅，也能从盘里拖出来自己摆。接着上划折饼，一口气送到客人手里。
+
+第一晚在小美的两张车票里选「回铲接饼」。第二天最后一位要白饼。沿锅边划向饼心，别松手，拉回来接住。手动接得稳、配方火候都对，回铲多收 ¥2，首次抓拍再加 ¥3。没拍到也能收摊。六天后可以约补拍，合影还能换姿势、存成图片。
+
+Circle the title griddle. Tap a crisp to toss it onto the pancake or drag it into place, then sweep up to fold and serve. Choose **Flip catch** after the first shift. On the plain pancake at the end of day two, swipe in from the rim and back without lifting. A hot, correct catch pays an extra ¥2 and the first photo pays ¥3 more. You can skip shots, book retakes after day six and save a group portrait.
+
+## 送完就收摊 · One last customer
+
+新开摊的头两天，先接两位，再接三位。看锅边还剩几位，出现「最后一位」时，送出这张饼就会自动结账。头六个完整营业日依次接待 2、3、4、5、6、7 位。普通经营可以慢慢做，顾客的耐心和锅温仍然会变。想提前走，可以从暂停菜单收摊。
+
+Serve two guests on the first day and three on the next. The last accepted ticket closes the stall automatically. Regular service has no countdown. A guest can still walk away, and food can still burn. Use Pause to close early.
+
+第三天起，有人会偷偷瞄一眼料盘。按「拍夹子」拦住他。已经夹走了就按「抢回来」，食材会弹回盘里。点老板补货，等食材落稳，料盘会显示这次补了几份。
+
+## 街坊早市 · The regulars are back
+
+第一张跟着锅上的虚线绕一圈，顺手往哪边转都行。试着捏住饼底偏右的位置往上带，看右侧先收拢，再把饼送进纸袋。锅空出来就能直接接下一单。
+
+点「今日单」看看谁要来、想吃什么。对准 ★ 小票，做好配料和火候，每个营业日能盖一枚街坊印章。三口锅各有自己的头像、号码和缺料提示。收摊点星星翻账本，看看试算净利，也可以给明天留个目标。
+
+Trace the first circle in either direction. Fold from the bottom right to tuck that side first. Tap **Daily** for the starred order. Earn one stamp per business day and a badge every three stamps. Pan tags track the customer and next step. Open **Books** for star details, estimated costs and a goal for your next shift.
+
+
+## 今天卖什么？ · Your first shift
+
+第一次来，直接在首页锅上绕一圈。这张饼会接着做。拿蛋、敲开、横拉蛋壳，顺势划回蛋黄摊开。翻面后从甜面酱碗起手，横刷到饼边，加薄脆。把饼底往上折，装袋递给客人。**蛋和酱都涂满，第一张热饼能卖 13 元。**
+
+**第二张怎么赚到 17 元？** 第一张做对后，在空锅上直接绕一圈。第二张从葱花滑到香菜，两样一起撒。配方正确、火候合适、蛋酱满涂，原价 14 元加上手艺、连单小费和连撒各 1 元。第二天开摊，第三张试着把饼从下沿一路折送到老李手里，第四张先敲两颗蛋再一起摊。走熟悉的分步操作也能完成四单。
+
+**第二天最后一位呢？** 这张白饼只要面糊。看饼边搭上铲背，试试回铲接饼。折得太快时，按住饼身加快烙熟。不买设备，连续五单全对，拿齐涂满、动作和接饼奖励，两天合计可以有 ¥81 和一枚「街坊好评」贴纸。
+
+**明早卖哪款？** 第二天收摊后选招牌。老李的同事会来点你选的那款。做双蛋就先敲两颗，划过两个蛋黄一起摊满。做双脆就从料盘拖到饼心，再横划一下。
+
+想快一点，开一局「早市快手」。倒糊才开始计时。配料齐了，从纸袋划过饼心直接递给客人。收摊后点「听听这局」，把刚才的动作变成一段可以保存的节拍。
+
+Circle the title griddle to begin your first real order. After the first sale, circle the empty iron to start the next. Swipe across both herb trays on order two, fold straight to Mr Li on order three and crack both eggs before spreading on order four. Each optional move can earn an extra yuan. Sweep the yolk out to the edge and brush sauce across the full pancake. In Morning Rush, the first pour starts a 90-second run. With the order ready, sweep the bag up across the pancake to its guest. Play your beat at the end or save an instrumental WAV.
+
+| 玩法 | What to try |
+| --- | --- |
+| [街坊订单](docs/PROJECT_GUIDE.md) | Remember Mr Li’s order, handle the morning rush and choose between double egg and double crisp. Your choice returns in the group order. |
+| [手作与火候](docs/PROJECT_GUIDE.md) | Spread over new ground. Repeated strokes cost nothing. Cover the requested egg and sauce for a skill bonus. |
+| [设备与装饰](https://github.com/fchen6343/jianbing-legend/wiki/Equipment) | Tap the equipment on the counter. Try the spreader, add a griddle or turn on the flipper. You still choose fillings, fold and serve. |
+
+做完街坊团单后，每天会有 6 到 8 位客人。进度保存在当前浏览器。完成的街坊订单会保留，刷新会丢失锅里正在做的饼。横竖屏都能玩，首页和暂停菜单可切换语言与声音。
+
+Progress stays in one browser profile. Completed neighborhood tickets persist. The current pancake does not survive a reload. For offline play, [download the standalone HTML](https://github.com/fchen6343/jianbing-legend/raw/refs/heads/main/play.html) and open it locally.
+
+## 本地运行 · Development
+
+Use Node.js 22, npm and Python 3. The game has no runtime framework.
 
 ```sh
 npm ci
@@ -18,114 +75,14 @@ npm test
 npm run dev
 ```
 
-开发服务器 / Development server: http://localhost:5173 (requires Python 3).
+Open [localhost:5173](http://localhost:5173/). Tests compile the TypeScript and rebuild the local, offline and Pages editions. After editing, run `npm run build` and refresh the browser.
 
-- [玩法与技术说明 / Gameplay and technical guide](docs/PROJECT_GUIDE.md)
-- [开发日志 / Development log](DEVLOG.md)
-- [路线图与已知限制 / Roadmap and known limitations](docs/ROADMAP.md)
+| 入口 · Link | 内容 · Contents |
+| --- | --- |
+| [版本记录](CHANGELOG.md) · [开发日志](DEVLOG.md) | Player-facing changes and release evidence |
+| [68 项表格](docs/BACKLOG.md) | 27 improvements implemented and 41 proposals under review |
+| [操作与架构](docs/PROJECT_GUIDE.md) · [存档](docs/SAVE_FORMAT.md) | Controls, source layout and compatibility |
+| [参与测试](CONTRIBUTING.md) | How to report issues and reproduce browser checks |
+| [GamePix 测试包](docs/GAMEPIX.md) | Separate portal build and mock checks. The public game runs without an ad SDK. |
 
-当前为 v0.15.0 可玩原型，仍在迭代美术、动作与触屏体验。
-v0.15.0 is a playable prototype. Artwork, animation and touch controls are still being refined.
-
-## v0.13.1 · 第一单 / A shorter first order
-
-不限时练习先做单蛋果篦儿煎饼。完成练习后，首日头两位顾客先加甜面酱，再加葱花；之后恢复随机订单。新手卡片显示当前步骤，铁板下方提示实际操作。
-
-Start with an untimed one-egg guobier pancake. After practice, the first two customers of day one add sweet sauce, then scallions. Regular orders follow. The tutorial card shows the current step, with the action prompt below the griddle.
-
-## v0.4.0 · 暖色手作摊位 / Warm illustrated stall
-
-- 统一绘制的街坊顾客、13 种食材与工具；直接点击实物，悬停或触摸时显示名称。
-  Illustrated neighborhood characters, 13 ingredients and physical tools; names appear on hover or touch.
-- 图标订单支持双蛋数量、完成勾选、额外配料警告和不要香菜；缺少的食材会发光提示。
-  Icon orders show double eggs, completion checks, extra ingredients and no cilantro. Needed ingredients glow.
-- 加料落下、翻面、折叠、收钱、入场和离场反馈；首次制作指导，之后保留简短下一步提示。
-  Ingredient drops, flipping, folding, coin collection and customer transitions, with first-run coaching and compact next-action hints afterward.
-- 顶部可暂停、切换声音与语言；Escape 暂停，切到其他页面自动暂停。
-  Pause, sound and language controls are at the top. Escape pauses; switching away pauses automatically.
-
-仍是可迭代原型；已加入本机经营存档与升级，尚无商业游戏级的骨骼动画或专业配音。
-Still an iterative prototype, with local progression and upgrades, but without production skeletal animation or professional voice acting.
-
-## v0.5.0 · 摊位经营 / Stall progression
-
-- 首次开摊进入不限时实操教程；右上“新手教程”可重玩。练习不赚钱，完成后正式营业。
-  First-time play starts a guided, untimed practice order. Replay it from Tutorial. Practice earns no money; real service follows.
-- 鸡蛋也要拖动抹匀，翻面会隐藏背面材料；可重复加料（每种最多五份），订单会标出数量。
-  Spread eggs before flipping. Back-side toppings are hidden after the flip. Add up to five portions of each ingredient; quantities are shown in orders.
-- 参考真实摊位的小铁桶操作台，改进折叠、独立纸袋和偷吃手的收回动作。
-  Stainless steel ingredient pails, improved folding, a single filled-bag drawing and retracting sneaky hands.
-- 每单收入加入持久钱包，购买装饰提升魅力；每点魅力为新顾客增加 2% 等待，上限 50%。¥180 开店后最多五位顾客。
-  Every paid order adds to the persistent wallet. Equipped decorations add 2% new-customer patience per charm point, capped at 50%. Open a shop for ¥180 to serve up to five customers.
-- 春节、端午、中秋主题可在两局之间切换；当前活动正确出餐六份获得限定装扮，也有活动限定购买。
-  Switch between Spring Festival, Dragon Boat and Mid-Autumn themes between days. Six correct orders earn the selected event's exclusive decoration; seasonal purchases are also available.
-- “装饰与经营”中切换纯血天津人模式：配料只提供果子、果篦儿、甜面酱、辣椒酱、葱花和香菜，保留面糊与鸡蛋。
-  Select Tianjin Purist Mode in Decorate & grow: youtiao, guobier, sweet sauce, chili sauce, scallions and cilantro, plus batter and eggs.
-
-进度只存于当前浏览器；不跨设备同步，不涉及真实支付。旧版没有累计钱包，此版本从 ¥0 开始。
-Progress is local to this browser, without cross-device sync or real payments. Earlier versions had no cumulative wallet; this version starts at ¥0.
-
-## v0.6.0 · 清晰食材与十二步教程 / Clear food and twelve-step practice
-
-果子、果篦儿及其他食材使用独立实物造型、不同容器和固定名牌；悬停/触摸显示大图。订单显示已加/需要，顾客有简短订单气泡。只有葱花、香菜和酱料在铁桶中。
-Foods now have distinct shapes, appropriate containers and fixed labels with enlarged hover/touch previews. Orders show added/required counts, with short customer bubbles. Only scallions, cilantro and sauces use pails.
-
-教程逐步指引完成双蛋、葱花、甜酱、果篦儿煎饼：倒糊、摊开、双蛋、抹蛋、葱花、翻面、加酱、刷匀、脆片、折叠、装袋、交餐。每步有箭头，可跳过或重玩。经营页提供免费装饰预览与开店差额。界面继续支持中英文。
-The tutorial guides a complete pancake: batter, spread, two eggs, spread egg, scallions, flip, sauce, brush, crisp, fold, bag and serve. Each step has an arrow; skip or replay anytime between days. The shop offers free decoration previews and the remaining upgrade cost. Chinese and English remain available.
-
-## v0.7.0 · 制作与声音 / Cooking and sound
-
-敲蛋裂壳、脆片碎裂、铲子翻面、跟手工具与可见馅料折叠；食材增加渐变、纹理和统一光影。新音效包括敲蛋、脆片、纸袋和收钱，制作时有持续铁板滋滋声。右上声音按钮可全部静音。
-Cracking shells, breaking crisps, spatula flips, held tools and filling-aware folds, with textured, shaded foods. New effects include egg cracks, crisps, paper and coins, plus continuous cooking sizzle. The sound button mutes everything.
-
-声音均由浏览器本机合成，无需下载录音；真实手机听感和性能仍待测试。
-Audio is generated locally in the browser with no recording downloads. Physical-phone sound and performance remain to be tested.
-
-
-## v0.8.0 · 卡通重绘与更快节奏 / Cartoon rebuild and faster pacing
-
-重新生成并接入卡通顾客、街景、十四种食材和自然握持工具的手；替换写实人物及拼接手掌。原图保留用于历史版本，当前使用 `*-toon.png`。食材采用实际插画并保留中英文标签。
-New cartoon neighbors, street, fourteen ingredients and illustrated tool-holding hands replace realistic characters and assembled palms. Original assets remain for history; the active version uses `*-toon.png`, with bilingual labels.
-
-摊饼/抹蛋/刷酱拖动距离缩短约一半，仍须真实操作完成。连续快速正确出餐获得小费，逐单增加，最高 ¥5；错单、超时制作或顾客离开会中断连单。教学不发钱。
-Spreading/egg/sauce gestures require roughly half the former distance while retaining real action gates. Consecutive correct fast orders earn increasing tips, capped at ¥5; incorrect/slow orders or departing customers reset the streak. Tutorials earn no money.
-
-## v0.9.0 · 双模式与摊位动作 / Modes and stall actions
-
-主界面“普通模式 / 天津模式”入口直接打开两个选择按钮。空锅时可双向切换，顾客重新点单，保留收入、库存、营业时间与队列耐心；有煎饼或偷吃夹子时先完成处理。收摊后也可切换。
-The main mode shortcut opens explicit Classic/Tianjin choices. Switch both ways on an empty griddle: customers reorder while income, stock, time and queue patience remain. Finish the pancake or retract a sneaky claw first; switching also works after closing.
-
-老板补货有取货、搬箱、倒料、食材飞入及补满闪光，实际库存仍在五秒结束时补齐。每颗蛋分别绘制蛋白、蛋黄、落下与拖动摊开的笔触；新加蛋不会让旧蛋液重新收回。偷吃使用伸缩金属夹，点击夹头或握柄阻止，顾客离开时工具一起消失。
-Restocking animates fetching, a crate, pouring, ingredient deliveries and full-stock flashes; inventory still refills after five seconds. Each egg has independent whites/yolk, settling and spreading paths; a new egg does not shrink the previous coat. Sneaky customers use telescoping metal claws: tap the tip or grip to stop them, and departing customers take the tool away.
-
-## v0.10.0 · 体验优先 A1 / Experience-first A1
-
-按住鏊子沿环形引导绕圈，逐步铺开面糊；来回刷距离不再直接完成。完整制作交付流程仍可玩。
-Hold and circle the griddle guide to spread batter locally. Distance scrubbing no longer completes spreading. The full cooking-to-service loop remains playable.
-
-[阶段质量门槛与真实差距 / Quality gates and actual gaps](docs/QUALITY_GATES.md)。五十天内容分阶段，核心手感优先；互动折叠、设备自动化与三存档尚未完成。
-Fifty-day content is phased behind core interaction quality. Interactive folding, equipment automation and three-slot saves are not yet complete.
-
-## v0.11.0 · A2 手动打蛋 / Manual eggs
-
-点蛋盘拿蛋，在饼面敲一下，按住向左或右拉开蛋壳；再点蛋盘可放回，未打开不消耗库存。蛋液落稳后，从蛋黄开始涂抹到整张饼，双蛋各自保留蛋液和覆盖区域。抬手、暂停后可接着做；原地刷距离不能抹匀。
-Tap the egg tray, tap the pancake to crack, then hold and pull left or right to open. Tap the tray again to return an unopened egg without using stock. Once the liquid lands, start at its yolk and spread it over the pancake. Each egg retains its own coating. Lift or pause and continue; stationary distance spam cannot finish spreading.
-
-[全文需求核对 / Full specification audit](docs/REQUIREMENTS_STATUS.md)明确列出已有、部分完成和未完成内容。分步手动折叠、真实设备、三存档及五十天成长仍未完成。鼠标实际操作与实体触屏、真人趣味性评价分别记录，不用自动测试代替。
-The audit distinguishes working, partial and missing functionality. Interactive folding, actual equipment, three saves and fifty-day progression remain unfinished. Browser play, physical touch and human enjoyment are separate acceptance gates.
-
-## v0.12.0 · A3 三步拖折 / Three manual folds
-
-刷好酱并加齐料后，点折叠工具进入包饼：从发光边沿箭头依次拖左、右、下边。不到位松手会回落，已完成的边保留；再点折叠工具可退回上一折。三折完成才可装袋。成品沿用本张饼的实际馅料，并在纸袋中正确遮挡。
-After filling and brushing, tap Fold. Drag the glowing left, right and bottom edges along their arrows. A short release rolls the current edge back while keeping finished folds. Tap the fold tool again to undo one completed edge. Bagging requires all three folds. The finished pancake retains the actual filling and is occluded by one paper bag.
-
-42 项自动测试通过，涵盖实际制作交餐、折错重试、暂停和中英提示；十单手感、实体触屏和真人反馈仍待验收。设备、三存档与五十天内容仍未完成。
-42 automated tests pass, including whole orders, folding recovery, pause and bilingual guidance. Ten varied orders, physical touch and human feedback remain separate gates. Equipment, three saves and fifty-day content remain unfinished.
-
-## v0.13.0 · A4 首台设备 / First working machine
-
-营业前后进入“厨具屋”，可免费比较手动/自动摊糊，暂停观察或倒糊重试；试用不影响钱和库存。¥550 购买旋转刮板后，开启则约四秒自动绕圈铺开面糊并收回，关闭则手动；开关和所有权自动保存。打蛋、配料、折叠与交餐继续由你操作，教程始终手动。
-Enter Workshop between services to compare manual/automatic batter spreading for free, pause or pour again. Trial does not change wallet/stock. Purchase the rotating spreader for ¥550: enabled, it circles and spreads in about four seconds before retracting; disabled, play manually. Ownership/switch save automatically. Eggs, fillings, folds and serving stay yours; tutorial stays manual.
-
-51 项测试通过；这是首台设备增量，另七类厨具和完整 50 天经营仍待开发。详见[当前差距](docs/REQUIREMENTS_STATUS.md)、[存档格式](docs/SAVE_FORMAT.md)。
-51 tests pass. This is the first device increment; seven other devices and the full fifty-day game remain outstanding. See the audit and save format.
+[反馈问题 · Report a bug](https://github.com/fchen6343/jianbing-legend/issues/new?template=bug_report.yml) · [查看代码 · Source](src)

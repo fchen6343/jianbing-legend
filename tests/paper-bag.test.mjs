@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking} from '../dist/js/systems/game.js';
-import {Scene,parcelPose,packingPose,wrapContour} from '../dist/js/render/scene.js';
+import {Cooking} from '../dist/js/systems/game.hot.js';
+import {Scene,parcelPose,packingPose,wrapContour} from '../dist/js/render/scene.hot.js';
 
 test('the spatula supports the lift, then the roll slips behind the lip and the pleats spring back',()=>{
  const at=t=>packingPose(t,12);

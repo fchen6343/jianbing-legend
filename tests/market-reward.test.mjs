@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Sound} from '../dist/js/systems/audio.js';
+import {Sound} from '../dist/js/systems/audio.hot.js';
 
 function fixture(){
  const sound=new Sound(),notes=[],samples=[];

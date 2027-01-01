@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {freshProfile} from '../dist/js/systems/progress.js';
-import {brushContact,carryEgg,yolkCrossing} from '../dist/js/ui.js';
-import {portraitPull} from '../dist/js/render/portrait.js';
+import {brushContact,carryEgg,yolkCrossing} from '../dist/js/ui.hot.js';
+import {portraitPull} from '../dist/js/render/portrait.hot.js';
 import {spreadBatter,spreadEgg} from './helpers.mjs';
 
 const center={x:640,y:502};
@@ -20,8 +20,6 @@ function tray(game,phone){
  return portraitPull(game,game.profile.mode==='classic'?272.5:535,913);
 }
 
-// Follow the input handler's phases with real Cooking methods. Opening and
-// picking the yolk up on the return must be distinct even at low sample rates.
 function dragEgg(g,start,dt=0){
  const pan=g.cooking;
  g.addFood('egg');
