@@ -1,17 +1,14 @@
 import { closingReport, cookingGoalLine, portionCosts, savedGoal, saveGoal } from '../systems/closing.js';
 import { dailyRecipe, regularCard, regularIds, regularMemory, regularName, regularBadge, regularLine } from '../systems/regulars.js';
 import { getLanguage, foodLabel } from '../i18n.js';
-import { paintBust } from './clay.js';
+import { paintBust } from './clay.hot.js';
 const bookEl = (id) => document.querySelector('#' + id);
 const writeMoney = (n) => (n < 0 ? '−' : '') + '¥' + Math.abs(n);
 const bookText = (zh, en) => getLanguage() === 'zh' ? zh : en;
-// Reports only read the closed shift. Opening, skipping, changing language
-// or revisiting the ledger must never settle an order or grant a reward.
 export class StallJournal {
     constructor(actions) {
         this.actions = actions;
         this.dialog = document.querySelector('#journal');
-        this.page = 'people';
         this.business = false;
         this.celebration = 0;
         for (const [id, key] of [['regular-open', 'people'], ['ledger-open', 'accounts'], ['night-plan', 'goal']])
@@ -31,7 +28,6 @@ export class StallJournal {
             if (node.id === 'goal-go') {
                 const goal = this.chosen;
                 if (goal.code === 'streak') {
-                    // Practice ends at one order. A chain needs an actual shift.
                     const p = this.actions.game().profile, last = p.tomorrow;
                     if (!saveGoal(p, goal) || !this.actions.save()) {
                         p.tomorrow = last;
@@ -105,8 +101,6 @@ export class StallJournal {
             if (this.closedGoal?.game !== g)
                 this.closedGoal = { game: g, cn: closingReport(g, true).goal, en: closingReport(g, false).goal };
             const original = zh ? this.closedGoal.cn : this.closedGoal.en;
-            // Buying the suggested tool fulfils this evening's recommendation.
-            // Do not immediately offer a second purchase.
             if (original && report.goal?.code === original.code)
                 this.chosen = report.goal;
         }
@@ -124,7 +118,6 @@ export class StallJournal {
         const g = this.actions.game(), p = g.profile, zh = getLanguage() === 'zh';
         if (page === 'goal' && !this.chosen || page === 'accounts' && !this.business)
             page = 'people';
-        this.page = page;
         const key = this.business ? g.regularDay : p.days;
         const nav = bookEl('journal-nav'), body = bookEl('journal-body');
         const sections = { accounts: bookText('账本', 'Books'), people: bookText('街坊簿', 'Regulars'), goal: bookText('下一步', 'My goal') };

@@ -1,4 +1,4 @@
-const paceLimit = 32; // A 90-second shift at four seconds per pancake fits easily.
+const paceLimit = 32;
 const paceMilestones = [150, 350, 550, 750];
 const tenths = (seconds) => Math.round(seconds * 10 + 1e-8);
 function validPaceScore(score) {
@@ -27,8 +27,6 @@ function readSplits(mode, best, raw) {
         for (let i = 0; i < rows.length; i++)
             if (!validSplit(rows[i], rows[i - 1]))
                 return [];
-        // A stale trail (e.g. the score saved but quota blocked the second write)
-        // must never be presented as a comparison against the new personal best.
         return rows[rows.length - 1][1] === best ? rows : [];
     }
     catch {
@@ -51,8 +49,6 @@ export class Pace {
         this.splits.push(split);
         return true;
     }
-    // Compare the next handoff to the elapsed time of that same ticket in
-    // the best run. Waiting and retries use the same clock as the score.
     chase(orders, elapsed) {
         const row = this.previous[orders];
         if (!row || orders !== this.splits.length || !Number.isFinite(elapsed) || elapsed < 0 || elapsed > 90)
@@ -67,7 +63,6 @@ export class Pace {
     get firstMiss() {
         return this.splits.findIndex(([, score], i) => score === (this.splits[i - 1]?.[1] ?? 0)) + 1;
     }
-    // Positive values mean faster or more points at the same handoff.
     get delta() {
         const i = this.splits.length - 1, prior = this.previous[i];
         if (!prior)
@@ -78,8 +73,6 @@ export class Pace {
     get score() { return this.splits[this.splits.length - 1]?.[1] ?? 0; }
     get goal() {
         const score = this.score;
-        // A single fully coated order reaches the first milestone. Favor a
-        // nearer personal best when it is within reach. All bonuses are even.
         const milestone = paceMilestones.find(n => n > score) ?? 250 * (1 + Math.floor(score / 250));
         const beat = 2 * (Math.floor(this.best / 2) + 1);
         const personal = this.best > 0 && score <= this.best && beat <= milestone;
@@ -89,8 +82,6 @@ export class Pace {
     finish(closedEarly, latestBest = this.best) {
         if (closedEarly || !this.score || !validPaceScore(latestBest) || this.score < Math.max(this.best, latestBest))
             return null;
-        // A tie can fill in missing splits for a score-only save, but must not
-        // replace a known trail or one that another tab just set.
         if (this.score === this.best && this.previous.length)
             return null;
         if (this.score === latestBest && latestBest > this.best)
@@ -98,8 +89,6 @@ export class Pace {
         return JSON.stringify({ v: 1, mode: this.mode, splits: this.splits });
     }
 }
-// The best score and its splits live outside the campaign profile. A failed
-// write can be retried at the next finish without losing the better run.
 export class RushRecord {
     constructor(mode, storage) {
         this.storage = storage;
@@ -148,7 +137,6 @@ export class RushRecord {
             this.trail = splits;
             this.dirtyTrail = true;
         }
-        // If reading failed, we cannot rule out a higher score in another tab.
         if (stored === null || !this.best)
             return isRecord;
         try {
@@ -163,7 +151,7 @@ export class RushRecord {
                 this.dirtyTrail = false;
             }
         }
-        catch { /* Keep pending records in memory while storage is unavailable. */ }
+        catch { }
         return isRecord;
     }
 }
