@@ -10,6 +10,8 @@ A short reproduction beats a long session recording. Include the version, platfo
 
 ## 本地验证 · Local checks
 
+`npm run lint` 快速检查热路径、屏幕边界和打包清单，`npm run typecheck` 仅检查类型。`npm test` 包含 lint、构建和回归测试。
+
 Use Node.js 22, npm and Python 3 from the repository root.
 
 ```sh
@@ -39,6 +41,9 @@ Run `node tools/check-gameplay.cjs all` for a complete offline round with real b
 
 | 单项检查 | What to run and inspect |
 | --- | --- |
+| 六路抓拍 | `node tools/check-route.cjs` covers all six bookings, proof of payment, tray settings and five screen sizes. |
+| 新档六天 | `node tools/check-six-days.cjs` serves 27 orders per layout, saves the group portrait and books a retake. Pass `phone` or `wide` to narrow it. |
+| 夹子 | `node tools/check-tongs.cjs` checks tray hits, rescue and the automatic swatter with a controlled clock. |
 | 首张与三锅 | `node tools/check-gameplay.cjs basics` checks the trail switch and a legacy v1 profile in an isolated browser, enters three real orders, changes pans, exercises English and Chinese label lengths, and checks a zero-star ledger and a saved goal after reload. |
 | 账本与熟客 | `node tools/check-gameplay.cjs opening` uses two real deliveries to verify three earned stars, the transaction list, a single stamp, saving and dismissing a goal, and an optional equipment purchase. |
 | 首单到收摊 | `node tools/check-gameplay.cjs second` plays five orders on both layouts. Check the missed crisp, both herb directions, a missed drop, double egg, wallet and the separate daily technique totals of ¥1 and ¥2. |

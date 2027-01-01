@@ -20,7 +20,7 @@ export function readNeighborhood(value) {
     const limit = 1 << storySizes[step];
     let served = valid && typeof rawMask === 'number' && Number.isInteger(rawMask) && rawMask >= 0 && rawMask < limit ? rawMask : 0;
     if (step === 1 && ((served + 1) & served) !== 0)
-        served = 0; // the opening tickets are sequential
+        served = 0;
     return { step, served, signature: value?.signature === 'egg' ? 'egg' : 'crisp' };
 }
 export function storyCount(s) {
@@ -133,8 +133,6 @@ export function servicePlan(p) {
     const extra = save?.phase === phase && save.day === p.days && Number.isInteger(save.extra) && save.extra >= 0 &&
         save.extra <= extraMask && !(save.extra & coreMask) ? save.extra : 0;
     let bits = ((served >>> start) & coreMask) | extra;
-    // A fully settled snapshot always has the next day. Damaged extra
-    // fields cannot auto-complete a day, pay it twice or strand the player.
     if (bits === (1 << total) - 1)
         bits &= coreMask;
     let done = 0;

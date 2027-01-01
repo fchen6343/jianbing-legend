@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Inventory,Game,eggAreas,coatingStamp} from '../dist/js/systems/game.js';
+import {Cooking,Inventory,Game,eggAreas,coatingStamp} from '../dist/js/systems/game.hot.js';
 import {spreadBatter,crackEgg,spreadEgg,brushSauce} from './helpers.mjs';
 
 function eggs(...positions){

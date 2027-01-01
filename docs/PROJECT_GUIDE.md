@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-**v0.25.0 · 送完就收摊 / One last customer**
+**v0.26.0 · 六路早班车 / The No. 6**
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -42,6 +42,7 @@ The five chapters open over six complete shifts. Only accepted orders count. Lef
 | 摊糊 / Batter | 有订单时在空锅绕圈，或从壶起手。沿缺口补齐，圆环可在设置中关闭。早市第一单从壶开表。 | Circle the empty iron or drag from the jug. Finish the lit gaps. The ring is optional. Start Morning Rush from the jug. |
 | 打蛋 / Egg | 点蛋盘后在饼上敲，或直接把蛋拖到饼心。向左或右拉开。再点蛋盘可放回未开的蛋。 | Tap the tray and crack on the pancake or drag an egg to the center. Pull sideways. Tap the tray to return an unopened egg. |
 | 摊蛋 / Spread egg | 开壳后划回蛋黄摊开。双蛋单可先敲两颗再划过两个蛋黄。 | Swipe back through the yolk. For twin eggs, crack both before sweeping through the two yolks. |
+| 摆馅 / Place | 翻面后点薄脆等整片配料或拖到饼上。料盘显示当前锅还缺的份数，设置里可关。 | Tap to toss a filling or drag it onto the pancake. Tray counts track this pan and can be disabled in Settings. |
 | 撒料 / Herbs | 同时缺葱花和香菜时，在两盘之间滑动能各撒一份。也可以分开点。 | Swipe between both requested herb trays or tap them separately. |
 | 翻面 / Flip | 有蛋时从蛋黄开始摊。手动操作每颗至少摊到 65% 可翻面，练习和自动翻面需摊满。无蛋单摊好面糊即可。点铲子或从锅侧向内划。 | Start at each yolk. Manual flips unlock at 65% per egg. Practice and the automatic flipper require a full coat. On eggless orders, just finish the batter. Tap the spatula or swipe inward from either rim. |
 | 回铲 / Catch | 入门四单后，从锅边划至饼心再拉回，翻面后 0.95 秒内接住。手动完成且配方、火候都对，多收 ¥2。 | After four starters, sweep from rim to center and return within 0.95 seconds of flipping. A correct, hot catch adds ¥2. |
@@ -53,7 +54,7 @@ The five chapters open over six complete shifts. Only accepted orders count. Lef
 | 按压 / Press | 普通经营里，配料齐全但还没熟的折饼可按住快烙，熟后停止加速。 | Hold a correctly filled fold to triple the remaining cooking rate until ready during regular service. |
 | 交餐 / Serve | 折好后点纸袋，再点顾客。配料齐了也可从饼底直接上划到客人，或从纸袋起手划过饼底送出。 | Fold, bag and tap the guest. A complete order can also go straight to the guest in a single upward drag from the lower edge or through it from the bag. |
 | 补货 / Restock | 点击右侧老板，五秒搬货补齐；库存不够时可在教程中补货。 | Ask the boss to fetch and refill stock in five seconds; practice also supports restocking. |
-| 偷吃 / Theft | 横屏点夹头或握柄，竖屏点红色提醒，避免丢失最多两份库存。 | Tap the claw in landscape or the red warning in portrait to stop theft of up to two portions. |
+| 偷吃 / Theft | 点「拍夹子」拦截。夹起食材后可点「抢回来」。点料盘仍会取料。 | Use Tap tongs or Rescue before the guest escapes. The food tray remains usable. |
 | 重做 / Retry | 两秒内连点两次丢弃可清理当前饼，已用食材不退；拿起但未打开的蛋不扣库存。 | Tap Discard twice within two seconds to clear the pancake without refunding used ingredients; unopened eggs use no stock. |
 | 暂停 / Pause | 顶部暂停、Escape 或切到其他页面；回到游戏后手动继续。 | Use Pause, Escape or switch away. Resume manually on return. |
 | 双语 / Language | 从首页或暂停菜单打开设置，可切换语言与音效。 | Open Settings from the title or pause menu to change language and sound. |
@@ -63,6 +64,12 @@ The untimed tutorial completes a one-egg, sweet-sauce, one-guobier order without
 
 开摊前或收摊后可切换普通或天津模式，也可选择节日。装饰魅力延长新顾客耐心；当前简单开店仍为 ¥180。
 Switch Classic or Tianjin mode and choose a festival between shifts. Charm increases new-customer patience; the current simple shop unlock still costs ¥180.
+
+## 六路早班车 / The No. 6
+
+收摊后点巴士票读故事。第 1、3、5 晚可选一个抓拍动作。点已选项可取消。按票做对、火候合适，第一次拍到该动作多收 ¥3。第六站有合影，之后能约补拍。详见[动作表](MECHANICS_PLAYTEST.md)。
+
+Open the bus ticket after closing. Choose a shot on nights 1, 3 and 5 or tap it again to cancel. Each first photo pays ¥3 on a correct, golden order. Save the group portrait after stop six and book retakes in free play.
 
 ## 火候与奖励 / Heat and rewards
 
@@ -98,20 +105,21 @@ The dev command uses Python 3 to serve `dist` at localhost:5173. Tests compile f
 | `src/systems/first.ts` | 首页首张饼的坐标与状态传递 / Title griddle and handoff |
 | `src/systems/orders.ts` · `receipt.ts` | 难度、订单、收入和连单贴纸 / Progressive recipes, receipts and stamps |
 | `src/systems/rush.ts` · `pace.ts` | 早市菜单、计分、同单对比和本机纪录 / Timed tickets, score, splits and local records |
+| `src/systems/route.ts` · `src/render/line-six.ts` · `postcard.ts` | 抓拍、车票、合影 / Photo jobs, chapters and pictures |
 | `src/systems/roster.ts` | 每日客数、位置与续单 / Daily guest list and resuming service |
-| `src/render/errands.ts` | 夹子、拍回和补货 / Tongs, interception and supplies |
+| `src/render/errands.hot.ts` | 夹子、拍回和补货 / Tongs, interception and supplies |
 | `src/systems/neighborhood.ts` | 故事进度、配方、已交订单与结算 / Chapter tickets, recipes and settlement |
-| `src/systems/game.ts` | 库存、烹饪状态与手势、订单、耐心、夹子、收入 / Stock, cooking/gestures, orders, patience, claw and revenue |
+| `src/systems/game.hot.ts` | 库存、烹饪状态与手势、订单、耐心、夹子、收入 / Stock, cooking/gestures, orders, patience, claw and revenue |
 | `src/systems/progress.ts` | 一个本机档案的钱包、装饰、活动、模式 / Single local profile: wallet, decor, events and mode |
-| `src/systems/audio.ts` | 有生命周期上限的本机 Web Audio 声音 / Local Web Audio with bounded lifetimes |
+| `src/systems/audio.hot.ts` | 有生命周期上限的本机 Web Audio 声音 / Local Web Audio with bounded lifetimes |
 | `src/systems/upgrades.ts` | 价格、解锁条件、购买和启用检查 / Pricing, prerequisites, purchase and activation rules |
 | `src/render/workshop.ts` | 摊位布景、物件绘图、标签、试摆和营业共用素材 / Upgrade scenes and reusable object art |
-| `src/render/clay.ts` | 顾客表情、工具贴图和搪瓷碗 / Clay poses, utensils and enamel bowls |
-| `src/render/flex.ts` | 弧长固定的饼皮截面、铲背与折边投影 / Fixed-length cross sections and projected folds |
-| `src/render/scene.ts` | 卡通 Canvas、实物命中、局部涂抹、折叠与遮挡 / Cartoon Canvas, physical hits, spatial coating, folds and occlusion |
-| `src/render/portrait.ts` | 竖屏灶台布局与触控映射 / Portrait layout and touch mapping |
-| `src/ui.ts` | 可测试的引导、状态和几何 / Testable guidance, readiness and geometry |
-| `src/main.ts` | 单指输入、捕获/释放、暂停、帧循环、存储 / Single-pointer input, capture/release, pause, loop and storage |
+| `src/render/clay.hot.ts` | 顾客表情、工具贴图和搪瓷碗 / Clay poses, utensils and enamel bowls |
+| `src/render/flex.hot.ts` | 弧长固定的饼皮截面、铲背与折边投影 / Fixed-length cross sections and projected folds |
+| `src/render/scene.hot.ts` | 卡通 Canvas、实物命中、局部涂抹、折叠与遮挡 / Cartoon Canvas, physical hits, spatial coating, folds and occlusion |
+| `src/render/portrait.hot.ts` | 竖屏灶台布局与触控映射 / Portrait layout and touch mapping |
+| `src/ui.hot.ts` | 可测试的引导、状态和几何 / Testable guidance, readiness and geometry |
+| `src/main.hot.ts` | 单指输入、捕获/释放、暂停、帧循环、存储 / Single-pointer input, capture/release, pause, loop and storage |
 | `src/i18n.ts` | 中英文文字和动态消息 / Bilingual UI and dynamic messages |
 | `assets/*.webp` | 原创卡通街景、四人、食材与短手工具图集 / Original street, four-character, food and short-hand atlases |
 | `tools/build.mjs` | 具名导入 TS 产物的离线打包 / Offline packaging of compiled named-import modules |
@@ -125,7 +133,7 @@ Pages fetches the script and seven startup images in parallel. The serving plate
 存档键 `jianbing-legend:progress`，版本 1，自动保存钱包、装饰装备、活动、模式、天数、街坊进度和教程标记。语言和静音单独保存。当前只有一个本机档案，不是三存档；刷新保留已保存经营进度，但不恢复正在制作的铁板。A2/A3/A4 不更换存储键、不重置旧钱包。
 Key `jianbing-legend:progress`, version 1, saves wallet, equipped decorations, festivals, mode, days, neighborhood goals and tutorial completion. Language/mute are separate. There is only one local profile; reload retains saved progression, not the current pancake. A2/A3/A4 do not change the key or reset old wallets.
 
-[全文差距 / Full audit](REQUIREMENTS_STATUS.md) · [体验门槛 / Quality gates](QUALITY_GATES.md) · [开发日志 / Development log](../DEVLOG.md).
+[开发日志 / Development log](../DEVLOG.md).
 
 ## 点选摊位 / Interactive upgrades
 

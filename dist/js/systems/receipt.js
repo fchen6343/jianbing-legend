@@ -1,6 +1,5 @@
+import { printFee } from './route.js';
 export const stampLevels = [3, 5, 10];
-// A saved record owns all stamps up to that level. Only a new crossing
-// earns the animation, without another wallet credit or a new save field.
 export function streakStamp(streak, record) {
     return streak > record ? stampLevels.find(level => level === streak) ?? 0 : 0;
 }
@@ -21,7 +20,6 @@ export function moveLabel(move, zh) {
     const names = { herbs: ['双料连撒', 'Herb swipe'], sweep: ['一笔出餐', 'Fold & serve'], eggs: ['双蛋同摊', 'Twin eggs'], catch: ['回铲接饼', 'Flip catch'] };
     return names[move][zh ? 0 : 1];
 }
-// Deductions change the base first. A full spread is a bonus, never a repair bill.
 export function priceOrder({ base, correct, taste, warmth, charring, streak, full = false, practice, move, special }) {
     if (practice)
         return { base: 0, deductions: [], tip: 0, craft: 0, earned: 0, practice: true };
@@ -47,7 +45,6 @@ export function priceOrder({ base, correct, taste, warmth, charring, streak, ful
     const clean = correct && taste.doneness === 'ready';
     const craft = clean && full ? 1 : 0;
     const tip = clean ? Math.min(5, Math.max(0, streak - 1)) : 0;
-    // A trick is credited only when the matching ticket is served cleanly.
     const bill = { base, deductions, tip, craft, earned: price + tip + craft, practice: false };
     if (clean && special) {
         bill.special = special;
@@ -64,7 +61,7 @@ export function receiptParts(bill, zh) {
     const paid = (zh ? '实收 ¥' : 'Paid ¥') + earned;
     if (practice)
         return { paid: zh ? '练习 · 不计收入' : 'Practice · No earnings', parts: [], tricks: [] };
-    if (!deductions.length && !tip && !craft && !move && !special)
+    if (!deductions.length && !tip && !craft && !move && !special && !bill.photo)
         return { paid, parts: [], tricks: [] };
     const parts = [(zh ? '原价 ¥' : '¥') + base];
     for (const { reason, amount } of deductions) {
@@ -76,6 +73,8 @@ export function receiptParts(bill, zh) {
     if (tip)
         parts.push(zh ? '小费+' + tip : '+' + tip + ' tip');
     const tricks = [];
+    if (bill.photo)
+        tricks.push(zh ? '新照片+' + printFee : '+' + printFee + ' photo');
     if (special)
         tricks.push(zh ? (special === 'egg' ? '双蛋同摊+1' : '双脆咔嚓+1') : '+1 special');
     if (move)

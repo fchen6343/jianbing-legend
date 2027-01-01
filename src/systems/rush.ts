@@ -1,16 +1,12 @@
-import type {Recipe} from './game.js';
+import type {Recipe} from './game.hot.js';
 import type {Mode} from './progress.js';
 
-// The same tickets on each retry make a personal best comparable. First try
-// sauce and egg separately, then combine both on a standard pancake.
 const rushOpening:Recipe[]=[
  {sweet:1,crisp:1},
  {egg:1,scallion:1},
  {egg:1,sweet:1,crisp:1},
 ];
 
-// Alternate a challenge with a lighter order, including across the loop.
-// Both menus ask for the same number of portions and the same brush/egg work.
 function rushMenu(mode:Mode):Recipe[]{
  const classic=mode==='classic';
  return [
@@ -46,14 +42,11 @@ export class RushRun {
  }
  nextRecipe(){return this.ticketAt(this.orders);}
  peekNext(){return this.ticketAt(this.orders+1);}
- // Use the identical value for the live display and the final score.
  speedBonus(seconds:number){
   const saved=Number.isFinite(seconds)&&seconds>=0?Math.floor(18-seconds+1e-6):0;
   return Math.max(0,Math.min(12,saved))*2;
  }
 
- // Only the service clock decides when the run ends. Pauses must be excluded
- // from seconds. One delivery consumes one ticket, even on a miss.
  deliver(correct:boolean,full:boolean,seconds:number):number{
   this.orders++;
   if(!correct){this.chain=0;return 0;}
@@ -62,7 +55,6 @@ export class RushRun {
   this.chain++;
   this.bestChain=Math.max(this.bestChain,this.chain);
   const combo=Math.min(5,this.chain-1)*10;
-  // Full coating is worth more than the entire speed bonus.
   const earned=100+(full?50:0)+combo+this.speedBonus(seconds);
   this.score+=earned;
   return earned;

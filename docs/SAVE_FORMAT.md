@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.25.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
-v0.25.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
+v0.26.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.26.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 
@@ -68,6 +68,20 @@ The swatter starts unowned on older profiles. Enabled IDs are restricted to owne
 其他键 / Other keys: `jianbing-legend:language`, `jianbing-legend:muted`, `jianbing-legend:last-day`. 最近一天成绩不是完整经营档案。数据只存本浏览器，不跨设备同步。
 The last-day record is not a full game save. Data stays in this browser without cross-device synchronization.
 
+
+## v0.26.0 · 六路早班车 / The No. 6
+
+可选字段 `album` 存在 v1 主档内。旧档无需转换，也不会补发照片奖金。`jianbing-legend:tray-pins` 独立保存料盘提示偏好，未设置时显示。
+
+| 字段 | 用途 / Purpose |
+| --- | --- |
+| `picks` | 第 2、4、6 站的三格预约，未选为 null / Three optional bookings |
+| `shots` | 已获得的照片，按动作去重，每张首次奖励 ¥3 / Unique paid prints |
+| `firstPrints` | 正篇拍到的照片，补拍不改旧台词 / Original story outcomes |
+| `debut` | 第一次交出的招牌 / Original special for chapter three |
+| `encore` | 自由经营的预约，带开摊批次和动作 / Free-play booking with origin and shot |
+
+Old profiles may omit `album`. Switching on-screen tray counts changes only the local preference. Photos are drawn on demand. Downloaded images are separate from the browser save.
 
 ## v0.25.0 · 固定客数和自动收摊 / Guest lists
 

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {FirstPan,firstPoint,offerFirstPan} from '../dist/js/systems/first.js';
 import {freshProfile} from '../dist/js/systems/progress.js';
-import {Game} from '../dist/js/systems/game.js';
-import {idleGesture,openingRequest,restockStatus,insideGriddle,canSweep,sweepFold,rushGoalText,rushResultText} from '../dist/js/ui.js';
+import {Game} from '../dist/js/systems/game.hot.js';
+import {idleGesture,openingRequest,restockStatus,insideGriddle,canSweep,sweepFold,rushGoalText,rushResultText} from '../dist/js/ui.hot.js';
 import {brushSauce,spreadBatter} from './helpers.mjs';
 
 function dot(i){

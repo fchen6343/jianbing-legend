@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.26.0 · 六路早班车 / The No. 6
+
+- 老李退休前还有几趟早班车。收摊后从小美的车票里挑一张，第二天用双蛋同摊、回铲接饼等动作帮她抓拍。六章共六张照片，每张首次成功奖励 ¥3。照常交单也能推进剧情，错过的照片能在自由经营补拍。
+- 料盘标记跟着当前锅的小票走，可在设置关闭。点整片配料能直接放上，按住可拖到饼上摆好，折起来也保留摆放效果。铲子托住饼边再翻，快划折饼、装袋和递餐的动作连在一起。
+- 偷吃前顾客会先偷瞄。用独立按钮拍回夹子，点料盘仍能取料。最后一单的收尾会回应当天进度。
+- 沿用 v1 存档。老玩家可从现有进度翻阅故事。相册和料盘偏好见 [存档格式](docs/SAVE_FORMAT.md)。
+
+Photograph the No. 6 driver's last shifts through six optional cooking shots. Earn ¥3 for each first print, return for retakes and save a group portrait. Toss or drag fillings into place, follow the current pan's tray counts and carry a fold through to delivery. Guests glance at the food before they reach for it. A dedicated rescue button keeps the trays usable.
+
 ## 0.25.0 · 送完就收摊 / One last customer
 
 - 开摊时能看到今天有几位客人。第一天两位，第二天三位，之后逐渐增加。最后一张饼送对后，先把收入和进度记好，再自动打开账本。暂停菜单仍可提前收摊。
@@ -31,7 +40,7 @@ Wang, Mr Li and Mei remember their last visit. Preview the starred ticket in **D
 
 The clay alley is open. Pull back after a flip to catch the pancake for an extra ¥2. Unfold a missed topping, press to finish cooking, or drag the folded pancake straight to your guest. Pick a house special after day one. Try snapping two crackers together or spreading two yolks in one stroke on the next day's special order.
 
-[七单玩法](docs/MECHANICS_PLAYTEST.md) · [测试与待验收项](docs/QUALITY_GATES.md)
+[七单玩法](docs/MECHANICS_PLAYTEST.md) · [测试与待验收项](DEVLOG.md)
 
 ## 0.22.0 · 再来一张 / One more pancake
 
@@ -42,7 +51,7 @@ The clay alley is open. Pull back after a flip to catch the pancake for an extra
 
 Circle the empty iron after a sale. Swipe through the herbs, fold straight to Mr Li and spread two eggs together on the next three orders. Each matching move can earn an extra yuan. Tap a missing ingredient before bagging to reopen the pancake. The ring guide tracks both directions and can be turned off.
 
-[首日四单玩法](docs/MECHANICS_PLAYTEST.md) · [测试与待验收项](docs/QUALITY_GATES.md)
+[首日四单玩法](docs/MECHANICS_PLAYTEST.md) · [测试与待验收项](DEVLOG.md)
 
 ## 0.21.0 · 一摊，二翻，三开饭！ / Spread, flip, dig in!
 
@@ -55,7 +64,7 @@ Circle the empty iron after a sale. Swipe through the herbs, fold straight to Mr
 
 Start on the title griddle or try Morning Rush. Real coating coverage rewards careful work, and an upward sweep lets skilled players fold, bag and serve in one motion. The soundtrack responds to each step. Save your run as a short instrumental beat. Existing campaign saves remain compatible.
 
-[玩法与试单](docs/MECHANICS_PLAYTEST.md) · [验收范围](docs/QUALITY_GATES.md)
+[玩法与试单](docs/MECHANICS_PLAYTEST.md) · [验收范围](DEVLOG.md)
 
 ## 0.20.0 · 街坊五日 / The neighborhood
 
@@ -194,4 +203,4 @@ Start a five-goal neighborhood story without resetting purchases or calendar day
   Circular batter coverage and local geometry, with experience-first quality gates.
 
 更早版本及详细证据 / Earlier versions and detailed evidence: [DEVLOG.md](DEVLOG.md).
-未完成内容 / Outstanding scope: [REQUIREMENTS_STATUS.md](docs/REQUIREMENTS_STATUS.md).
+[本版历史核对 / Archived scope](https://github.com/fchen6343/jianbing-legend/blob/6fc941ca90bfe75208c8a6b32f32c9d13c34718e/docs/REQUIREMENTS_STATUS.md)

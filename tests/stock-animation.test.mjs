@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CounterStock,shownStock} from '../dist/js/render/counter.js';
-import {stockCapacity} from '../dist/js/systems/game.js';
+import {CounterStock,shownStock} from '../dist/js/render/counter.hot.js';
+import {stockCapacity} from '../dist/js/systems/game.hot.js';
 
-// Observe the actual canvas calls without requiring a browser or a native image decoder.
 function stockFixture(t,id){
  const oldDocument=globalThis.document;
  t.after(()=>{if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;});

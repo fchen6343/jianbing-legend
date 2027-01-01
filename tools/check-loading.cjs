@@ -1,7 +1,3 @@
-// After npm run build, run with the same Chrome and playwright-core as check-service.
-// Compare the delivered build with a synthetic atlas containing the optional plate.
-// This measures the cost of transferring those bytes before play, not decoding the
-// plate or downloading it on a separate connection. Timings are diagnostic only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),zlib=require('node:zlib');
 const {chromium}=require('playwright-core');
 const html=fs.readFileSync('docs/index.html','utf8');
@@ -66,7 +62,6 @@ const server=http.createServer((request,response)=>{
  try{
   console.log('First artwork, uncompressed script, gzip script, plate',first.length,script.length,gzip.length,extra.length);
   await run('missing',0);console.log('PASS: plate deferred until input. A missing plate allows opening and settling.');
-  // Alternate the two conditions to distribute warm-up and scheduling effects.
   for(const mode of ['lazy','both','both','lazy','both','lazy','lazy','both','lazy','both']){
    const ms=await run(mode,5);
    console.log(mode,ms);data[mode].push(ms);

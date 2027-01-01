@@ -13,12 +13,10 @@ export function upgradeItems(g, room) {
             if (d.festival && d.festival !== p.festival)
                 continue;
             const reward = d.id.endsWith('-reward'), active = p.equipped.includes(d.id);
-            // Older saves may record the completed festival without its reward ID.
             const owned = p.owned.includes(d.id) || (reward && p.events[p.festival] >= 6);
             const equipped = active ? p.equipped : [...p.equipped, d.id];
             const patience = Math.round((patienceMultiplier({ ...p, equipped }) - 1) * 100);
             const label = (cn ? d.zh : d.en).split(' · ').pop();
-            // Keep names short on the scene. Details and accessible names use the full title.
             const short = cn ? label : { plant: 'Plants', sign: 'Sign', awning: 'Awning', autumn: 'Moon lamp' }[d.id] || label;
             items.push({ id: d.id, name: label, label: short, cost: d.cost, owned, active, toggle: true, reward, charm: d.charm,
                 requirement: reward && !owned ? say('正确出餐 ', 'Correct orders ') + Math.min(6, p.events[p.festival]) + '/6' : undefined,
@@ -52,7 +50,6 @@ export function upgradeItems(g, room) {
             description: say('刷头更宽，更快涂满整张饼。可调刷痕长短。', 'A wider stroke covers more pancake per pass. Adjust the trail length.') },
     ];
 }
-// Recheck ownership, prerequisites and price at confirmation. A stale Buy cannot switch an item off.
 export function applyUpgrade(g, room, id, action) {
     if (!equipmentPreparation(g))
         return false;

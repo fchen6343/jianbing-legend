@@ -4,17 +4,25 @@
 
 **一摊，二翻，三开饭！**
 
-从锅边划到饼心，别松手，再拉回去。铲子接住热饼，老李就多给两块钱。
+六路司机老李快退休了。他拍遍了一车人，没一张里有自己。你能趁他来买早饭，和小美偷偷给他拍一张吗？
 
-Circle the griddle to start. Swipe from either rim to the center, then pull back to catch the pancake for an extra ¥2 on a correct, hot order after the four starters.
+Mr Li, the No. 6 bus driver, has a photo of everyone on his route except himself. Can you help Mei get him in the frame before his last shift?
 
-[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/?v=0.25.0)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
+[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/?v=0.26.0)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
 
 [![老李的白饼正要翻面 · A pancake lifts over the spatula at the clay street stall](docs/clay-stall.webp)](https://fchen6343.github.io/jianbing-legend/)
 
-[**v0.25.0**](CHANGELOG.md)　 · 　[**换电脑接着做 · Handoff**](CODEX_HANDOFF.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
+[**v0.26.0**](CHANGELOG.md)　 · 　[**换电脑接着做 · Handoff**](CODEX_HANDOFF.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
 
 </div>
+
+## 六路早班车 · The No. 6
+
+在首页的锅上绕一圈，摊出第一张饼。薄脆可以点一下让它落锅，也能从盘里拖出来自己摆。接着上划折饼，一口气送到客人手里。
+
+第一晚在小美的两张车票里选「回铲接饼」。第二天最后一位要白饼。沿锅边划向饼心，别松手，拉回来接住。手动接得稳、配方火候都对，回铲多收 ¥2，首次抓拍再加 ¥3。没拍到也能收摊。六天后可以约补拍，合影还能换姿势、存成图片。
+
+Circle the title griddle. Tap a crisp to toss it onto the pancake or drag it into place, then sweep up to fold and serve. Choose **Flip catch** after the first shift. On the plain pancake at the end of day two, swipe in from the rim and back without lifting. A hot, correct catch pays an extra ¥2 and the first photo pays ¥3 more. You can skip shots, book retakes after day six and save a group portrait.
 
 ## 送完就收摊 · One last customer
 
@@ -22,7 +30,7 @@ Circle the griddle to start. Swipe from either rim to the center, then pull back
 
 Serve two guests on the first day and three on the next. The last accepted ticket closes the stall automatically. Regular service has no countdown. A guest can still walk away, and food can still burn. Use Pause to close early.
 
-第三天起留意伸向料盘的夹子。夹住了也来得及拍开，食材会弹回盘里。点老板补货，等食材落稳，料盘会显示这次补了几份。
+第三天起，有人会偷偷瞄一眼料盘。按「拍夹子」拦住他。已经夹走了就按「抢回来」，食材会弹回盘里。点老板补货，等食材落稳，料盘会显示这次补了几份。
 
 ## 街坊早市 · The regulars are back
 
@@ -72,9 +80,9 @@ Open [localhost:5173](http://localhost:5173/). Tests compile the TypeScript and 
 | 入口 · Link | 内容 · Contents |
 | --- | --- |
 | [版本记录](CHANGELOG.md) · [开发日志](DEVLOG.md) | Player-facing changes and release evidence |
-| [68 项表格](docs/BACKLOG.md) · [路线图](docs/ROADMAP.md) | 25 improvements implemented and 43 proposals under review |
+| [68 项表格](docs/BACKLOG.md) | 27 improvements implemented and 41 proposals under review |
 | [操作与架构](docs/PROJECT_GUIDE.md) · [存档](docs/SAVE_FORMAT.md) | Controls, source layout and compatibility |
-| [参与测试](CONTRIBUTING.md) · [验收标准](docs/QUALITY_GATES.md) | How to report issues and reproduce browser checks |
+| [参与测试](CONTRIBUTING.md) | How to report issues and reproduce browser checks |
 | [GamePix 测试包](docs/GAMEPIX.md) | Separate portal build and mock checks. The public game runs without an ad SDK. |
 
-[反馈问题 · Report a bug](https://github.com/fchen6343/jianbing-legend/issues/new?template=bug_report.yml) · [查看代码 · Source](src) · [历史版本设计笔记 · Earlier design notes](docs/HISTORY.md)
+[反馈问题 · Report a bug](https://github.com/fchen6343/jianbing-legend/issues/new?template=bug_report.yml) · [查看代码 · Source](src)

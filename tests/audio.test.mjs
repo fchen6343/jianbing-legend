@@ -1,5 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {Sound} from '../dist/js/systems/audio.js';
-// Web Audio contract double: verify event envelopes, looping-node lifetime and cleanup.
+import test from 'node:test';import assert from 'node:assert/strict';import {Sound} from '../dist/js/systems/audio.hot.js';
 class Param {value=0;events=[];setValueAtTime(...a){this.events.push(['set',...a]);}linearRampToValueAtTime(...a){this.events.push(['ramp',...a]);}exponentialRampToValueAtTime(...a){this.events.push(['exp',...a]);}setTargetAtTime(...a){this.events.push(['target',...a]);}}
 class Node {gain=new Param();frequency=new Param();Q=new Param();stops=[];starts=[];disconnected=false;connect(n){return n;}disconnect(){this.disconnected=true;}start(t=0){this.starts.push(t);}stop(t=0){this.stops.push(t);}}
 class Context {currentTime=4;sampleRate=44100;destination={};state='running';sources=[];nodes=[];buffers=0;createBuffer(_,n){this.buffers++;return {getChannelData:()=>new Float32Array(n)};}createBufferSource(){const n=new Node();this.sources.push(n);return n;}createGain(){const n=new Node();this.nodes.push(n);return n;}createBiquadFilter(){const n=new Node();this.nodes.push(n);return n;}createOscillator(){const n=new Node();this.sources.push(n);return n;}resume(){return Promise.resolve();}}

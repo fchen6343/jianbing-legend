@@ -1,4 +1,4 @@
-import { claySeam } from './clay.js';
+import { claySeam } from './clay.hot.js';
 import { charm, patienceMultiplier } from '../systems/progress.js';
 import { getLanguage } from '../i18n.js';
 const seasonal = [112, 145, 160, 213], prize = [754, 154, 174, 204];
@@ -220,7 +220,6 @@ export function upgradeArt(id) {
     const [size, body] = frontageArt(id);
     return `<svg class="ws-art" aria-hidden="true" focusable="false" viewBox="0 0 ${size}" fill="none" stroke="#492d22" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
 }
-// Use the same street and counter as service. Hardware and decorations stay separate from the wood.
 export function paintRoom(canvas, street, room) {
     const c = canvas.getContext('2d'), decor = room === 'shop', seam = Math.round(street.naturalHeight * claySeam);
     const fill = (x, y, w, h, color) => {
@@ -340,7 +339,6 @@ export function workshopDetails(g, room, item, justInstalled) {
    <button class="ws-confirm" data-confirm="${action}" data-target="${id}" ${attr} ${disabled ? 'disabled' : ''}>${button}</button>
   </div>`;
 }
-// The shop and the working stall use the same art. Only installed objects need a canvas image.
 const fixtureImages = new Map();
 export function drawFixture(c, id, x, y, w, h) {
     const key = getLanguage() + id;

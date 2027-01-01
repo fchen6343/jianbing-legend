@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Sound} from '../dist/js/systems/audio.js';
+import {Sound} from '../dist/js/systems/audio.hot.js';
 
-// Control the audio clock separately from render frames and complete notes
-// as the browser would. Sources are retained here only for inspection.
 class Param {
  value=0;
  setValueAtTime(v){this.value=v;}

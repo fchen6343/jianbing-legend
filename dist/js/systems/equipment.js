@@ -38,7 +38,6 @@ export function tickRotor(g, dt, p = g.cooking) {
     if (!working || p.rotorDeploy < 1)
         return;
     p.rotorAngle += dt * Math.PI * 2 / rotorEquipment.secondsPerTurn;
-    // The moving blade uses the same local spreading rule as the player's tool.
     p.spreadBatter(640 + Math.cos(p.rotorAngle) * 135, 505 + Math.sin(p.rotorAngle) * 58, dt * 135);
 }
 export const panPrices = [65, 185];

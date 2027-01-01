@@ -1,10 +1,9 @@
-import {claySeam} from './clay.js';
-import {Game} from '../systems/game.js';
+import {claySeam} from './clay.hot.js';
+import {Game} from '../systems/game.hot.js';
 import {charm,patienceMultiplier} from '../systems/progress.js';
 import {Room,Upgrade,UpgradeId} from '../systems/upgrades.js';
 import {getLanguage} from '../i18n.js';
 
-// Every sprite and its real button share one position in the 1040 by 680 stall.
 type Placement=[number,number,number,number];
 const seasonal:Placement=[112,145,160,213],prize:Placement=[754,154,174,204];
 export const placements:Record<UpgradeId,Placement>={
@@ -220,7 +219,6 @@ export function upgradeArt(id:UpgradeId){
  return `<svg class="ws-art" aria-hidden="true" focusable="false" viewBox="0 0 ${size}" fill="none" stroke="#492d22" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
 }
 
-// Use the same street and counter as service. Hardware and decorations stay separate from the wood.
 export function paintRoom(canvas:HTMLCanvasElement,street:HTMLImageElement,room:Room){
  const c=canvas.getContext('2d')!,decor=room==='shop',seam=Math.round(street.naturalHeight*claySeam);
  const fill=(x:number,y:number,w:number,h:number,color:string|CanvasGradient)=>{
@@ -312,7 +310,6 @@ export function workshopDetails(g:Game,room:Room,item:Upgrade,justInstalled:bool
   </div>`;
 }
 
-// The shop and the working stall use the same art. Only installed objects need a canvas image.
 const fixtureImages=new Map<string,HTMLImageElement>();
 export function drawFixture(c:CanvasRenderingContext2D,id:UpgradeId,x:number,y:number,w:number,h:number){
  const key=getLanguage()+id;

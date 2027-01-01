@@ -1,6 +1,6 @@
 import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Game,Cooking,Inventory,foods} from '../dist/js/systems/game.js';
+import {Game,Cooking,Inventory,foods} from '../dist/js/systems/game.hot.js';
 import {freshProfile,restoreProfile,purchase,openShop,charm,patienceMultiplier,rewardService} from '../dist/js/systems/progress.js';
 import {foodLabel,setLanguage} from '../dist/js/i18n.js';
 test('wallet purchases, duplicates, equipment, unlocks and reload preserve earned progress',()=>{const p=freshProfile();assert.equal(purchase(p,'sign'),false);rewardService(p,100,true);assert.ok(purchase(p,'sign'));assert.equal(p.wallet,65);assert.equal(purchase(p,'sign'),false);assert.equal(purchase(p,'autumn'),false);assert.equal(purchase(p,'spring-reward'),false);for(let n=0;n<5;n++)rewardService(p,20,true);assert.ok(p.owned.includes('spring-reward'));assert.equal(charm(p),5);p.equipped=[];assert.equal(charm(p),0);assert.equal(openShop(p),false);rewardService(p,20,true);assert.ok(openShop(p));assert.equal(p.wallet,5);assert.equal(openShop(p),false);assert.deepEqual(restoreProfile(JSON.stringify(p)),p);assert.deepEqual(restoreProfile('broken'),freshProfile());const bad=restoreProfile('{"version":1,"wallet":-5,"owned":["fake"],"equipped":["sign"]}');assert.equal(bad.wallet,0);assert.deepEqual(bad.equipped,[]);});

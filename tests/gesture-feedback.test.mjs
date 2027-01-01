@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Game,Inventory,foldTarget,customerComment} from '../dist/js/systems/game.js';
+import {Cooking,Game,Inventory,foldTarget,customerComment} from '../dist/js/systems/game.hot.js';
 import {setLanguage} from '../dist/js/i18n.js';
 import {spreadBatter} from './helpers.mjs';
 

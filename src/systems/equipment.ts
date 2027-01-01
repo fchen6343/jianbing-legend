@@ -1,5 +1,5 @@
 import type {KitchenTool} from './progress.js';
-import type {Cooking,Game} from './game.js';
+import type {Cooking,Game} from './game.hot.js';
 
 export const rotorEquipment={id:'rotor',cost:90,secondsPerTurn:3.2} as const;
 export const warmerCost=12;
@@ -27,7 +27,6 @@ export function tickRotor(g:Game,dt:number,p:Cooking=g.cooking){
  p.rotorDeploy=Math.min(1,Math.max(0,p.rotorDeploy+(working?1:-1)*dt*3));
  if(!working||p.rotorDeploy<1)return;
  p.rotorAngle+=dt*Math.PI*2/rotorEquipment.secondsPerTurn;
- // The moving blade uses the same local spreading rule as the player's tool.
  p.spreadBatter(640+Math.cos(p.rotorAngle)*135,505+Math.sin(p.rotorAngle)*58,dt*135);
 }
 

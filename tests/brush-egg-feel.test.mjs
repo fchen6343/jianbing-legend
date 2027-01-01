@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Game,Inventory} from '../dist/js/systems/game.js';
-import {Scene} from '../dist/js/render/scene.js';
+import {Cooking,Game,Inventory} from '../dist/js/systems/game.hot.js';
+import {Scene} from '../dist/js/render/scene.hot.js';
 import {getLanguage,setLanguage} from '../dist/js/i18n.js';
 import {spreadBatter,spreadEgg} from './helpers.mjs';
 
@@ -115,8 +115,6 @@ test('a second egg keeps its own first stroke and a griddle change cancels it',(
   assert.deepEqual(p.eggLayers[0].strokes,original);
   assert.equal(g.pans[1].eggLayers.length,0);assert.equal(g.inventory.stock.egg,10);
  }
- // Picking up another egg is not a cancellation. The first swipe still
- // lands at its original position if the player is already opening egg two.
  for(const delay of [0,.12,.27,.3]){
   const p=new Cooking(),stock=new Inventory();
   drop(p,stock,530);p.beginBrush(530,502);p.drag(615,502,85);p.finishStroke();
@@ -158,7 +156,7 @@ test('long strokes do not display seasoning warnings in either language',()=>{
   for(const lang of ['zh','en']){
    setLanguage(lang);
    for(let i=0;i<12;i++){
-    sweep(p);scene.drawSauceBrush(457,421,-.5,'#704928',p);
+    sweep(p);scene.drawSauceBrush(457,421,-.5,'#704928');
    }
   }
   assert.ok(!seen.some(s=>/咸|salty/i.test(s)));

@@ -1,8 +1,4 @@
-// Run from the project root with the same playwright-core as check-service.
-// Default: Chrome with mouse input in landscape and CDP touch paths in portrait.
-// GAMEPLAY_BROWSER=webkit node tools/check-gameplay.cjs after
-// WebKit uses mouse paths and portrait touch taps. This checks pointer compatibility.
-// The observers read canvas labels & final audio levels. No game state is injected.
+const checkVisible=require('./check-controls.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,8 +17,6 @@ const points=([x1,y1],[x2,y2],count)=>Array.from({length:count+1},(_,i)=>[x1+(x2
 const ring=(w,h,n=22)=>Array.from({length:n+1},(_,i)=>[640+Math.cos(i/n*Math.PI*2)*w,502+Math.sin(i/n*Math.PI*2)*h]);
 const brushLines=[[[517,455],[761,455]],[[812,486],[464,486]],[[469,518],[811,518]],[[765,549],[514,549]]];
 const foldPath=points([640,573],[638,462],7);
-// Fast strokes can finish well before cookTimes.ready (4s). Allow for frame
-// scheduling only on prompts that cannot appear until the folded pancake cooks.
 const cookedPromptMs=4000+1200;
 async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
  const isWebKit=browser.browserType().name()==='webkit';
@@ -30,8 +24,6 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
  fs.mkdirSync(output,{recursive:true});
  const viewport=phone?{width:390,height:844}:{width:1280,height:720};
  const ctx=await browser.newContext({viewport,locale,hasTouch:phone,isMobile:phone});
- // WebKit rejects file: navigation in offline mode. Serve the same standalone
- // HTML from disk through Playwright so a fresh checkout needs no HTTP server.
  const gameURL=isWebKit?'http://localhost/play.html':pathToFileURL(offlinePage).href;
  if(isWebKit){
   await ctx.route('**/*',route=>route.request().url()===gameURL?
@@ -184,7 +176,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   await drag(kind,...first);
   if(check){
    await expectLabel(/刷酱 [1-9][0-9]?%/);
-   await drag([640,569],[670,566],[694,561]);  // Horizontal work on the folding handle
+   await drag([640,569],[670,566],[694,561]);
    await expectLabel(/刷酱 [1-9][0-9]?%/);
    await shot('brushing');
   }
@@ -198,7 +190,6 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
  async function sweep(early=false){
   if(!early)await page.waitForTimeout(Math.max(0,4350-(Date.now()-started)));
   await drag('bag',[708,592],[668,555],[650,522],[638,493],[616,463],[595,420],'guest');
-  await expectLabel(/一笔出餐/,early?4700:1700);
  }
  async function deliver(fast=true,miss=false){
   await page.waitForTimeout(Math.max(0,4150-(Date.now()-started)));
@@ -214,7 +205,7 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
   await page.waitForTimeout(240);
  }
  const close=async()=>{assert.deepEqual(errors,[]);await ctx.close();};
- return {ctx,page,output,load,startFromTitle,label,click,tap,size,drag,pressWrap,shot,expectLabel,audio,rows,store,batter,circle,egg,flip,flipCatch,sauce,deliver,sweep,close};
+ return {ctx,page,output,load,startFromTitle,label,click,tap,size,drag,dragChecked,pressWrap,shot,expectLabel,audio,rows,store,batter,circle,egg,flip,flipCatch,sauce,deliver,sweep,close};
 }
 async function rushRun(browser,phone=false,full=false){
  const kit=await setup(browser,phone);
@@ -255,8 +246,6 @@ async function rushRun(browser,phone=false,full=false){
     if(i===0||i===3)await shot('sauce'+i);
    }
    if(i===0){
-    // Miss the crisp and use its ticket cell to unfold. Both the coating
-    // and the real rush clock must survive the correction.
     await drag(...foldPath);await expectLabel(/点薄脆，展开补上/);await shot('ticket-rescue');
     await tap('ticketCrisp2');await expectLabel(/展开补上啦/);await expectLabel(/刷酱 100%/);
    }else{
@@ -266,8 +255,10 @@ async function rushRun(browser,phone=false,full=false){
     await tap('crisp');await expectLabel(/夹走多放的料/);await shot('extra');
     await tap('ticketCrisp2');await expectLabel(/已夹走一份/);
    }
-   if(i===3||i===6)await kit.sweep(i===3);
-   else await deliver(i%3!==2,i===1);
+   if(i===3||i===6){
+    await kit.sweep(i===3);
+    await expectLabel(/一笔出餐/,i===3?4700:1700);
+   }else await deliver(i%3!==2,i===1);
    await expectLabel(new RegExp('^×'+(i+1)+'$'));
    await expectLabel(/涂满 \+50/);
    if(i===0)await shot('served');
@@ -332,16 +323,15 @@ async function rushRun(browser,phone=false,full=false){
  finally{await kit.close();}
 }
 
-// Runs in throwaway contexts. Only the migration case is seeded, through
-// public v1 local storage; every pan and ticket is operated via the UI.
 async function checkTicketBounds(page,width,height){
  await page.setViewportSize({width,height});
  await page.waitForTimeout(140);
  const fail=await page.locator('#pans button').evaluateAll(buttons=>{
   const bad=[];
+  const {width,height,offsetLeft:x,offsetTop:y}=visualViewport;
   for(const b of buttons){
    const r=b.getBoundingClientRect();
-   if(!r.width||r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)bad.push('off screen '+b.title);
+   if(!r.width||r.left<x-.5||r.right>x+width+.5||r.top<y-.5||r.bottom>y+height+.5)bad.push('off screen '+b.title);
    for(const el of b.querySelectorAll('b,canvas,.pan-head span,.pan-step span')){
     const u=el.getBoundingClientRect();
     if(!u.width)continue;
@@ -349,8 +339,6 @@ async function checkTicketBounds(page,width,height){
      bad.push(el.outerHTML.slice(0,110)+' in '+b.title);
    }
   }
-  // Measure actual rendered glyphs on a throwaway copy. This includes
-  // notices that cannot be provoked together in a single short visit.
   const real=buttons[0].parentElement,trial=real.cloneNode(true);
   trial.style.opacity='0';real.after(trial);
   try{
@@ -447,8 +435,6 @@ async function basics(browser){
  finally{await kit.close();}
 }
 
-// The last handoff must commit the next morning before the closing animation
-// finishes, even if the player refreshes before seeing the full receipt.
 async function autoClose(kit,day,guests,wallet,income){
  const {page,store}=kit;
  const banner=page.locator('#shift-complete');
@@ -592,11 +578,8 @@ async function freshStart(browser,phone){
   await page.locator('#first-serve').waitFor();
   for(const [width,height] of phone?[[320,568],[390,844]]:[[568,320],[1280,720]]){
    await page.setViewportSize({width,height});await page.waitForTimeout(125);
-   const unobstructed=await page.evaluate(()=>['first-pan','rush-start','open-day','settings-open'].every(id=>{
-    const el=document.getElementById(id),r=el.getBoundingClientRect();
-    return r.width&&r.height&&r.top>=-1&&r.bottom<=innerHeight+1&&document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.5)===el;
-   }));
-   assert.ok(unobstructed,'title controls at '+width);await shot('title-'+width);
+   await checkVisible(page,['#first-pan','#rush-start','#open-day','#settings-open']);
+   await shot('title-'+width);
   }
   const path=ring(143,62,36);
   if(phone){
@@ -644,7 +627,6 @@ async function resumeSecond(browser){
   await expectLabel(/\+1 Herb swipe/);await shot('small-two-paid');
   const progress=JSON.parse(await store('progress'));
   assert.equal(progress.mode,'tianjin');assert.equal(progress.story.served,3);
-  // The saved streak survives reload, including the second order's ¥1 tip.
   assert.equal(progress.wallet,30);assert.equal(progress.days,2);
   console.log('PASS: English Tianjin at 320×568, 8-sample first circle, recovery, reload, two-column herb swipe and ¥30');
  }catch(e){await shot('small-failure');console.error(await rows());throw e;}
@@ -693,15 +675,12 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
   await startFromTitle(ring(143,62,36));
   await page.locator('#toolbar').waitFor();await size();
   await egg();await flip();await sauce();
-  // Fold without a crisp, then recover on the real pan without losing either coating.
   await drag(...foldPath);await expectLabel(/点薄脆，展开补上/);await shot('recover');
   await tap('crisp');await deliver();
   await expectLabel(/下一张最高 ¥17/);await expectLabel(/双料连撒 \+¥1/);await check(1,13);
   await shot('next');
-  // The first receipt is still up. A tap and a straight sweep cannot use a portion.
   await tap([640,505]);await drag(...points([506,525],[770,525],14));
   await expectLabel(/绕圈再摊一张/);await circle(phone);await expectLabel(/按订单加蛋/);
-  // Carry, pull, return and spread without lifting. Skip the centre sample on purpose.
   await drag('egg',[548,502],[709,502],[640,502],...ring(146,63),...ring(72,32,16),[640,502]);
   await expectLabel(/摊蛋 100%/);await expectLabel(/双料连撒/);await shot('pair');
   const slide=phone?['cilantro','scallion']:['scallion','cilantro'];
@@ -714,14 +693,11 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
   assert.match(await page.locator('#street-title').innerText(),/0\/3/);
   await click('open-day');await size();
   await circle(!phone);await egg();
-  // The next guest explicitly refuses cilantro. A memorised slide adds just scallions.
   await drag(...slide);await flip();await sauce();await tap('crisp');
   await expectLabel(/一笔出餐/);await shot('edge');
-  // Aiming too low must never serve a ticket to the projected guest.
   await drag([640,573],[630,501],[610,460],'ticketTitle');
   await page.waitForTimeout(450);await check(2,30);await expectLabel(/装进纸袋/,cookedPromptMs);
   await tap('fold');await expectLabel(/一笔出餐/);
-  // Fast release crossing the crease and the portrait ticket strip.
   await drag([640,573],...(phone?[[608,532],[535,342]]:[]),'guest');
   await expectLabel(/一笔出餐\+1/,5000);await expectLabel(/初露锋芒/);await check(3,47);await shot('three-paid');
   await circle();await egg(true);await tap('scallion');await flip();await sauce();await tap('crisp');await deliver(false);
@@ -732,7 +708,6 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
   if(continueShift){
    await page.waitForTimeout(220);await shot('catch-ready');
    await kit.flipCatch(phone?1:-1);
-   // Immediately fold to the guest. A fast flip can leave several seconds of raw batter.
    await drag([640,573],...(phone?[[608,532],[535,342]]:[]),'guest');
    await kit.pressWrap();
    await expectLabel(/回铲接饼\+2/,5100);await expectLabel(/街坊好评/);
@@ -765,7 +740,6 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    await click('pause');assert.match(await page.locator('#pause-report').innerText(),/还剩 4 位.*0\/4/);
    await click('resume-service');await size();await circle();
    await egg();await tap('scallion');await flip();await sauce();
-   // Forgot the crisp on Mr Li's regular order. Recover without losing the coat.
    await drag(...foldPath);await expectLabel(/点薄脆，展开补上/);await shot('li-missing');
    await tap('crisp');await drag(...foldPath);await expectLabel(/直接把饼拖给客人/,cookedPromptMs);
    await drag([640,498],[590,416],'ticketTitle');
@@ -775,7 +749,6 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    const li=await progress();
    assert.equal(li.wallet,100);assert.equal(li.story.served,1);
    assert.ok(li.owned.includes('spring-reward'));await shot('li-paid');
-   // No wait for a scheduled arrival. The next circle must be accepted now.
    await circle();assert.ok(await page.locator('#shift-complete').isHidden());
    await expectLabel(special==='egg'?/双蛋同摊/:/按订单加蛋/);await shot('li-next');
    await egg(special==='egg');await flip();await sauce();
@@ -793,8 +766,6 @@ async function secondOrder(browser,phone,continueShift=false,swap=false){
    await shot('friend-paid');await shot('friend-'+special);
    await click('pause');assert.match(await page.locator('#pause-report').innerText(),/还剩 2 位.*2\/4/);
    await click('resume-service');
-   // Two deterministic walk-ins complete the four-guest morning. The
-   // signature changes the final order by changing the deck's recent dishes.
    await circle();await egg();await tap('cilantro');await flip();
    await sauce('sweet',true,false,true);await tap('crisp');await deliver();
    assert.equal((await progress()).wallet,140);assert.equal((await progress()).counter.extra,6);
@@ -834,6 +805,7 @@ module.exports=async (browser,test='all')=>{
  if(test==='opening'||test==='all')await opening(browser);
  if(test==='tianjin'||test==='all')await tianjinRun(browser);
 };
+module.exports.setup=setup;
 if(require.main===module)(async()=>{
  const engine=process.env.GAMEPLAY_BROWSER||'chrome';
  if(!['chrome','webkit'].includes(engine))throw new Error('GAMEPLAY_BROWSER must be chrome or webkit');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Game,foldTarget,foods} from '../dist/js/systems/game.js';
-import {tutorialAction,tutorialAllows,toolEnabled} from '../dist/js/ui.js';
+import {Cooking,Game,foldTarget,foods} from '../dist/js/systems/game.hot.js';
+import {tutorialAction,tutorialAllows,toolEnabled} from '../dist/js/ui.hot.js';
 import {t,setLanguage} from '../dist/js/i18n.js';
 import {spreadBatter,crackEgg,spreadEgg,completeFold,brushSauce} from './helpers.mjs';
 

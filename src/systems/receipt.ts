@@ -1,11 +1,10 @@
+import {Shot,printFee} from './route.js';
 import type {Special} from './neighborhood.js';
-import type {Taste} from './game.js';
+import type {Taste} from './game.hot.js';
 
 export const stampLevels=[3,5,10] as const;
 export type StampLevel=0|typeof stampLevels[number];
 
-// A saved record owns all stamps up to that level. Only a new crossing
-// earns the animation, without another wallet credit or a new save field.
 export function streakStamp(streak:number,record:number):StampLevel{
  return streak>record?stampLevels.find(level=>level===streak)??0:0;
 }
@@ -31,6 +30,7 @@ export function moveLabel(move:ServiceMove,zh:boolean){
  return names[move][zh?0:1];
 }
 export interface OrderReceipt{
+ photo?:Shot;
  special?:Special;
  move?:ServiceMove;
  base:number;
@@ -53,7 +53,6 @@ interface Sale{
  practice:boolean;
 }
 
-// Deductions change the base first. A full spread is a bonus, never a repair bill.
 export function priceOrder({base,correct,taste,warmth,charring,streak,full=false,practice,move,special}:Sale):OrderReceipt{
  if(practice)return {base:0,deductions:[],tip:0,craft:0,earned:0,practice:true};
  const deductions:Deduction[]=[];
@@ -73,7 +72,6 @@ export function priceOrder({base,correct,taste,warmth,charring,streak,full=false
  const clean=correct&&taste.doneness==='ready';
  const craft=clean&&full?1:0;
  const tip=clean?Math.min(5,Math.max(0,streak-1)):0;
- // A trick is credited only when the matching ticket is served cleanly.
  const bill:OrderReceipt={base,deductions,tip,craft,earned:price+tip+craft,practice:false};
  if(clean&&special){bill.special=special;bill.earned++;}
  if(clean&&move){bill.move=move;bill.earned+=moveTip(move);}
@@ -84,7 +82,7 @@ export function receiptParts(bill:OrderReceipt,zh:boolean){
  const {base,deductions,tip,craft,earned,practice,move,special}=bill;
  const paid=(zh?'实收 ¥':'Paid ¥')+earned;
  if(practice)return {paid:zh?'练习 · 不计收入':'Practice · No earnings',parts:[],tricks:[]};
- if(!deductions.length&&!tip&&!craft&&!move&&!special)return {paid,parts:[],tricks:[]};
+ if(!deductions.length&&!tip&&!craft&&!move&&!special&&!bill.photo)return {paid,parts:[],tricks:[]};
  const parts=[(zh?'原价 ¥':'¥')+base];
  for(const {reason,amount} of deductions){
   const label=deductionLabels[reason][zh?0:1];
@@ -93,6 +91,7 @@ export function receiptParts(bill:OrderReceipt,zh:boolean){
  if(craft)parts.push(zh?'手艺+1':'+1 skill');
  if(tip)parts.push(zh?'小费+'+tip:'+'+tip+' tip');
  const tricks:string[]=[];
+ if(bill.photo)tricks.push(zh?'新照片+'+printFee:'+'+printFee+' photo');
  if(special)tricks.push(zh?(special==='egg'?'双蛋同摊+1':'双脆咔嚓+1'):'+1 special');
  if(move)tricks.push(zh?moveLabel(move,true)+'+'+moveTip(move):'+'+moveTip(move)+' '+moveLabel(move,false));
  return {paid,parts,tricks};

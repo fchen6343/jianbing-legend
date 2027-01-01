@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bladeArc,foldArc,wingArc,tuckPose,followFold,flapProfile} from '../dist/js/render/flex.js';
+import {bladeArc,foldArc,wingArc,tuckPose,followFold,flapProfile} from '../dist/js/render/flex.hot.js';
 
 function size(arc){
  let length=0;

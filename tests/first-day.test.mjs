@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Game} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {buyWarmer,toggleWarmer,warmerCost} from '../dist/js/systems/equipment.js';
 import {restoreProfile} from '../dist/js/systems/progress.js';
 import {cookOrder} from './cook-order.mjs';

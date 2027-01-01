@@ -1,3 +1,4 @@
+import {Album,readAlbum} from './route.js';
 import {CounterSave,servicePlan} from './neighborhood.js';
 import {Neighborhood,readNeighborhood} from './neighborhood.js';
 import {GoalRecord,readGoal} from './closing.js';
@@ -7,6 +8,7 @@ export type Mode='classic'|'tianjin';
 export const kitchenTools=['meteredBrush','heavyPlate','supplyCart','swatter'] as const;
 export type KitchenTool=typeof kitchenTools[number];
 export interface Profile {
+ album?:Album;
  tomorrow?:GoalRecord;
  firstTraceSeen?:boolean;
  counter?:CounterSave;
@@ -35,6 +37,8 @@ export function restoreProfile(raw:string|null):Profile{const p=freshProfile();t
  }
  if(n(v.carryStreak))p.carryStreak=Math.min(p.recordStreak,n(v.carryStreak));
  p.regulars=readRegulars(v.regulars,p.days);
+ const album=readAlbum(v.album,p);
+ if(album)p.album=album;
  const tomorrow=readGoal(v.tomorrow);
  if(tomorrow)p.tomorrow=tomorrow;
  return p;
@@ -53,7 +57,6 @@ export function rewardService(p:Profile,earned:number,correct:boolean){
  }
 }
 
-// A second local copy protects the most recent completed transaction, not a live pan.
 const progressKey='jianbing-legend:progress';
 const backupKey=progressKey+':backup';
 type ProfileStorage=Pick<Storage,'getItem'|'setItem'>;
@@ -78,11 +81,7 @@ export class ProfileStore {
    raw=this.expected=this.storage.getItem(progressKey);
    const state=snapshotState(raw);
    if(state==='ok'&&raw){
-    // An otherwise intact save can have a damaged house-special field.
-    // Keep its newer sales. Restore only a matching day's actual choice.
     const record=JSON.parse(raw),day=record.story;
-    // The calendar stamp is idempotent even when the primary guest
-    // notebook is damaged. Never copy a wallet or a different day's target.
     if(!validRegulars(record.regulars,record.days)){
      const copy=this.storage.getItem(backupKey);
      if(copy&&snapshotState(copy)==='ok'){
@@ -116,7 +115,6 @@ export class ProfileStore {
   if(!this.storage||this.status==='invalid'||this.status==='newer'||this.status==='changed')return false;
   const raw=JSON.stringify(this.profile);
   try{
-   // Another tab may have completed a day since this copy was loaded.
    if(this.storage.getItem(progressKey)!==this.expected){this.status='changed';return false;}
    if(raw===this.expected&&this.status==='ok')return true;
    this.storage.setItem(progressKey,raw);

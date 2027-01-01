@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {ProfileStore,freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
 import {dailyRecipe,regularPlan,regularTicket,regularLine,regularName,regularMemory,regularBadge,regularCard,regularReply,recordRegular} from '../dist/js/systems/regulars.js';
 import {cookOrder} from './cook-order.mjs';
@@ -123,7 +123,6 @@ test('the daily preview follows the actual house special and unserved slot witho
    assert.equal(JSON.stringify(p),before);
    const g=start(p);
    for(let i=0;i<5&&!g.customers.some(c=>c.regular?.daily);i++){
-    // The opening shift only invites the next customer after a handoff.
     if(g.guidedOrder)pay(g);else g.newCustomer();
    }
    const guest=g.customers.find(c=>c.regular?.daily);

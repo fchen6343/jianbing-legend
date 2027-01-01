@@ -1,4 +1,3 @@
-// Transfer art and code concurrently. The art URL stays valid across code-only updates.
 async function loadGame({code,art,codeSize,images}) {
  const progress=document.querySelector('#loading-progress');
  const percent=document.querySelector('#loading-percent');
@@ -19,7 +18,6 @@ async function loadGame({code,art,codeSize,images}) {
   if(progress.value!==step){progress.value=step;percent.textContent=step+'%';globalThis.stallPortal?.progress(step);}
  }
  async function read(url,size){
-  // A retry credits only bytes beyond this file's previous high-water mark.
   let credited=0;
   function note(offset){
    if(offset>credited){advance(offset-credited);credited=offset;}

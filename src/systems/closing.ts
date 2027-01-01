@@ -1,11 +1,9 @@
-import type {Cooking,Food,Game,Recipe} from './game.js';
+import type {Cooking,Food,Game,Recipe} from './game.hot.js';
 import type {Profile} from './progress.js';
 import type {OrderReceipt} from './receipt.js';
 import {kitchenPrices,warmerCost} from './equipment.js';
 import {storyCount} from './neighborhood.js';
 
-// Estimate in quarter-yuan increments. Opening stock and free restocks
-// aren't purchases. Only a portion actually leaving a tray has a cost.
 export const portionCosts:Readonly<Record<Food,number>>={
  batter:1,egg:1,scallion:.25,cilantro:.25,sesame:.25,sweet:.5,chili:.5,
  crisp:.75,ham:1.5,pork:2,sausage:1.5,lettuce:.5,chicken:2,youtiao:1
@@ -26,8 +24,6 @@ function ledgerEntry(kind:LedgerKind,portions:Recipe,pan?:Cooking):LedgerEntry{
   burnt:pan?.doneness==='scorched'||pan?.doneness==='charred'};
 }
 
-// A pan owns its actual debits until its food is sold, removed or discarded.
-// Reading the account snapshots unfinished pans without consuming them.
 export class ShiftLedger {
  private open=new Map<Cooking,Recipe>();
  private events:LedgerEntry[]=[];
@@ -81,8 +77,6 @@ export function readGoal(value:unknown):GoalRecord|undefined{
  if(code==='burnt'&&count<2)return;
  return {code,count};
 }
-// Five correct handoffs already fit a busy short shift. Challenge a best
-// below that, without asking for a longer and longer day every evening.
 export const chainGoal=(best:number)=>Math.max(2,Math.min(5,best+1));
 function goalFor(p:Profile,record:GoalRecord,zh:boolean):ClosingGoal|null{
  const {code,count:n}=record;
@@ -115,8 +109,6 @@ function goalFor(p:Profile,record:GoalRecord,zh:boolean):ClosingGoal|null{
   }
  }
 }
-// Only the evidence is saved. Prices, language, affordability and ownership
-// are evaluated again whenever the player opens the stall.
 export function savedGoal(p:Profile,zh:boolean){
  const record=readGoal(p.tomorrow);
  return record?goalFor(p,record,zh):null;
@@ -128,8 +120,6 @@ export function saveGoal(p:Profile,goal:ClosingGoal|null){
  p.tomorrow=record;return true;
 }
 
-// Only a real service may tick off a cooking goal. A rejected plate,
-// a result screen, practice and a replay cannot award progress.
 export function checkCookingGoal(g:Game,clean:boolean){
  if(!clean||g.tutorial||g.rush||!g.started||g.ended||!g.profile.tomorrow)return;
  const goal=savedGoal(g.profile,true);
@@ -173,8 +163,6 @@ export function closingReport(g:Game,zh:boolean){
  const served=business?g.served:0,clean=business?g.cleanServed:0,lost=business?g.lost:0;
  const threshold=g.story?.step===1?75:80;
  const required=g.roster?.total??g.story?.required??3;
- // StoryShift holds the original day's mask even after settlement moves
- // the permanent story to the next step. Free play uses a repeatable target.
  const done=g.roster?g.roster.done:g.story?(g.story.complete?required:storyCount(g.profile.story)):Math.min(required,clean);
  const stars:ClosingStar[]=[
   {id:'accuracy',label:say('做对','Accuracy'),earned:served>0&&clean*100>=threshold*served,
@@ -187,8 +175,6 @@ export function closingReport(g:Game,zh:boolean){
  ];
  const starCount=stars.filter(star=>star.earned).length;
  const pick=(code:GoalRecord['code'],count:number)=>goalFor(g.profile,{code,count},zh);
- // Keep the exact challenge that the player chose, including its target.
- // Recalculating from a shorter shift can silently turn a saved five into three.
  let goal=business?savedGoal(g.profile,zh):null;
  if(business&&!goal){
   if(burnt>=2)goal=pick('burnt',burnt);

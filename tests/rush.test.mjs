@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RushRun,rushCall} from '../dist/js/systems/rush.js';
-import {Game} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {cookOrder} from './cook-order.mjs';
 
 test('a rush ticket stays put until delivery and a retry starts with a clean score and the same menu',()=>{

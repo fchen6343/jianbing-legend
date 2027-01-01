@@ -1,14 +1,10 @@
-import {Game,Food,Cooking} from './game.js';
+import {Game,Food,Cooking} from './game.hot.js';
 import type {Profile} from './progress.js';
 
-// The counter on the title is a real first order. It shares the same pan,
-// stock and gesture rules with service. No clock runs while reading the menu.
 export function offerFirstPan(profile:Profile){
  return profile.days===1&&profile.story.step===1&&profile.story.served===0&&
   !profile.rotorOn&&profile.panCount===1;
 }
-// A separate flag remembers a preview even before the first paid order.
-// Never write a new wallet when the visitor has only opened the menu.
 const traceSeenKey='jianbing-legend:first-trace-seen';
 export class FirstTrace {
  private active=false;
@@ -47,7 +43,7 @@ export class FirstTrace {
    try{
     if(this.storage?.getItem(traceSeenKey)==='1'){this.retire();return 0;}
     this.storage?.setItem(traceSeenKey,'1');
-   }catch{/* The profile still remembers the first sighting. */}
+   }catch{ }
    this.profile.firstTraceSeen=true;this.seen=true;this.dish=p;
   }
   return 1;
@@ -58,11 +54,9 @@ export function firstPoint(u:number,v:number){
  const x=u*firstView.w+firstView.x,y=v*firstView.h+firstView.y;
  return batterPoint(x,y);
 }
-// The same small overshoot is allowed on both the title and the working iron.
 export function batterPoint(x:number,y:number){
  const r=Math.hypot((x-640)/205,(y-505)/94);
  if(!Number.isFinite(r)||r>1.4)return null;
- // A thumb may follow the outside edge of the iron. Keep its real angle.
  const k=Math.max(1,r/.94);
  return {x:640+(x-640)/k,y:505+(y-505)/k};
 }
@@ -103,8 +97,6 @@ export class FirstPan {
  }
 }
 
-// A direct start is another way to take a single portion, never a free
-// automatic spread. The rush clock still starts on the explicit first pour.
 export function circleToPour(g:Game){
  return g.started&&!g.paused&&!g.ended&&!g.tutorial&&(!g.rush||g.rushLive)&&
   !g.profile.rotorOn&&g.cooking.stage==='empty'&&!!g.target&&g.inventory.stock.batter>0;
@@ -113,8 +105,6 @@ export function circleToPour(g:Game){
 function armPoint(p:FirstPoint){
  const sample=batterPoint(p.x,p.y);
  if(!sample)return null;
- // Keep the unprojected coordinates for detecting straight sweeps. Clipping
- // a chord to the ellipse could otherwise invent a curve.
  const x=(p.x-640)/205,y=(p.y-505)/94;
  return Math.hypot(x,y)<.18?null:{...sample,xn:x,yn:y};
 }
@@ -135,7 +125,6 @@ export class PourArc {
   const anchor=armPoint(start);
   if(anchor)this.path.push(anchor);
  }
- // Signed angle for the chalk guide only. A preview cannot spend stock.
  get previewTurn(){
   if(!this.valid)return null;
   return this.path.length<2?0:angleBetween(this.path[0],this.path[this.path.length-1]);
@@ -154,11 +143,7 @@ export class PourArc {
   if(path.length>48)path.shift();
   const start=path[0],turn=angleBetween(start,to);
   if(path.length<3||Math.abs(turn)<.65)return false;
-  // An offset straight wipe also changes polar angle. Require a real
-  // bend around the hub, measured over the whole stroke so a few pixels
-  // of fingertip wobble cannot masquerade as two turning segments.
   const dx=to.xn-start.xn,dy=to.yn-start.yn,length=Math.hypot(dx,dy);
-  // A stroke aimed through the centre is a wipe, even when it wobbles.
   const mx=(to.xn+start.xn)/2,my=(to.yn+start.yn)/2;
   if(Math.abs(mx*dx+my*dy)>.6*length*Math.hypot(mx,my))return false;
   let bulge=0,samples=0,left=0,right=0,top=0,bottom=0,near=Infinity,far=0;
@@ -172,8 +157,6 @@ export class PourArc {
    if(along<.2||along>.8)continue;
    bulge+=x*dy-y*dx;samples++;
   }
-  // Scale the footprint down for a small thumb circle. A steady radius
-  // lets a clean arc start sooner. Noisier paths need a clearer bend.
   const radius=(Math.hypot(to.xn,to.yn)+Math.hypot(start.xn,start.yn))/2;
   if(!samples||Math.min(right-left,bottom-top)<Math.min(.24,radius/2))return false;
   const bend=bulge*Math.sign(turn)/(length*samples);
@@ -181,7 +164,6 @@ export class PourArc {
   this.valid=false;
   g.addFood('batter');
   if(this.pan.stage!=='batter')return false;
-  // Replay only actual contact, including the initial undecided arc.
   this.pan.beginBrush(start.x,start.y);
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i];
@@ -200,15 +182,10 @@ export function wantsHerbPair(g:Game){
   g.inventory.stock.scallion>0&&g.inventory.stock.cilantro>0;
 }
 
-// The first box is still a regular tap. A matching slide can add exactly
-// one other herb, and never travels into the next pan, ticket or gesture.
 export function beginHerbSlide(g:Game,id:Food){
  if(id!=='scallion'&&id!=='cilantro')return null;
  const guest=g.target,pan=g.cooking,other:FreshHerb=id==='scallion'?'cilantro':'scallion';
  if(!guest)return null;
- // Repeating the last swipe in reverse must not spoil Mr Li's order.
- // Point out the exception on these starter tickets and let a continuous
- // gesture reach the requested tray. It never counts as two toppings.
  const redirect=id==='cilantro'&&g.guidedOrder&&guest.noCilantro&&!!guest.recipe.scallion&&
   g.started&&!g.ended&&!g.paused&&!pan.heldEgg&&(pan.stage==='egg'||pan.stage==='flipped');
  if(!redirect&&!wantsHerbPair(g))return null;

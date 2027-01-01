@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../dist/js/systems/game.js';
+import {Game} from '../dist/js/systems/game.hot.js';
 import {freshProfile,restoreProfile,charm,patienceMultiplier,rewardService} from '../dist/js/systems/progress.js';
 import {applyUpgrade,upgradeItems} from '../dist/js/systems/upgrades.js';
 import {placements,workshopSlot,workshopDetails,upgradeArt} from '../dist/js/render/workshop.js';
-import {Scene} from '../dist/js/render/scene.js';
+import {Scene} from '../dist/js/render/scene.hot.js';
 import {getLanguage,setLanguage} from '../dist/js/i18n.js';
 
 function model(wallet){

@@ -1,5 +1,7 @@
-import {StoryShift,servicePlan} from './neighborhood.js';
-import type {Customer,Doneness,Recipe} from './game.js';
+import {ServiceRoster} from './roster.js';
+import {photoJob} from './route.js';
+import {StoryShift,servicePlan,specialRecipe} from './neighborhood.js';
+import type {Customer,Doneness,Recipe} from './game.hot.js';
 import type {Profile} from './progress.js';
 
 export const regularIds=['wang','li','mei'] as const;
@@ -25,7 +27,6 @@ function parseRegulars(value:Partial<RegularBook>|undefined,day:number){
  const {stamps,lastStampDay,today,last}=value;
  let intact=!!last&&typeof last==='object'&&!Array.isArray(last);
  if(typeof lastStampDay==='number'&&(validDay(lastStampDay)||lastStampDay===0)){
-  // Keep a valid claim date even if the counter itself was damaged.
   book.lastStampDay=lastStampDay;
   if(typeof stamps==='number'&&Number.isInteger(stamps)&&stamps>=0&&stamps<=lastStampDay)book.stamps=stamps;
   else intact=false;
@@ -44,18 +45,36 @@ function parseRegulars(value:Partial<RegularBook>|undefined,day:number){
 export function readRegulars(value:Partial<RegularBook>|undefined,day:number){return parseRegulars(value,day).book;}
 export function validRegulars(value:Partial<RegularBook>|undefined,day:number){return parseRegulars(value,day).intact;}
 
-// These are the actual named story guests. Other customers who share the same
-// illustration never inherit their history. Only use unserved story slots.
 const regularGuests:RegularId[][]=[[],['wang','mei','li','wang'],['li'],['wang','mei','li'],['li','wang'],['li','wang','mei'],[]];
 function remainingRegulars(profile:Profile){
  const {core,start}=servicePlan(profile);
  return regularGuests[profile.story.step].filter((_,slot)=>slot>=start&&slot<start+core&&!(profile.story.served&(1<<slot)));
 }
+export function dailySeat(p:Profile):{place:number;recipe?:Recipe;id?:RegularId}|undefined{
+ const plan=servicePlan(p),photo=photoJob(p,plan);
+ let reserved:{place:number;recipe:Recipe;id?:RegularId}|undefined;
+ for(let i=plan.core;i<plan.total;i++){
+  if(plan.bits&1<<i)continue;
+  if(plan.phase===2)return {place:i,recipe:{batter:1}};
+  if((plan.phase===3&&i===1)||(plan.phase===7&&i===3)){
+   reserved??={place:i,recipe:specialRecipe(p.story.signature),id:'mei'};
+  }else if(i===photo?.seat&&photo.recipe){
+   reserved??={place:i,recipe:photo.recipe,id:photo.look===2?'li':photo.look===1?'wang':'mei'};
+  }else{
+   const original=plan.phase===3?2:plan.core;
+   if(i!==original||plan.origin!==p.days&&plan.phase!==7){
+    return {place:i,recipe:new ServiceRoster(p).recipe(i)};
+   }
+   return {place:i};
+  }
+ }
+ return reserved;
+}
 export function regularPlan(profile:Profile,day=profile.days):RegularPlan{
  const book=profile.regulars;
  if(book.today?.day===day)return book.today;
  const preferred=regularIds[(day-1)%regularIds.length],remaining=remainingRegulars(profile);
- const id=remaining.includes(preferred)?preferred:remaining[0]??preferred;
+ const id=remaining.includes(preferred)?preferred:remaining[0]??dailySeat(profile)?.id??preferred;
  return {day,id,extra:book.last[id]?.outcome==='ready'};
 }
 function regularOrder(plan:RegularPlan):Recipe{
@@ -67,15 +86,14 @@ function regularOrder(plan:RegularPlan):Recipe{
  if(plan.extra&&plan.id==='li')recipe.crisp=2;
  return recipe;
 }
-// Preview the next actual ticket, including a restored half-shift or
-// a changed house special. No customer, inventory or random roll is used.
 export function dailyRecipe(profile:Profile){
  const plan=regularPlan(profile),{step,served}=profile.story;
  if(profile.regulars.lastStampDay===plan.day)return;
- const {start,core,phase}=servicePlan(profile);
+ const {start,core}=servicePlan(profile);
  const slot=regularGuests[step].findIndex((id,i)=>i>=start&&i<start+core&&id===plan.id&&!(served&(1<<i)));
- if(slot<0&&phase===2)return {batter:1} as Recipe;
- return slot<0?regularOrder(plan):new StoryShift(profile.story).ticket(slot).recipe;
+ if(slot>=0)return new StoryShift(profile.story).ticket(slot).recipe;
+ const seat=dailySeat(profile);
+ if(seat)return seat.recipe??regularOrder(plan);
 }
 export function regularTicket(profile:Profile,plan:RegularPlan,slot:number|undefined,queue:Customer[]){
  if(profile.days!==plan.day)return;
@@ -84,19 +102,15 @@ export function regularTicket(profile:Profile,plan:RegularPlan,slot:number|undef
  const daily=plan.id===id&&book.lastStampDay<day;
  if(!id||queue.some(c=>c.regular?.id===id))return;
  if(slot===undefined){
-  // In free play, or after a slightly scorched but accepted story order,
-  // offer one real walk-in. Never displace a story ticket or Li's companion.
   if(!daily||remainingRegulars(profile).includes(id))return;
  }else if(profile.story.step===1&&slot===3&&!daily)return;
  const visit:RegularVisit={day,id,daily,previous:book.last[id]};
  const look={wang:1,li:2,mei:0}[id];
- return {visit,look,recipe:slot===undefined?regularOrder(plan):undefined};
+ return {visit,look,recipe:slot===undefined?dailySeat(profile)?.recipe??regularOrder(plan):undefined};
 }
 export function recordRegular(profile:Profile,plan:RegularPlan,visit:RegularVisit|undefined,outcome:RegularOutcome):RegularReceipt|undefined{
  const {day}=plan,book=profile.regulars;
  if(day!==profile.days||visit&&visit.day!==day)return;
- // Commit the target alongside the first real transaction, even if another
- // griddle was served first. Previewing an opening ticket never mutates a save.
  if(book.today?.day!==day)book.today={...plan};
  if(!visit)return;
  const {id,daily}=visit;

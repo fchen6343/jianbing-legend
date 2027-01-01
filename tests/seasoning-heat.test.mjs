@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,Cooking,Inventory,customerComment} from '../dist/js/systems/game.js';
+import {Game,Cooking,Inventory,customerComment} from '../dist/js/systems/game.hot.js';
 import {changeKitchenTool,setBrushDose} from '../dist/js/systems/equipment.js';
 import {freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
 import {setLanguage} from '../dist/js/i18n.js';
@@ -14,7 +14,6 @@ function repeatStroke(p,lanes){
 function deliver(g,heat,wrong=false){
  if(!g.target)g.newCustomer();
  const actual={...g.target.recipe};
- // Zero eggs can now be the requested amount. Always overshoot by one.
  if(wrong)actual.egg=(actual.egg??0)+1;
  if(Object.entries(actual).some(([id,n])=>g.inventory.stock[id]<n)){
   assert.ok(g.inventory.request());g.inventory.tick(6);

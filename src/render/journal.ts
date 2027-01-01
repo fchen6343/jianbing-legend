@@ -1,9 +1,9 @@
-import type {Game,Food} from '../systems/game.js';
+import type {Game,Food} from '../systems/game.hot.js';
 import type {ClosingGoal} from '../systems/closing.js';
 import {closingReport,cookingGoalLine,portionCosts,savedGoal,saveGoal} from '../systems/closing.js';
 import {dailyRecipe,regularCard,regularIds,regularMemory,regularName,regularBadge,regularLine} from '../systems/regulars.js';
 import {getLanguage,foodLabel} from '../i18n.js';
-import {paintBust} from './clay.js';
+import {paintBust} from './clay.hot.js';
 
 type JournalPage='accounts'|'people'|'goal';
 type JournalActions={game:()=>Game;portraits:HTMLImageElement;save:()=>boolean;refresh:()=>void;go:(goal:ClosingGoal)=>void};
@@ -11,11 +11,8 @@ const bookEl=(id:string)=>document.querySelector<HTMLElement>('#'+id)!;
 const writeMoney=(n:number)=>(n<0?'−':'')+'¥'+Math.abs(n);
 const bookText=(zh:string,en:string)=>getLanguage()==='zh'?zh:en;
 
-// Reports only read the closed shift. Opening, skipping, changing language
-// or revisiting the ledger must never settle an order or grant a reward.
 export class StallJournal {
  private dialog=document.querySelector<HTMLDialogElement>('#journal')!;
- private page:JournalPage='people';
  private business=false;
  private hiddenFor?:Game;
  private celebration=0;
@@ -34,7 +31,6 @@ export class StallJournal {
    if(node.id==='goal-go'){
     const goal=this.chosen;
     if(goal.code==='streak'){
-     // Practice ends at one order. A chain needs an actual shift.
      const p=this.actions.game().profile,last=p.tomorrow;
      if(!saveGoal(p,goal)||!this.actions.save()){
       p.tomorrow=last;
@@ -90,8 +86,6 @@ export class StallJournal {
    open.setAttribute('aria-label',bookText('查看账本与得星原因，获得 ','View accounts and star details, earned ')+report.starCount+'/3');
    if(this.closedGoal?.game!==g)this.closedGoal={game:g,cn:closingReport(g,true).goal,en:closingReport(g,false).goal};
    const original=zh?this.closedGoal.cn:this.closedGoal.en;
-   // Buying the suggested tool fulfils this evening's recommendation.
-   // Do not immediately offer a second purchase.
    if(original&&report.goal?.code===original.code)this.chosen=report.goal;
   }else this.chosen=saved??undefined;
   if(this.chosen&&this.hiddenFor!==g){
@@ -105,7 +99,6 @@ export class StallJournal {
   this.stopCelebration();
   const g=this.actions.game(),p=g.profile,zh=getLanguage()==='zh';
   if(page==='goal'&&!this.chosen||page==='accounts'&&!this.business)page='people';
-  this.page=page;
   const key=this.business?g.regularDay:p.days;
   const nav=bookEl('journal-nav'),body=bookEl('journal-body');
   const sections={accounts:bookText('账本','Books'),people:bookText('街坊簿','Regulars'),goal:bookText('下一步','My goal')};

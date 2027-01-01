@@ -1,12 +1,24 @@
 # 一摊，二翻，三开饭！
 
-[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.25.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
+[现在开摊](https://fchen6343.github.io/jianbing-legend/?v=0.26.0) · [操作手册](PROJECT_GUIDE.md) · [更新记录](../CHANGELOG.md)
 
 ## 今天要做几张？
 
 第一天接两位。第二位的饼送对后，收摊页会自己打开。第二天有三位，依次做葱花薄脆、双蛋、白饼。从第三天起每天多接一位，直到第六天的七位。自由经营每天六到八位。看「最后一位 · 送完收摊」就知道还有一张。普通经营不用赶总倒计时，客人会等急，饼也会烙焦。
 
-看到夹子，点夹头或红色提醒，食材被拿走前都能追回。点老板免费补货。看料盘的数字，普通补货 5 秒，启用推车 3 秒。
+发现有人探身偷瞄，点「拍夹子」。已经夹起食材就点「抢回来」。这时点料盘照常取料。点老板免费补货。看料盘的数字，普通补货 5 秒，启用推车 3 秒。
+
+## 老李的最后几趟早班车
+
+收摊后打开车票。选一种抓拍，次日对应的订单会出现取景框。开摊前可以改选，也可再点一次取消。
+
+| 哪天拍 | 两种拍法选一种 |
+| --- | --- |
+| 第 2 天 | 第 2 位的双蛋都敲开再同摊，或末位白饼从锅边划入再拉回接住 |
+| 第 4 天 | 末位把薄脆拖到饼心再横划，或一笔扫过葱花和香菜 |
+| 第 6 天 | 末位从饼底一笔递到老李手上，或帮他把两颗蛋摊成双黄太阳 |
+
+取景框亮起后，把配方做对、火候烙好再送出，每张照片首次成功加 ¥3。抓拍回铲前记得在准备时关掉自动翻面。错过了仍能正常经营，六站后可补拍。合影能换姿势、存图片。
 
 ## 先赚第一笔 13 元
 
@@ -100,6 +112,8 @@ Open **Books** after service. Earn stars independently for accuracy (75% in the 
 - 交出第一张后，在没有人指路时会先做什么？有没有自己开始第二张、尝试连撒，或在中间停下？
 
 ## Quick start
+
+After a shift, open the No. 6 bus ticket. Pick one optional shot on nights 1, 3 and 5 for the next shift. Try Twin eggs or Flip catch, Snap crisps or Herb swipe, then His usual or Two suns. A correct, golden photo order earns an extra ¥3 per new picture. Book retakes after the six shifts. Turn off auto-flip before a catch. Tap a solid filling to toss it or drag to place it. Rescue uses a separate button.
 
 Trace a circle on the title griddle. Crack an egg in the center, pull sideways and sweep back through the yolk. Cover the egg, flip from the rim and brush sweet sauce over the pancake. Add a crisp, fold from the bottom edge and bag the pancake. Serve it hot for ¥12 plus ¥1 for complete coverage. Serve two customers to close day one automatically. Day two ends after three more orders, including an eggless plain pancake.
 

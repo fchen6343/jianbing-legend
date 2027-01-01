@@ -1,5 +1,3 @@
-// Menu weights, ordered by amount of work. New days change the combinations
-// on the ticket, without changing patience, prices or how quickly food cooks.
 const orderCurve = [
     { day: 1, weights: [40, 60] },
     { day: 2, weights: [24, 34, 42] },
@@ -17,8 +15,6 @@ function orderCard(recipe) {
         heavy: count >= 5 || (recipe.egg ?? 0) > 1 || !!(recipe.chili && recipe.sweet),
     };
 }
-// Curated recipes keep flavors coherent. A missing egg or sauce really is
-// absent. Both menus include plain pancakes, the classic menu adds meats.
 function orderMenu(classic) {
     const tiers = [
         [
@@ -67,8 +63,6 @@ export class OrderDeck {
         this.recent = [];
         this.walkIns = 0;
     }
-    // Story orders also influence the next arrival. Keep a snapshot so that
-    // changing a guest's live ticket cannot silently rewrite prior difficulty.
     remember(recipe) {
         this.recent.push(orderCard({ ...recipe }));
         if (this.recent.length > 2)
@@ -78,8 +72,6 @@ export class OrderDeck {
         const menu = orderMenus[mode];
         const last = this.recent[this.recent.length - 1];
         const rest = this.recent.length === 2 && this.recent.every(card => card.heavy);
-        // Introduce filled eggless orders on day two. Later, ensure an early
-        // eggless option even when the first two walk-ins both wanted eggs.
         const skipEgg = (day === 2 && this.walkIns === 0) || (day > 2 && this.walkIns === 2 && this.recent.every(card => card.recipe.egg));
         let weights = orderCurve[0].weights;
         for (const row of orderCurve)
@@ -92,8 +84,6 @@ export class OrderDeck {
         }
         if (rest)
             tier = Math.min(1, tier);
-        // Filter before drawing. Even a constant random stream cannot repeat
-        // either of the two previous recipes or get stuck retrying a roll.
         const pool = skipEgg ? [...menu[0], ...menu[1]] : menu[tier];
         const choices = pool.filter(card => {
             if (this.recent.some(p => p.key === card.key))

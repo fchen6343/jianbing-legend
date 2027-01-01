@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Cooking,Inventory} from '../dist/js/systems/game.js';
-import {Scene} from '../dist/js/render/scene.js';
+import {Cooking,Inventory} from '../dist/js/systems/game.hot.js';
+import {Scene} from '../dist/js/render/scene.hot.js';
 
 function swipe(p,x=510,y=467,length=100){
  p.beginBrush(x,y);p.drag(x+length,y,length);p.endStroke();
@@ -21,7 +21,7 @@ for(const metered of [false,true])for(const [first,second] of [['sweet','chili']
   assert.equal(p.saucePool(second),1);
   assert.deepEqual(p.strokes,dry);
   assert.deepEqual(p.brushTail,wet);
-  swipe(p); // The same cells must accept a different sauce.
+  swipe(p);
   assert.deepEqual(p.strokes.slice(0,dry.length),dry);
   const top=p.strokes.slice(dry.length);
   assert.ok(top.length&&top.every(mark=>mark.sauce===second&&mark.coat===1));
@@ -64,11 +64,10 @@ test('failed pours and pan switches leave the right color loaded, selecting a ti
  assert.ok(p.strokes.slice(start).every(m=>m.x>749&&m.sauce==='sweet'));
  p.add('chili',stock);
  assert.equal(p.activeSauce,'sweet');
- assert.ok(p.selectSauce('chili')); // No stock to buy more, but this pancake already has chili.
+ assert.ok(p.selectSauce('chili'));
  p.fold();assert.equal(p.selectSauce('sweet'),false);
 });
 
-// Record the real dry surface and the individual stamps used on the wet canvas.
 function paintProbe(t){
  const doc=globalThis.document;
  t.after(()=>{if(doc===undefined)delete globalThis.document;else globalThis.document=doc;});

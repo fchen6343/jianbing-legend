@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FirstPan,FirstTrace,firstPoint} from '../dist/js/systems/first.js';
 import {freshProfile,ProfileStore,restoreProfile} from '../dist/js/systems/progress.js';
-import {Cooking} from '../dist/js/systems/game.js';
+import {Cooking} from '../dist/js/systems/game.hot.js';
 
 const progress='jianbing-legend:progress';
 const seen='jianbing-legend:first-trace-seen';

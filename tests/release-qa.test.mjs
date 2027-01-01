@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {Game,foods,foldTarget} from '../dist/js/systems/game.js';
+import {Game,foods,foldTarget} from '../dist/js/systems/game.hot.js';
 import {ProfileStore,freshProfile,restoreProfile} from '../dist/js/systems/progress.js';
 import {initialLanguage} from '../dist/js/i18n.js';
-import {stationRect,toolRect,toolEnabled,trialPoint,trialView,griddle} from '../dist/js/ui.js';
-import {portraitPoint} from '../dist/js/render/portrait.js';
+import {stationRect,toolRect,toolEnabled,trialPoint,trialView,griddle} from '../dist/js/ui.hot.js';
+import {portraitPoint} from '../dist/js/render/portrait.hot.js';
 import {spreadBatter,spreadEgg,crackEgg,completeFold} from './helpers.mjs';
 
 test('first launch follows the system with English fallback and honors an explicit choice',()=>{
@@ -235,7 +235,7 @@ test('a damaged signature is recovered for the same day without rolling back new
 });
 
 test('the deferred serving photo loads independently, refreshes once and permits a retry after failure',async t=>{
- const {Scene}=await import('../dist/js/render/scene.js');
+ const {Scene}=await import('../dist/js/render/scene.hot.js');
  const ImageBefore=globalThis.Image;
  t.after(()=>{if(ImageBefore===undefined)delete globalThis.Image;else globalThis.Image=ImageBefore;});
  let calls=0,paints=0;

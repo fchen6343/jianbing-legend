@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,foods,stockCapacity} from '../dist/js/systems/game.js';
+import {Game,foods,stockCapacity} from '../dist/js/systems/game.hot.js';
 import {freshProfile,restoreProfile,ProfileStore} from '../dist/js/systems/progress.js';
 import {changeKitchenTool,kitchenPrices} from '../dist/js/systems/equipment.js';
 import {chainGoal,cookingGoalLine,closingReport,portionCosts,savedGoal,saveGoal} from '../dist/js/systems/closing.js';
@@ -53,7 +53,6 @@ test('three mornings reconcile daily receipts, tips, trays and a single festival
     assert.equal(r.servedCost,spent);assert.equal(r.cost,spent);
     assert.equal(r.profit,paid-spent);assert.equal(g.ended,i===guests);
     if(sales===4){
-     // cookOrder opens both yolks before spreading the fourth pancake.
      assert.equal(receipt.move,'eggs');
      assert.deepEqual([totalPaid,totalTips,priorCost+spent,totalPaid-priorCost-spent],[64,6,15,49]);
     }
@@ -169,7 +168,6 @@ test('stars are independent, with a 75% opening gate, an 80% free-play gate and 
  sell(free);assert.deepEqual(flags(free),[true,true,false]);
  free.target.patience=.001;free.tick(.1);
  assert.deepEqual(flags(free),[true,false,false]);
- // The extra crisps on the wrong ticket and the retry came from real trays.
  assert.ok(free.inventory.request());free.inventory.tick(5);
  free.newCustomer();sell(free);sell(free);
  assert.equal(report(free).freeRefills,1);

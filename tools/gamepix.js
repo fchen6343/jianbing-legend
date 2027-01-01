@@ -1,4 +1,3 @@
-// Used only by the GamePix export. The public and offline games have no SDK dependency.
 (function connectGamePix(sdk){
  if(!sdk?.events?.on||!sdk.lifecycle)return;
  let paused=false,advertising=false,lastProgress=-1,started=false,loaded=false;

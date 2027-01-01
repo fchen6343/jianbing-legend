@@ -1,7 +1,6 @@
-// Run with playwright-core and Chrome against a localhost server at the repo root.
-// Only the portal mock is used. No network ad requests or production data.
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
+const checkVisible=require('./check-controls.cjs');
 const origin='http://127.0.0.1:8123';
 const line=([x,y],[a,b],n)=>Array.from({length:n+1},(_,i)=>[x+(a-x)*i/n,y+(b-y)*i/n]);
 const ring=(w,h,n)=>Array.from({length:n+1},(_,i)=>[640+w*Math.cos(i/n*Math.PI*2),502+h*Math.sin(i/n*Math.PI*2)]);
@@ -11,8 +10,6 @@ async function cook(browser,scenario){
  const page=await browser.newPage({locale:'zh-CN',viewport,hasTouch:phone,isMobile:phone});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
  try{
-  // Read the labels that actually reach the player's canvas. No game state or
-  // clocks are overridden. The speech sink substitutes for a local OS voice.
   await page.addInitScript(({phone,voice})=>{
    const seen=window.orderCheck={lines:new Set(),coverage:0,spoken:[]};
    const draw=CanvasRenderingContext2D.prototype.fillText;
@@ -112,7 +109,6 @@ async function cook(browser,scenario){
    assert.ok((await page.locator('#end-day').boundingBox()).height>=44);
    await page.locator('#resume-service').click();
   }
-  // The order is cooked exclusively via player controls, including the final handoff.
   await tap([94,393]);const poured=Date.now();
   if(auto){
    await page.waitForTimeout(1350);await page.locator('#pause').click();
@@ -132,7 +128,6 @@ async function cook(browser,scenario){
    for(let i=0;i<7;i++)await drag(line([500,500],[780,500],12));
   }else if(auto)await drag(line([550,570],[550,470],10));
   else{
-   // The tutorial advances only once the entire pancake has been brushed.
    for(const [y,from,to] of [[458,510,770],[488,813,467],[518,469,811],[548,766,514]]){
     await drag(line([from,y],[to,y],18));
    }
@@ -144,8 +139,6 @@ async function cook(browser,scenario){
   await tap([280,606]);await page.waitForTimeout(Math.max(100,5100-(Date.now()-poured)));
   await drag(line([640,574],[640,461],10));await page.waitForTimeout(430);
   if(scorched){
-   // Keep the real first order on the iron until the actual heat warning
-   // becomes a scorched edge. Bagging must stop the heat at this point.
    await page.waitForFunction(()=>orderCheck.lines.has('火候 · 焦边'),null,{polling:100,timeout:90000});
   }
   await tap([751,655]);await tap([445,208]);
@@ -229,7 +222,6 @@ async function portalFrame(browser){
  }finally{await page.close();}
 }
 
-// Decode the exact, self-contained SVGs used on the in-service canvas in real Chrome.
 async function checkFixtures(page){
  await page.evaluate(async()=>{
   const {drawFixture}=await import('/dist/js/render/workshop.js');
@@ -258,11 +250,11 @@ async function checkReview(browser){
  try{
   await page.goto(origin+'/docs/review.html');await entries.first().waitFor();
   assert.equal(await entries.count(),68);
-  assert.equal(await page.locator('article.shipped').count(),25);
-  for(const id of ['A01','C02','E04','E06','E07','F01'])assert.equal(await page.locator('#'+id+'.shipped').count(),1);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await page.locator('article.shipped').count(),27);
+  for(const id of ['A01','C02','C06','D06','E04','E06','E07','F01'])assert.equal(await page.locator('#'+id+'.shipped').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=visualViewport.width+.5));
   await page.locator('#status').selectOption('待评审');
-  assert.equal(await entries.count(),43);
+  assert.equal(await entries.count(),41);
   await page.locator('#query').fill('b01');
   assert.equal(await entries.count(),1);
   await page.getByRole('button',{name:'B01 想做'}).click();
@@ -289,15 +281,7 @@ async function checkStory(browser){
  async function checkControls(){
   for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1280,720]]){
    await page.setViewportSize({width,height});
-   const obstructed=await page.evaluate(()=>{
-    const ids=['street-card','special-egg','special-crisp','open-day'];
-    return ids.filter(id=>{
-     const el=document.getElementById(id),r=el.getBoundingClientRect();
-     return !r.height||r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5||
-      !el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-    });
-   });
-   assert.deepEqual(obstructed,[],'obstructed story controls at '+width+'px: '+obstructed.join(', '));
+   await checkVisible(page,['#street-card','#special-egg','#special-crisp','#open-day']);
   }
  }
  try{
@@ -327,13 +311,12 @@ async function verifySwatter(browser){
   await checkFixtures(page);
   const results=await page.evaluate(async()=>{
    const [{Scene},{Game},{drawPortrait}]=await Promise.all([
-    import('/dist/js/render/scene.js'),import('/dist/js/systems/game.js'),import('/dist/js/render/portrait.js')
+    import('/dist/js/render/scene.hot.js'),import('/dist/js/systems/game.hot.js'),import('/dist/js/render/portrait.hot.js')
    ]);
    const canvas=document.createElement('canvas'),phone=document.createElement('canvas');
    canvas.width=1280;canvas.height=720;phone.width=720;phone.height=1360;
    const scene=new Scene(canvas);
    await Promise.all([scene.market,scene.trayFood,scene.background,scene.neighbors,scene.foodAtlas,scene.kitchen,scene.hands].map(a=>a.decode()));
-   // The phone now paints the arm directly over its own trays.
    const surfaces=[scene.ctx,phone.getContext('2d')],swings=[0,0];
    surfaces.forEach((ctx,i)=>{
     const draw=ctx.drawImage.bind(ctx);
@@ -421,7 +404,6 @@ async function workshop(browser){
   assert.equal(await get('#pans button').count(),2);
   await get('#pause').click();await get('#end-day').click();
   await get('#equipment-open').click();
-  // A second tab wins a save race. The warning must be visible inside the modal.
   await page.evaluate(()=>{
    const key='jianbing-legend:progress';
    localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),wallet:222}));
