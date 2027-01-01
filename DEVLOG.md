@@ -2,12 +2,13 @@
 
 ## 2027-01-02 · v0.26.0 · 六路早班车
 
-[试玩](https://fchen6343.github.io/jianbing-legend/?v=0.26.0) · [操作](docs/MECHANICS_PLAYTEST.md) · [换机](CODEX_HANDOFF.md)
+[试玩](https://fchen6343.github.io/jianbing-legend/?v=0.26.0) · [操作](docs/MECHANICS_PLAYTEST.md) · [换机](CODEX_HANDOFF.md) · [构建与浏览器验证](https://github.com/fchen6343/jianbing-legend/actions/runs/53180232843)
 
 - 六站故事跟着实际交餐推进。第 1、3、5 晚可以约拍。镜头对准指定客位的做饼动作，第一次拍成每张加 ¥3。跳过不影响收摊，补拍不改旧剧情。第六站可保存合影。沿用 [v1 存档](docs/SAVE_FORMAT.md)。
 - 点按或拖动摆料，折起保留位置。修复同一帧撤料再放出现两份、慢翻时铲子倒退、急划递餐纸袋跳位。顾客会先看向食材，拍回与取料分开。末单不再招呼下一位。
 - 高频路径使用 `.hot.ts`。构建检查漏打包、无用变量、关键帧重复创建画布和窄屏判断。旧提示词和过期启动文件移出工作树。[原始需求](https://github.com/fchen6343/jianbing-legend/blob/6fc941ca90bfe75208c8a6b32f32c9d13c34718e/docs/MASTER_PLAN.zh-CN.md)和[早期记录](https://github.com/fchen6343/jianbing-legend/blob/6fc941ca90bfe75208c8a6b32f32c9d13c34718e/DEVLOG.md)可追溯。
-- 本地验证通过 405 项回归。Chrome 以 6 倍 CPU 降速在 1280×720、390×844 和 320×640 回放翻面，向内推铲时未测到铲子反向跳动。
+- 本地验证通过 407 项回归。Chrome 以 6 倍 CPU 降速在 1280×720、390×844 和 320×640 回放翻面，向内推铲时未测到铲子反向跳动。
+- Chrome 与 WebKit 各验证 6 种抓拍、5 种尺寸和料盘设置持久化。第六站一笔出餐的共用测试曾误等早市台词。已将手势与判定分开，分别检查中英文告别、相册和账本。
 - **iPhone 真机与真人试玩待验收。** 重点看第一单后的主动续摊、单手慢拖翻折和快划装袋、取景框与夹子是否分得清。浏览器模拟无法证明玩家主动复玩。
 
 ## 2026-12-29 · v0.25.0 · 送完就收摊

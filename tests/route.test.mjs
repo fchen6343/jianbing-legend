@@ -1,3 +1,4 @@
+import {getLanguage,setLanguage} from '../dist/js/i18n.js';
 import {dailyRecipe,regularPlan} from '../dist/js/systems/regulars.js';
 import {Viewfinder,focusState} from '../dist/js/render/viewfinder.hot.js';
 import {chapterLines} from '../dist/js/render/line-six.js';
@@ -238,4 +239,20 @@ test('photo, fifth sticker and closing line agree with one payment and no next g
   assert.equal(receiptParts(g.reaction.receipt,zh).tricks.filter(t=>t.includes('+3')).length,1);
  }
  assert.doesNotMatch(g.reaction.shout,/下一位|Next up/);
+});
+
+test('a final sweep earns His usual and keeps the driver farewell in either language',()=>{
+ const lang=getLanguage();
+ try{
+  for(const [language,line] of [['zh','这份慢慢吃！'],['en','Take your time!']]){
+   setLanguage(language);
+   const g=toShot(at(6),'usual'),count=g.swept;
+   perform(g);
+   assert.equal(g.swept,count+1);
+   assert.equal(g.reaction.shout,line);
+   assert.equal(g.reaction.receipt.photo,'usual');
+   assert.deepEqual(g.profile.album.shots,['usual']);
+   assert.ok(g.soldOut);
+  }
+ }finally{setLanguage(lang);}
 });

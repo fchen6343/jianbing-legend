@@ -39,7 +39,8 @@ async function complete(browser,phone){
    for(let n=0;n<(r[id]||0);n++)await tap(id);
   }
   if(ticket.shot)await shot(tag+'-before');
-  if(ticket.shot==='usual'||day===2&&i===1)await sweep();
+  if(ticket.shot==='usual')await sweep();
+  else if(day===2&&i===1){await sweep();await kit.expectLabel(/一笔出餐/);}
   else await deliver();
   await page.waitForFunction(wallet=>JSON.parse(localStorage.getItem('jianbing-legend:progress')||'{}').wallet>wallet,before.wallet,{timeout:4800});
   const after=await read();
@@ -63,6 +64,10 @@ async function complete(browser,phone){
    assert.equal(p.days,day+1);assert.equal(last.served,day+1);assert.equal(last.perfect,day+1);
    assert.deepEqual(p.album?.shots??[],choices.slice(0,Math.floor(day/2)));
    assert.equal(p.regulars.stamps,day);
+   if(day===6&&!phone){
+    assert.equal(p.album.firstPrints.filter(id=>id==='usual').length,1);
+    assert.match(await page.locator('#day-receipt').innerText(),/抓拍.*老样子\s*\+¥3/);
+   }
    await page.waitForTimeout(705);await shot('run-'+day+'-summary');
    await click('route-open');await page.waitForTimeout(620);
    assert.equal(await page.locator('#route-counter').innerText(),'第 '+day+' 站 / 6');

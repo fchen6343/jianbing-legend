@@ -190,7 +190,6 @@ async function setup(browser,phone=false,locale='zh-CN',tianjin=false){
  async function sweep(early=false){
   if(!early)await page.waitForTimeout(Math.max(0,4350-(Date.now()-started)));
   await drag('bag',[708,592],[668,555],[650,522],[638,493],[616,463],[595,420],'guest');
-  await expectLabel(/一笔出餐/,early?4700:1700);
  }
  async function deliver(fast=true,miss=false){
   await page.waitForTimeout(Math.max(0,4150-(Date.now()-started)));
@@ -256,8 +255,10 @@ async function rushRun(browser,phone=false,full=false){
     await tap('crisp');await expectLabel(/夹走多放的料/);await shot('extra');
     await tap('ticketCrisp2');await expectLabel(/已夹走一份/);
    }
-   if(i===3||i===6)await kit.sweep(i===3);
-   else await deliver(i%3!==2,i===1);
+   if(i===3||i===6){
+    await kit.sweep(i===3);
+    await expectLabel(/一笔出餐/,i===3?4700:1700);
+   }else await deliver(i%3!==2,i===1);
    await expectLabel(new RegExp('^×'+(i+1)+'$'));
    await expectLabel(/涂满 \+50/);
    if(i===0)await shot('served');

@@ -22,3 +22,9 @@ test('cleaning up a retired page cannot leave dead local Markdown links',()=>{
   file=>file.endsWith('README.md'));
  assert.deepEqual(found,['docs/guide.md missing gone.md']);
 });
+
+test('a shared delivery gesture cannot impose the rush line on a story ending',()=>{
+ const path='tools/check-gameplay.cjs';
+ assert.match(checkCode(path,'async function sweep(){await expectLabel(/一笔出餐/)}')[0],/handoff/);
+ assert.deepEqual(checkCode(path,'async function sweep(){await drag()} async function rush(){await sweep();await expectLabel(/一笔出餐/)}'),[]);
+});

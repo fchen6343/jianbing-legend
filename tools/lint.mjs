@@ -20,6 +20,8 @@ export function checkCode(file,source){
    if((owner==='frame'||owner==='tick')&&file.startsWith('src/')&&!hot)
     report(node,'frame or tick needs .hot.ts');
   }
+  if(probe&&owner==='sweep'&&ts.isIdentifier(node)&&node.text==='expectLabel')
+   report(node,'check the handoff outcome in its scenario, not in the shared gesture');
   if(probe&&ts.isIdentifier(node)&&/^inner(?:Width|Height)$/.test(node.text))
    report(node,'measure the visual viewport for screen bounds');
   if(hot&&motion.test(owner)){
