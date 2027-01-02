@@ -8,11 +8,11 @@
 
 Mr Li, the No. 6 bus driver, has a photo of everyone on his route except himself. Can you help Mei get him in the frame before his last shift?
 
-[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/?v=0.26.0)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
+[**立即开摊 · Play now**](https://fchen6343.github.io/jianbing-legend/?v=0.27.0)　·　[**本版玩法 · Quick start**](docs/MECHANICS_PLAYTEST.md)　·　[**68 项优化 · Review**](https://fchen6343.github.io/jianbing-legend/review.html)
 
 [![老李的白饼正要翻面 · A pancake lifts over the spatula at the clay street stall](docs/clay-stall.webp)](https://fchen6343.github.io/jianbing-legend/)
 
-[**v0.26.0**](CHANGELOG.md)　 · 　[**换电脑接着做 · Handoff**](CODEX_HANDOFF.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
+[**v0.27.0**](CHANGELOG.md)　 · 　[**换电脑接着做 · Handoff**](CODEX_HANDOFF.md)　 · 　TypeScript + Canvas　 · 　简体中文 / English　 · 　Touch & mouse
 
 </div>
 
@@ -20,7 +20,7 @@ Mr Li, the No. 6 bus driver, has a photo of everyone on his route except himself
 
 在首页的锅上绕一圈，摊出第一张饼。薄脆可以点一下让它落锅，也能从盘里拖出来自己摆。接着上划折饼，一口气送到客人手里。
 
-第一晚在小美的两张车票里选「回铲接饼」。第二天最后一位要白饼。沿锅边划向饼心，别松手，拉回来接住。手动接得稳、配方火候都对，回铲多收 ¥2，首次抓拍再加 ¥3。没拍到也能收摊。六天后可以约补拍，合影还能换姿势、存成图片。
+第一晚小美会在成绩单旁等你。点小照片翻开六路车票簿，在她的两个选项里挑「回铲接饼」。第二天最后一位要白饼。沿锅边划向饼心，别松手，拉回来接住。手动接得稳、配方火候都对，回铲多收 ¥2，首次抓拍再加 ¥3。没拍到也能收摊。六天后可以约补拍，合影还能换姿势、存成图片。
 
 Circle the title griddle. Tap a crisp to toss it onto the pancake or drag it into place, then sweep up to fold and serve. Choose **Flip catch** after the first shift. On the plain pancake at the end of day two, swipe in from the rim and back without lifting. A hot, correct catch pays an extra ¥2 and the first photo pays ¥3 more. You can skip shots, book retakes after day six and save a group portrait.
 

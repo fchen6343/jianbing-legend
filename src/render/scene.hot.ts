@@ -818,18 +818,38 @@ export class Scene {
    if(this.plate===photo)this.plate=undefined;
   });
  }
- drawLobby(night:boolean,interactive=false,withBook=false){
+ private evening(){
+  const c=this.ctx;
+  c.drawImage(this.background,0,0,1280,720);
+  const dusk=c.createLinearGradient(0,0,0,720);
+  dusk.addColorStop(0,'#34233757');dusk.addColorStop(.38,'#69211024');
+  dusk.addColorStop(.68,'#251b30a0');dusk.addColorStop(1,'#301b17d9');
+  c.fillStyle=dusk;c.fillRect(0,0,1280,720);
+  c.save();
+  const bulb=(x:number)=>31+26*Math.sin(x/65);
+  c.strokeStyle='#42281f';c.lineWidth=3;c.beginPath();
+  for(let x=0;x<=1280;x+=5)c.lineTo(x,bulb(x));
+  c.stroke();
+  for(let x=12;x<1280;x+=57){
+   const y=bulb(x);
+   c.fillStyle='#493322';c.fillRect(x-3,y,6,9);
+   c.shadowBlur=15;c.shadowColor='#ffbf43';
+   this.ellipse(x,y+13,5,7,'#ffda70');this.ellipse(x-1,y+12,3,4,'#fff7d7');
+   c.shadowBlur=0;
+  }
+  c.restore();
+ }
+ drawLobby(night:boolean,interactive=false){
   const c=this.ctx;this.hits=[];c.clearRect(0,0,1280,720);
+  if(night){this.evening();return;}
   const narrow=globalThis.matchMedia?.('(orientation:portrait)').matches;
   const photo=this.plate,ready=!!(photo?.complete&&photo.naturalWidth);
-  const welcome=interactive||!!narrow&&!night;
-  const horizon=welcome?(narrow?204:303):narrow?203:534;
+  const welcome=interactive||!!narrow;
+  const horizon=narrow?204:interactive?303:534;
   const street=this.background,seam=Math.round(street.naturalHeight*claySeam);
   if(welcome||!ready){
    c.drawImage(street,0,0,street.naturalWidth,seam,0,0,1280,horizon);
   }else c.drawImage(this.background,0,0,1280,720);
-  const shade=c.createLinearGradient(0,0,1170,120);
-  shade.addColorStop(0,night?'#202a2bf9':'#39281efa');shade.addColorStop(.45,night?'#27302ce9':'#453025eb');shade.addColorStop(1,night?'#28323b81':'#75452a24');
   if(welcome){
    const y=narrow?9:57,size=narrow?197:248;
    this.person(0,narrow?1130:1140,y+15,size-24,size-13,interactive?'order':'happy');
@@ -848,11 +868,13 @@ export class Scene {
     this.person(2,820,y,size,size,'happy');this.person(0,1045,y+5,size,size,'happy');
     c.drawImage(street,0,seam,street.naturalWidth,street.naturalHeight-seam,0,horizon,1280,720-horizon);
    }
+   const shade=c.createLinearGradient(0,0,1170,120);
+   shade.addColorStop(0,'#39281efa');shade.addColorStop(.45,'#453025eb');shade.addColorStop(1,'#75452a24');
    c.fillStyle=shade;c.fillRect(0,0,1280,720);
   }
-  if(ready&&photo&&!withBook){
-   const x=narrow?931:935,w=narrow?(night?328:416):468;
-   const y=narrow?(night?5:217):310,h=w*2/3;
+  if(ready&&photo){
+   const x=narrow?931:935,w=narrow?416:468;
+   const y=narrow?217:310,h=w*2/3;
    c.save();c.translate(x,y);
    this.ellipse(0,h*.82,w*.39,h*.1,'#21110b80');
    c.shadowColor='#23140bb5';c.shadowBlur=18;c.shadowOffsetY=10;

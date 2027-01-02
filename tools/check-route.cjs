@@ -4,6 +4,7 @@ const {setup}=require('./check-gameplay.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const proof=require('./check-controls.cjs');
+const {inspectResults}=require('./check-results.cjs');
 const roll=['eggs','catch','snap','herbs','usual','sunrise'];
 const phases={eggs:2,catch:2,snap:4,herbs:4,usual:6,sunrise:6};
 async function save(kit,file){
@@ -49,6 +50,7 @@ async function play(kit,shot,phone,english){
  await page.locator('#day-receipt').waitFor();
  await page.waitForTimeout(720);const balance=(await progress()).wallet;
  assert.match(await page.locator('#day-receipt').innerText(),english?/Photo.*\s*\+¥3/:/抓拍.*\s*\+¥3/);
+ await inspectResults(page);
  await pic('route-'+shot+'-receipt');
  await proof(page,['#open-day','#route-open','#regular-open','#night-plan']);
  await click('route-open');await page.waitForTimeout(610);
@@ -76,6 +78,16 @@ async function play(kit,shot,phone,english){
  assert.equal((await progress()).wallet,balance);
  console.log('PASS '+kit.label+' route '+shot+' saved + served + paid + printed');
 }
+async function inspectAlbum(page){
+ const book=page.locator('#route-book');
+ const ids=await book.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.id?'#'+n.id:'[data-frame="'+n.dataset.frame+'"]'));
+ await proof(page,ids);
+ const roll=book.locator('#route-roll'),filed=await roll.locator('[data-printed=true] canvas:visible').count();
+ assert.equal(await roll.locator('button').count(),6);
+ assert.equal(await book.locator('#route-total').innerText(),filed+'/6');
+ assert.ok(await book.getByRole('group',{name:new RegExp(filed+'/6')}).isVisible());
+ assert.equal(await book.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),true,JSON.stringify(page.viewportSize())+' album overflow');
+}
 async function layouts(kit,phone,english){
  const {page,shot,click,size,circle,egg,drag,tap,flip,sauce,deliver,store}=kit;
  const pins=page.locator('#tray-pins');
@@ -92,7 +104,7 @@ async function layouts(kit,phone,english){
  await save(kit,{version:1,days:1,wallet:13,firstTraceSeen:true,recordStreak:1,carryStreak:1,story:{step:1,served:1,signature:'egg'}});
  await click('open-day');await size();
  await circle();await egg();await drag('scallion','cilantro');await flip();await sauce();await tap('crisp');await deliver();
- await page.locator('#day-receipt').waitFor();await page.waitForTimeout(850);
+ await page.locator('#day-receipt').waitFor();await page.locator('#skip-night').waitFor({state:'hidden'});
  const previous=await store('progress');
  const width=phone?390:1280,height=phone?844:720;
  const suffix=english?'en':'cn';
@@ -101,16 +113,19 @@ async function layouts(kit,phone,english){
   await page.setViewportSize({width:w,height:h});await page.waitForTimeout(120);
   await shot('route-first-'+suffix+'-'+w);
   await proof(page,['#route-open','#open-day','#regular-open','[data-shot=catch]','[data-shot=eggs]','#night-plan','#ledger-open']);
+  await inspectResults(page);
   const bounds=await page.evaluate(()=>[...document.querySelectorAll('#lobby button:not([hidden])')].filter(b=>b.offsetHeight).map(b=>[b.id||b.dataset.shot,Math.floor(b.getBoundingClientRect().bottom)]).filter(([id,y])=>y>visualViewport.offsetTop+visualViewport.height+1));
   if(bounds.length)measures.push([w,bounds]);
   await click('route-open');await page.waitForTimeout(650);
   await shot('route-story-'+suffix+'-'+w);
+  await inspectAlbum(page);
   assert.ok(await page.locator('#route-next').isDisabled());
   assert.ok(await page.locator('#route-back').isDisabled());
   assert.ok(await page.locator('#route-book').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   if(english)assert.doesNotMatch(await page.locator('#route-book').innerText(),/[\u4e00-\u9fff]/);
   await page.locator('button[data-frame="eggs"]').click();
   assert.ok(await page.locator('#route-photo').isHidden());assert.ok(await page.locator('#route-pick').isVisible());
+  await inspectAlbum(page);
   await click('route-close');
  }
  await page.setViewportSize({width,height});

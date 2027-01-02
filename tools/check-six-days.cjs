@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright-core');
 const {setup}=require('./check-gameplay.cjs');
+const {inspectResults}=require('./check-results.cjs');
 
 async function complete(browser,phone){
  const {Game}=await import('../dist/js/systems/game.hot.js');
@@ -68,13 +69,18 @@ async function complete(browser,phone){
     assert.equal(p.album.firstPrints.filter(id=>id==='usual').length,1);
     assert.match(await page.locator('#day-receipt').innerText(),/抓拍.*老样子\s*\+¥3/);
    }
-   await page.waitForTimeout(705);await shot('run-'+day+'-summary');
+   await page.locator('#skip-night').waitFor({state:'hidden'});
+   await inspectResults(page);
+   await shot('run-'+day+'-summary');
    await click('route-open');await page.waitForTimeout(620);
    assert.equal(await page.locator('#route-counter').innerText(),'第 '+day+' 站 / 6');
+   const count=(p.album?.shots.length??0)+'/6';
+   assert.ok(await page.locator('#route-count').innerText().then(text=>text.includes(count)));
    await shot('run-'+day+'-story');
    if(!(day%2)){
     await click('route-show-print');
     assert.equal(await page.locator('#route-counter').innerText(),'抓拍成功');
+    await page.waitForTimeout(650);await shot('run-'+day+'-print');
     await click('route-back');
    }
    if(day===6){

@@ -3,6 +3,7 @@ import type {Profile} from '../systems/progress.js';
 import {servicePlan} from '../systems/neighborhood.js';
 import {routeSpecial,Shot,availableShots,pickedShot,chooseShot,photoRoll,photoJob,shotName,shotTip,printFee} from '../systems/route.js';
 import {printPostcard} from './postcard.js';
+import {stallIcon} from './stall-icons.js';
 import type {Scene} from './scene.hot.js';
 
 export function chapterLines(day:number,p:Profile,zh:boolean){
@@ -53,18 +54,35 @@ type RouteOptions={profile:Profile;scene:Scene;save:()=>boolean;refresh:()=>void
 const routeNode=<T extends HTMLElement=HTMLElement>(id:string)=>document.querySelector('#'+id) as T;
 function mountBook(){
  const dialog=routeNode<HTMLDialogElement>('route-book');
- dialog.innerHTML=`<header><h2 id="route-book-title"></h2><button type="button" id="route-close" autofocus></button></header>
- <div id="route-sheet">
-  <div id="route-left">
-   <div id="route-picture"><canvas id="route-photo" role="img" width="960" height="450"></canvas><span id="route-blank"></span></div>
-   <div id="route-nav"><button type="button" id="route-back"></button><b id="route-counter"></b><button type="button" id="route-next"></button></div>
+ const strip=photoRoll.map((shot,i)=>`<button type="button" data-frame="${shot}">
+  <canvas aria-hidden="true" width="200" height="94" hidden></canvas>${stallIcon(shot)}
+  <small aria-hidden="true">0${i+1}</small><span class="frame-label"></span><i aria-hidden="true">${stallIcon('check')}</i>
+ </button>`).join('');
+ dialog.innerHTML=`<div id="route-ticket">
+  <header><div class="line-badge">${stallIcon('bus')}</div>
+   <div><small id="route-origin"></small><h2 id="route-book-title"></h2></div>
+   <strong id="route-serial"></strong>
+   <button type="button" id="route-close" autofocus>${stallIcon('cross')}</button></header>
+  <div id="route-sheet">
+   <div id="route-left">
+    <div id="route-picture"><canvas id="route-photo" role="img" width="960" height="450"></canvas><div id="route-blank"></div></div>
+    <div id="route-seal" aria-hidden="true"><span></span><strong></strong><small></small></div>
+   </div>
+   <article aria-live="polite">
+    <div class="line-title"><h3 id="route-head"></h3><b id="route-counter"></b></div>
+    <p id="route-body"></p><p id="route-note"></p>
+   </article>
+   <section class="line-index"><div class="line-count" id="route-count">${stallIcon('album')}<b id="route-caption"></b><i></i><b id="route-total"></b></div>
+    <div id="route-roll" role="group" aria-labelledby="route-count">${strip}</div>
+   </section>
+   <div id="route-actions">
+    <button type="button" id="route-back"></button><button type="button" id="route-next"></button>
+    <button type="button" id="route-show-print" hidden></button><button type="button" id="route-pick" hidden></button>
+    <button type="button" id="route-shutter" hidden></button><button type="button" id="route-save" hidden></button>
+    <button type="button" id="route-return" hidden></button>
+   </div>
   </div>
-  <article aria-live="polite"><h3 id="route-head"></h3><p id="route-body"></p><p id="route-note"></p>
-  <div id="route-actions"><button type="button" id="route-show-print" hidden></button><button type="button" id="route-pick" hidden></button><button type="button" id="route-shutter" hidden></button><button type="button" id="route-save" hidden></button></div>
-  </article>
- </div>
- <b id="route-count"></b>
- <div id="route-roll"><button></button><button></button><button></button><button></button><button></button><button></button></div>`;
+ </div>`;
  return dialog;
 }
 export class LineSix {
@@ -87,7 +105,7 @@ export class LineSix {
   this.p=opts.profile;
   this.cover.addEventListener('click',()=>this.open());
   routeNode('route-pocket').addEventListener('click',()=>this.open());
-  routeNode('route-close').addEventListener('click',()=>this.dialog.close());
+  for(const id of ['route-close','route-return'])routeNode(id).addEventListener('click',()=>this.dialog.close());
   this.dialog.addEventListener('close',()=>cancelAnimationFrame(this.run));
   routeNode('route-back').addEventListener('click',()=>this.select(this.take?this.chapter:this.chapter-1));
   routeNode('route-next').addEventListener('click',()=>this.select(this.chapter+1));
@@ -169,11 +187,11 @@ export class LineSix {
     plan.phase===4?cn('想个办法，让老李回头！','Make Mr Li turn around!'):
     cn('留一张给老李。选个口味，拍到 +¥3。','One for Mr Li. Pick his order for a ¥3 shot.');
    const ask=plan.phase===6?'':cn('选个动作，拍到 +¥3。',' Pick a shot for ¥3.');
-   desc.textContent=title+(picked?'':ask);
+   if(!summary)desc.textContent=title+(picked?'':ask);
    for(let i=0;i<2;i++){
     const b=action.children[i] as HTMLButtonElement,s=opts[i];
     b.dataset.shot=s;
-    b.textContent=shotName(s,zh);
+    b.innerHTML=stallIcon(s)+'<span>'+shotName(s,zh)+'</span>';
     b.setAttribute('aria-pressed',String(picked===s));
    }
   }
@@ -208,9 +226,18 @@ export class LineSix {
   const chapter=cn('第 '+index+' 站','Stop '+index)+' / 6';
   const b=routeNode<HTMLButtonElement>('route-back'),n=routeNode<HTMLButtonElement>('route-next');
   routeNode('route-book-title').textContent=cn('六路早班车','The No. 6');
-  routeNode('route-close').textContent=cn('回摊位','Back');
-  b.textContent=s?cn('‹ 故事','‹ Story'):cn('‹ 前一站','‹ Prev');b.disabled=!s&&index<=1;
-  n.textContent=cn('下一站 ›','Next ›');n.disabled=index>=this.day;
+  routeNode('route-close').setAttribute('aria-label',cn('回摊位','Back to stall'));
+  routeNode('route-origin').textContent=cn('杏 花 巷  ✦  '+(s?'留 影 票':'早 班 车'),'XINGHUA   /   NO. 6');
+  routeNode('route-serial').textContent='№ '+String(s?photoRoll.indexOf(s)+1:index).padStart(2,'0');
+  this.dialog.dataset.leaf=s?'photo':'story';
+  const seal=routeNode('route-seal');
+  seal.hidden=!s||!unlocked;
+  seal.children[0].textContent=cn('杏 花 巷','XINGHUA');
+  seal.children[1].textContent=cn('已收录','FILED');
+  seal.children[2].textContent=cn('六路早班车','ROUTE 06');
+  b.innerHTML=s?stallIcon('book')+cn('看故事','Story'):cn('‹ 前一站','‹ Prev');
+  b.hidden=b.disabled=!s&&index<=1;
+  n.textContent=cn('下一站 ›','Next ›');n.hidden=n.disabled=!!s||index>=this.day;
   routeNode('route-counter').textContent=s?(unlocked?cn('抓拍成功','Captured'):cn('还没拍到','Missing')):chapter;
   routeNode('route-head').textContent=s?shotName(s,z):heading;
   routeNode('route-body').textContent=s?(unlocked?printCaption(s,z):shotTip(s,z,this.p.flipperOn&&this.p.flipperOwned)):first;
@@ -223,7 +250,7 @@ export class LineSix {
   const figure=routeNode('route-picture');figure.dataset.empty=String(!unlocked);
   this.canvas.hidden=!unlocked;
   this.canvas.setAttribute('aria-label',s?shotName(s,z):heading);
-  routeNode('route-blank').textContent=unlocked?'':cn('待冲洗','UNEXPOSED');
+  routeNode('route-blank').innerHTML=s&&!unlocked?stallIcon(s)+'<span>'+cn('待冲洗','UNEXPOSED')+'</span>':'';
   const pick=routeNode('route-pick'),shutter=routeNode('route-shutter'),save=routeNode('route-save');
   const view=routeNode('route-show-print');
   view.hidden=!!s||!this.fresh||index!==this.day;
@@ -233,16 +260,34 @@ export class LineSix {
   pick.setAttribute('aria-pressed',String(!!chosen));
   shutter.hidden=!!s||index!==6;shutter.textContent=cn('咔嚓！换个表情','Click! New pose');
   save.hidden=!unlocked||!this.opts.download||(!s&&index!==6);
-  save.textContent=cn('保存照片','Save print');
-  routeNode('route-count').textContent=cn('抓拍底片','Your shots')+'  '+(this.p.album?.shots.length??0)+'/6';
-  const roll=routeNode('route-roll');
+  save.innerHTML=stallIcon('save')+cn('保存照片','Save print');
+  const fold=routeNode('route-return');
+  fold.hidden=!!s||!n.disabled||!view.hidden||!shutter.hidden;
+  fold.textContent=cn('收好相册','Close album');
+  routeNode('route-caption').textContent=cn('抓拍底片','Your shots');
+  routeNode('route-total').textContent=(this.p.album?.shots.length??0)+'/'+photoRoll.length;
+  this.renderRoll(s);
+  if(unlocked)this.draw();else cancelAnimationFrame(this.run);
+ }
+ private renderRoll(selected:Shot|undefined){
+  const roll=routeNode('route-roll'),booked=pickedShot(this.p),zh=this.zh;
   for(const [i,item] of photoRoll.entries()){
    const el=roll.children[i] as HTMLButtonElement;
-   el.dataset.frame=item;el.dataset.printed=String(this.has(item));
-   el.setAttribute('aria-pressed',String(s===item));
-   el.textContent=(this.has(item)?'✓ ':pickedShot(this.p)===item?'◎ ':String(i+1)+' ')+shotName(item,z);
+   const name=shotName(item,zh),printed=this.has(item),chosen=item===booked;
+   const status=chosen?this.label('已预约','Booked'):printed?this.label('已收录','Filed'):this.label('查看拍法','How to capture');
+   el.dataset.printed=String(printed);el.dataset.booked=String(chosen);
+   el.setAttribute('aria-pressed',String(selected===item));
+   el.setAttribute('aria-label',el.title=name+' · '+status);
+   el.querySelector('.frame-label')!.textContent=name;
+   const thumb=el.querySelector('canvas')!;
+   thumb.hidden=!printed;
+   if(!printed)continue;
+   const chapter=2+2*Math.floor(i/2),signature=routeSpecial(this.p,chapter);
+   const key=[item,signature,zh].join('-');
+   if(thumb.dataset.rendered===key)continue;
+   printPostcard(thumb,this.opts.scene,{chapter,zh,moment:item,signature});
+   thumb.dataset.rendered=key;
   }
-  if(unlocked)this.draw();else cancelAnimationFrame(this.run);
  }
  private post(){
   if(!this.opts.download||this.take&&!this.has(this.take))return;

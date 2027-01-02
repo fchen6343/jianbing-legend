@@ -27,6 +27,8 @@ export const files=[
  'render/workshop',
  'render/journal',
  'render/postcard',
+ 'render/stall-icons',
+ 'render/closing-stage',
  'render/line-six',
  'main.hot'
 ];

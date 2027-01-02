@@ -2,13 +2,13 @@
 
 [打开交互审核页](https://fchen6343.github.io/jianbing-legend/review.html) · [试玩游戏](https://fchen6343.github.io/jianbing-legend/) · [玩家指南](https://github.com/fchen6343/jianbing-legend/wiki) · [版本记录](../CHANGELOG.md)
 
-保留原始 68 项编号。**截至 v0.26.0，27 项已实现，41 项待评审。** 新玩家在第一张饼可以跟着虚线绕圈。三口锅有独立短票，街坊簿能预览每天的指定单，收摊能查星级、成本和明日目标。普通经营按客数自动收摊。首日两位、次日三位，第二天最后一张白饼可试回铲，收摊能选招牌。A05 和 C03 改用实际涂抹面积，取消重刷扣款。早市挑战、开场摊饼和节拍回放另见[本版玩法](MECHANICS_PLAYTEST.md)，没有占用这 68 项的编号。
+保留原始 68 项编号。**截至 v0.27.0，27 项已实现，41 项待评审。** 新玩家在第一张饼可以跟着虚线绕圈。三口锅有独立短票，街坊簿能预览每天的指定单，收摊能查星级、成本和明日目标。普通经营按客数自动收摊。首日两位、次日三位，第二天最后一张白饼可试回铲，收摊能选招牌。A05 和 C03 改用实际涂抹面积，取消重刷扣款。早市挑战、开场摊饼和节拍回放另见[本版玩法](MECHANICS_PLAYTEST.md)，没有占用这 68 项的编号。
 
 已实现表示可以在游戏中使用。操作手感、真机表现和玩家是否还想来一局仍需实际试玩。[验收记录](../DEVLOG.md)区分自动测试与玩家反馈。
 
-The 68 proposals keep their IDs. As of v0.26.0, 27 are implemented and 41 await review. Physical playtesting remains open.
+The 68 proposals keep their IDs. As of v0.27.0, 27 are implemented and 41 await review. Physical playtesting remains open.
 
-| 分组 | 项目 | 截至 v0.26.0 已实现 |
+| 分组 | 项目 | 截至 v0.27.0 已实现 |
 | --- | ---: | --- |
 | [A · 摊饼手感](#group-a) | 8 | A01 · A02 · A03 · A04 · A05 · A06 · A07 · A08 |
 | [B · 食材与摊位美术](#group-b) | 7 | B02 · B03 · B04 · B07 |

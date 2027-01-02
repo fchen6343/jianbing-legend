@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const checkVisible=require('./check-controls.cjs');
+const {inspectSizes}=require('./check-results.cjs');
 const origin='http://127.0.0.1:8123';
 const line=([x,y],[a,b],n)=>Array.from({length:n+1},(_,i)=>[x+(a-x)*i/n,y+(b-y)*i/n]);
 const ring=(w,h,n)=>Array.from({length:n+1},(_,i)=>[640+w*Math.cos(i/n*Math.PI*2),502+h*Math.sin(i/n*Math.PI*2)]);
@@ -178,6 +179,9 @@ async function cook(browser,scenario){
   }else{
    assert.equal(save.tutorial,true);assert.equal(save.wallet,0);
    await page.locator('#lobby-title').filter({hasText:'练习完成'}).waitFor();
+   await inspectSizes(page,'lesson',name=>page.screenshot({path:'output/playwright/'+name+'.png'}));
+   await page.locator('#open-day').click();
+   await page.locator('#pause').waitFor();
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: '+({

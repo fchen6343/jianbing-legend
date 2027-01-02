@@ -1,0 +1,302 @@
+
+#score-sheet{display:contents}
+#game-shell[data-screen=summary]{
+ width:min(100vw,192dvh);height:min(100dvh,70vw);background:#643723;overflow:hidden;
+ --cream:#fff9e3;--rice:#fff2c2;--tea:#175b51;--ink:#503928;--orange:#ad4823;
+ --face:"PingFang SC","Microsoft YaHei",system-ui,sans-serif
+}
+#game-shell[data-screen=summary] #game{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#game-shell[data-screen=summary]::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 48% 38%,transparent 36%,#2e140e32 77%,#210d0a6b)}
+#game-shell[data-screen=summary] #lobby{
+ position:absolute;inset:0;margin:auto;width:91%;height:100%;z-index:1;color:var(--ink);overflow:visible;
+ display:grid;grid-template-columns:.8fr 1.07fr 1.09fr;grid-template-rows: auto auto auto auto auto;
+ grid-template-areas:"day day day" "guest paper talk" "print paper goal" "print paper start" "music menu menu";
+ padding:2.2cqw 0;align-items:center;justify-content:stretch;align-content:center;
+ gap:1.7cqw 2.5cqw;text-align:left;font-family:var(--face);font-weight:700;line-height:1.28;font-size:1.42cqw
+}
+#game-shell[data-screen=summary] #lobby-day{
+ grid-area:day;justify-self:center;align-self:center;padding:.39em 1.25em .41em;border-radius:3em;
+ background:#3b231adc;color:#ffe5a9;font-size:1.58cqw;font-weight:800;
+ box-shadow:inset 0 0 0 1.5px #fff3bd50,0 .12em .25em #30150940;letter-spacing:.025em
+}
+#game-shell[data-screen=summary] #score-sheet{
+ grid-area:paper;display:flex;flex-direction:column;justify-content:center;align-self:center;
+ padding:1.6em 1.45em 1.6em;margin-block:.4em;border-radius:4% 4% 5% 5% / 5% 4% 4% 4%;
+ background:repeating-linear-gradient(7deg,#98551703 0 1px,transparent 1px 3px),linear-gradient(150deg,#fffef1,#fff4d1);
+ box-shadow:0 0 0 .22em #e7ae62,0 0 0 .45em #804023,0 .76em #562a1c,0 1em 1.2em #2c100963,inset 0 -4px #ecd0a0;
+ position:relative;color:var(--ink);font-variant-numeric:tabular-nums;isolation:isolate
+}
+#game-shell[data-screen=summary] #day-heading{display:flex;flex-direction:column;gap:.4em;width:100%}
+#game-shell[data-screen=summary] #lobby #lobby-title{
+ position:relative;text-align:center;display:block;width:fit-content;font:950 2.05em/1.1 var(--face);
+ color:var(--cream);text-shadow:0 .07em 0 #064940;letter-spacing:.04em;margin:-1.16em auto .02em;
+ padding:.26em .94em .38em;rotate:-1.5deg;
+ border-radius:1em .55em 1.15em .64em/.65em .72em 1em .68em;
+ background:linear-gradient(#388470,#146557);box-shadow:inset 0 .1em #77ae8d,0 .11em #114438,0 .2em .19em #7933163d
+}
+#game-shell[data-round=shift] #ledger-open{
+ display:flex;align-items:center;justify-content:center;position:relative;
+ width:100%;background:none;gap:.45em;border:none;box-shadow:none;margin:.15em 0 0;
+ font-size:inherit;animation:none;padding:.06em 0 .24em
+}
+#game-shell[data-round=shift] #ledger-open span{gap:.13em;align-items:center}
+#game-shell[data-round=shift] #ledger-open i{
+ display:block;width:2.78em;height:2.78em;font-size:inherit;filter:drop-shadow(0 .16em .04em #9e50162b);transform-origin:50% 90%
+}
+#ledger-open i .stall-icon{display:block;width:100%;height:100%}
+#ledger-open i:first-child svg{rotate:-13deg}
+#ledger-open i:last-child svg{rotate:13deg}
+#game-shell[data-round=shift] #ledger-open i:nth-child(2){width:3.36em;height:3.36em;margin-top:-.7em}
+#game-shell[data-round=shift] #ledger-open i:not(.lit){filter:grayscale(1) sepia(.55);opacity:.39}
+#game-shell[data-round=shift] #ledger-open b{
+ color:#705337;font-size:.84em;padding:.27em .49em .33em;border-radius:1em;background:#f5dfab;box-shadow:0 .12em #cfa875
+}
+#game-shell[data-screen=summary] #lobby-summary{
+ color:var(--orange);font-size:1.42em;font-weight:950;line-height:1.3;letter-spacing:.02em;
+ text-align:center;padding:.18em 0 .37em;margin:0
+}
+#game-shell[data-screen=summary].awarding #lobby-summary:after{display:none}
+#game-shell[data-screen=summary] #day-receipt{
+ margin:0;padding:.5em 0 0;display:flex;flex-direction:column;align-items:stretch;gap:.25em;
+ font-size:1em;width:100%;border:0;border-top:.1em dashed #bd835ba6
+}
+#game-shell[data-screen=summary] #day-receipt div{
+ color:#775235;line-height:1.32;display:flex;align-items:center;justify-content:space-between;gap:.21em;
+ font-weight:650;padding:.13em .12em
+}
+#game-shell[data-screen=summary] #day-receipt b{font-weight:900;color:#50331f;white-space:nowrap;font-size:1.06em}
+#game-shell[data-round=shift] #day-receipt .included{
+ font-size:.88em;padding:.04em .12em .16em .86em;border-left:.16em solid #d7aa6a;margin:-.19em 0 .04em .39em;
+ color:#88623e;font-weight:620
+}
+#game-shell[data-round=shift] #day-receipt .included b{color:inherit;font-weight:700}
+#game-shell[data-screen=summary] #day-receipt div:last-child{
+ color:var(--tea);font-weight:850;background:#dceac9;
+ padding:.5em .55em;border-radius:.47em;margin:.23em -.45em 0;font-size:1.05em
+}
+#game-shell[data-screen=summary] #day-receipt div:last-child b{color:var(--tea)}
+#shift-host:not([hidden]){grid-area:guest;display:grid;align-self:end;align-items:end;justify-items:center;gap:.35em;min-width:0;text-align:center}
+#shift-face{width:min(86%,16.2cqw);height:auto;filter:drop-shadow(0 .6em .52em #45220f7d);aspect-ratio:272/261;margin-bottom:-1.1em}
+#shift-name{
+ position:relative;place-self:center;min-width:74%;margin:-1.12em 0 0;
+ border:.14em solid #8b4721;padding:.23em .95em .36em;border-radius:2em;
+ color:#6b3815;font-weight:900;letter-spacing:.065em;
+ background:radial-gradient(circle at .62em 48%,#ae6c30 .12em,transparent .15em),
+ radial-gradient(circle at calc(100% - .62em) 48%,#ae6c30 .12em,transparent .15em),
+ linear-gradient(#ffedaf,#f9c663);
+ box-shadow:inset 0 .15em #fff8d2,0 .18em #602e19,0 .38em .45em #35180b61
+}
+#shift-remark{
+ background:var(--cream);color:var(--ink);font-weight:850;font-size:1em;padding:.66em 1.1em .74em;
+ position:relative;border-radius:55% 42% 54% 42% / 61% 60% 50% 54%;
+ margin:0;filter:drop-shadow(0 .16em .08em #4b190e45);rotate:-3deg;
+}
+#shift-remark:after{content:"";position:absolute;bottom:-.44em;left:55%;width:1.25em;height:.85em;background:var(--cream);clip-path:polygon(0 0,100% 0,30% 100%)}
+#game-shell[data-round=shift] #route-open{
+ grid-area:print;position:relative;inset:auto;align-self:start;justify-self:center;width:88%;
+ height:auto;color:#562d1a;z-index:1;padding:.44em .44em .02em;transform:rotate(3deg);
+ background:#fff4d7;border:1px solid #e2b581;border-radius:.36em;font-size:.95em;
+ box-shadow:0 .15em #c69b6c,0 .5em .72em #290c0b70
+}
+#game-shell[data-round=shift] #route-open canvas{width:100%;height:auto;aspect-ratio:32/15;object-fit:cover;border-radius:.17em}
+#game-shell[data-round=shift] #route-foot{display:flex;position:relative;inset:auto;min-height:2.05em;padding:.16em .22em;align-items:center;gap:.3em;background:none}
+#game-shell[data-round=shift] #route-number{font-size:.75em;left:-.6em;top:-.65em}
+#game-shell[data-round=shift] #route-name{font-size:.98em;text-shadow:none;color:#562d1a}
+#game-shell[data-round=shift] #route-read{font-size:.83em;text-shadow:none;color:#8f361c}
+#game-shell[data-round=shift] #street-card{
+ grid-area:talk;align-self:center;width:100%;position:relative;inset:auto;min-width:0;margin:0;border:none;line-height:1.35;
+ background:var(--cream);color:#553a2a;font-size:inherit;text-align:left;padding:1.3em 1.12em 1em;
+ border-radius:2.2em 2.45em 2.4em 2.15em / 2.05em 2.35em 2.15em 2.65em;
+ box-shadow:inset 0 -.2em #ecd8aa,0 .32em .66em #2e140d54
+}
+#game-shell[data-round=shift] .street-heading{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:0}
+#game-shell[data-round=shift] #regular-open{
+ position:absolute;left:1em;top:-.72em;rotate:-4deg;line-height:1.23;font-size:1em;font-weight:850;
+ padding:.36em .85em .4em;background:#157163;color:#fff3c6;box-shadow:0 .16em #0c493f;border:none
+}
+#game-shell[data-round=shift] #street-title{font-size:.9em;color:#795334;line-height:1.1;text-align:right}
+#game-shell[data-round=shift] #street-intro{font-size:1.12em;font-weight:720;background:none;padding:0;margin:.45em 0 .32em;border:0;line-height:1.36;letter-spacing:.008em}
+#game-shell[data-round=shift] #stamps{font-size:.86em;font-weight:700;color:#96532c;margin:.38em 0 .2em}
+#game-shell[data-round=shift] :is(#street-choice,#route-choices):not([hidden]){
+ display:flex;align-items:stretch;flex-direction:column;gap:.35em;margin:.68em -.34em -.18em 1.2em
+}
+#street-card :is(#street-choice,#route-choices) button{
+ flex:1;position:relative;display:flex;align-items:center;justify-content:flex-start;
+ color:#613a15;background:#ffe3a0;padding:.34em .82em;gap:.52em;
+ border-radius:1.8em 1.65em 1.55em 1.78em/1.58em 1.7em 1.5em 1.55em;
+ border:none;min-height:2.55em;font-size:1em;font-weight:850;line-height:1.12;box-shadow:inset 0 -.15em #edbd68
+}
+#street-card :is(#street-choice,#route-choices) svg{height:1.9em;width:1.9em}
+#street-card :is(#street-choice,#route-choices) button[aria-pressed=true]{
+ color:#fff8d9;background:#186b58;box-shadow:inset 0 -.15em #0b463c
+}
+#street-card :is(#street-choice,#route-choices) button[aria-pressed=true]:after{content:"✓";margin-left:auto;color:#ffec98}
+#game-shell[data-round=shift] #night-plan{
+ grid-area:goal;position:relative;width:96%;justify-self:center;justify-content:center;
+ color:#fff8db;background:#293c38f0;gap:.65em;margin:0;min-height:2.86em;padding:.56em .83em;line-height:1.2;font-size:.95em;
+ border-radius:3em;border:1px solid #ffefc477;box-shadow:0 .14em .18em #260f1738
+}
+#game-shell[data-round=shift] #night-plan b{color:#ffdb86;white-space:nowrap}
+#game-shell[data-screen=summary] #start-options{grid-area:start;display:flex;width:100%;align-self:center}
+#game-shell[data-screen=summary] #start-options button{
+ font-size:1.29em;margin:0;min-height:2.73em;max-height:none;width:100%;padding:.55em .5em .78em;
+ line-height:1.1;letter-spacing:.014em
+}
+#game-shell[data-screen=summary] #start-options button:last-child:after,#game-shell[data-screen=summary]:not([data-round=rush]) #open-day:after{content:"›";display:inline-block;margin-left:.7em;font-size:1.33em;line-height:.78em}
+#game-shell[data-screen=summary] #beat-actions{grid-area:music}
+#game-shell[data-screen=summary] #management{grid-area:menu;grid-template-columns:repeat(3,1fr)}
+#game-shell[data-screen=summary] #beat-actions:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#game-shell[data-screen=summary] #management,#game-shell[data-screen=summary] #beat-actions:not([hidden]){
+ display:grid;position:relative;inset:auto;max-width:none;width:100%;justify-content:center;gap:.6em;
+ margin:0;font-size:.92em
+}
+#game-shell[data-screen=summary] :is(#management,#beat-actions) button{
+ width:100%;min-height:2.75em;border-radius:2em;background:#331d1699;color:#fff0cb;
+ font:700 1em/1.2 var(--face);border:1px solid #efc78960;padding:.44em .45em;box-shadow:inset 0 .1em #ffffff12
+}
+#game-shell[data-screen=summary] #management button[data-offer=true]{background:#20685d;color:#fff3ad;border-color:#94dab6}
+#game-shell[data-screen=summary] button:enabled:active{translate:0 2px;scale:.98;filter:brightness(.93)}
+@media(hover:hover){
+ #game-shell[data-screen=summary] button:enabled:hover{filter:brightness(1.1) saturate(1.12)}
+}
+#game-shell[data-round=shift] #lobby:has(#route-open[hidden]) #shift-host{grid-row:2/5;align-self:center}
+#game-shell[data-round=shift] #lobby:has(#route-open[hidden]) #shift-face{margin-bottom:0}
+#game-shell[data-round=rush] #lobby{
+ grid-template-areas:"day day day" "guest paper tip" "guest paper start" "guest paper music";
+ grid-template-rows:repeat(4,auto);row-gap:1.66em
+}
+#game-shell[data-round=rush] #shift-host{align-self:center}
+#game-shell[data-round=rush] #shift-face{width:100%;margin-bottom:0}
+#game-shell[data-round=rush] #lobby #lobby-title{font-size:1.68em;white-space:normal}
+#game-shell[data-round=rush] #lobby-summary{padding:.46em 0;font-size:1.84em}
+#game-shell[data-round=rush] #lobby-summary small{display:block;font-size:.62em;font-weight:670;color:#804b31}
+#game-shell[data-round=rush] #day-receipt div:last-child{background:none;padding:.13em .12em;color:#775235;font-size:1em;margin:0}
+#game-shell[data-round=rush] #day-receipt div:nth-last-child(2){
+ background:#dceac9;border-radius:.45em;color:var(--tea);font-weight:850;
+ padding:.45em .55em;margin:.18em -.42em
+}
+#game-shell[data-round=rush] #day-receipt div:nth-last-child(2) b{color:var(--tea)}
+#pace-tip{
+ grid-area:tip;align-self:end;position:relative;text-align:left;padding:1.44em 1.56em 1.08em;
+ background:var(--cream);border-radius:2em 2.2em 2.45em 1.9em/2.4em 2.15em 1.85em 2.2em;
+ box-shadow:inset 0 -.2em #ecd8aa,0 .3em .56em #2e140d50
+}
+#pace-label{position:absolute;top:-.72em;left:1.28em;rotate:-4deg;background:#146456;color:#fff5cd;border-radius:2em;padding:.34em .96em}
+#pace-recap{font-size:1.17em;line-height:1.4;margin:0}
+#game-shell[data-round=rush] #start-options{flex-direction:column;gap:1em}
+#game-shell[data-round=rush] #start-options #open-day{
+ order:1;background:#216a5d;border-color:#16463b;box-shadow:inset 0 .1em #5c9f83,0 .15em #123d33;
+ color:#fff6da;font-size:1.1em;text-shadow:0 .08em #103e2f;padding:.54em .5em .61em
+}
+#game-shell[data-round=lesson] #lobby{
+ grid-template-columns:1fr 1.46fr;grid-template-rows:repeat(4,auto);width:66%;
+ row-gap:1.9em;grid-template-areas:"day day" "guest paper" "guest start" "menu menu"
+}
+#game-shell[data-round=lesson] #shift-host{align-self:center}
+#game-shell[data-round=lesson] #shift-face{width:95%;margin-bottom:0}
+#game-shell[data-round=lesson] #shift-name{min-width:60%}
+#game-shell[data-round=lesson] #lobby-summary{padding:.91em 0 .34em}
+#game-shell[data-round=lesson] #lobby #lobby-title{white-space:normal;font-size:1.67em}
+@media(orientation:portrait){
+ #game-shell[data-screen=summary]{width:min(100vw,74dvh);height:100dvh}
+ #game-shell[data-screen=summary] #lobby{
+  grid-template-columns:.82fr 1.36fr;align-content:safe center;overflow-y:auto;scrollbar-width:none;
+  grid-template-rows:repeat(8,auto);gap:1em 1.08em;
+  grid-template-areas:"day day" "guest paper" "print paper" "talk talk" "goal goal" "start start" "music music" "menu menu";
+  font-size:min(3.88cqw,2.03dvh,19px);padding:1.3em .45em max(1.25em,env(safe-area-inset-bottom));width:min(97vw,58dvh,565px)
+ }
+ #game-shell[data-screen=summary] #lobby-day{font-size:1em;margin:0 0 .52em}
+ #game-shell[data-screen=summary] #score-sheet{font-size:.92em;padding:1.43em 1.04em 1.13em;margin-inline-end:.32em}
+ #game-shell[data-screen=summary] #lobby #lobby-title{font-size:1.64em;white-space:nowrap;padding-inline:.82em}
+ #game-shell[data-round=shift] #ledger-open{gap:.35em}
+ #game-shell[data-round=shift] #ledger-open i{width:2.48em;height:2.48em}
+ #game-shell[data-round=shift] #ledger-open i:nth-child(2){width:2.99em;height:2.99em}
+ #game-shell[data-round=shift] #ledger-open b{font-size:.91em}
+ #game-shell[data-screen=summary] #lobby-summary{font-size:1.4em}
+ #game-shell[data-screen=summary] #day-receipt{gap:.135em}
+ #game-shell[data-screen=summary] #day-receipt div{padding-block:.09em}
+ #game-shell[data-screen=summary] #day-receipt div:last-child{padding:.29em .52em}
+ #game-shell[data-screen=summary] #shift-face{width:99%;margin-bottom:-1.1em}
+ #shift-remark{font-size:.9em;padding:.7em .7em}
+ #game-shell[data-round=shift] #route-open{width:94%;font-size:.86em;margin-left:.25em}
+ #game-shell[data-round=shift] #route-read{
+  position:absolute;right:0;bottom:100%;font-size:0
+ }
+ #game-shell[data-round=shift] #route-read:after{
+  content:"›";position:absolute;right:.02em;bottom:.12em;display:grid;place-items:center;
+  width:1.36em;height:1.36em;border-radius:50%;background:#ffce56;color:#6c3213;
+  font:900 min(4.1cqw,2.1dvh,20px)/1 system-ui;box-shadow:0 2px #ac5520,0 4px 6px #48261254
+ }
+ #game-shell[data-round=shift] #route-foot{justify-content:center}
+ #game-shell[data-round=shift] #route-name{text-align:center;font-size:1em}
+ #game-shell[data-round=shift] #street-card{width:100%;font-size:1em;padding:1.06em 1.24em 1.04em;margin-top:.46em}
+ #game-shell[data-round=shift] #street-intro{margin:.28em 0 .12em;font-size:1.04em}
+ #game-shell[data-round=shift] #stamps{margin:.21em 0 .16em}
+ #game-shell[data-round=shift] :is(#street-choice,#route-choices):not([hidden]){flex-direction:row;margin:.55em -.5em 0;gap:.6em}
+ #game-shell[data-round=shift] :is(#street-choice,#route-choices) button{justify-content:center;font-size:.96em;padding:.34em .6em;min-height:2.87em;gap:.28em}
+ #game-shell[data-round=shift] #night-plan{min-height:2.65em;width:auto;padding:.47em 1.25em}
+ #game-shell[data-screen=summary] #beat-actions:not([hidden]){display:flex;gap:1em;justify-content:center;margin:-.35em 0}
+ #game-shell[data-screen=summary] #beat-actions button{width:auto;min-height:2.65em;background:none;border-color:transparent;box-shadow:none}
+ #game-shell[data-screen=summary] #management{margin-top:-.55em}
+ #game-shell[data-screen=summary] #management button{min-height:3em}
+}
+@media(orientation:portrait){
+ #game-shell[data-round=shift] #lobby:has(#route-open[hidden]) #shift-host{grid-row:2/4}
+ #game-shell[data-round=rush] #lobby{
+  grid-template-areas:"day day" "guest paper" "tip tip" "start start" "music music";
+  grid-template-rows:repeat(5,auto);gap:1.6em .92em
+ }
+ #game-shell[data-round=rush] #lobby #lobby-title{font-size:1.48em}
+ #game-shell[data-round=rush] #shift-face{width:113%;margin-left:5%}
+ #game-shell[data-round=rush] #lobby-summary{font-size:1.58em;padding:.34em 0}
+ #game-shell[data-round=rush] #start-options{flex-direction:row;gap:.65em}
+ #game-shell[data-round=rush] #start-options #open-day{order:0;flex:.73}
+ #game-shell[data-round=rush] #start-options #rush-start{font-size:1.16em}
+ #game-shell[data-round=lesson] #lobby{
+  grid-template-columns:1fr;grid-template-areas:"day" "guest" "paper" "start" "menu";
+  grid-template-rows:repeat(5,auto);width:min(92vw,53dvh,516px);row-gap:1.78em
+ }
+ #game-shell[data-round=lesson] #score-sheet{margin:.3em 1em .52em;font-size:1em}
+ #game-shell[data-round=lesson] #shift-face{width:min(63%,25dvh);margin:0}
+ #game-shell[data-round=lesson] #shift-name{min-width:44%;margin-bottom:.25em}
+ #game-shell[data-round=lesson] #shift-host{gap:.45em}
+ #game-shell[data-round=lesson] #shift-remark{font-size:1.08em}
+}
+@media(orientation:portrait) and (min-aspect-ratio:10/19){
+ #game-shell[data-screen=summary] #lobby{row-gap:.57em;padding-block:.94em}
+ #game-shell[data-screen=summary] #lobby-day{margin-bottom:.6em;font-size:1.04em}
+ #game-shell[data-screen=summary] #shift-face{width:min(92%,20.7dvh)}
+ #game-shell[data-screen=summary] #score-sheet{padding-block:1.22em .95em}
+ #game-shell[data-screen=summary] #day-receipt{gap:0}
+ #game-shell[data-screen=summary] #day-receipt div{padding-block:.045em}
+ #game-shell[data-round=shift] #night-plan{min-height:2.7em}
+ #game-shell[data-screen=summary] #beat-actions:not([hidden]){margin:-.14em 0}
+ #game-shell[data-screen=summary] #management{margin-top:-.38em}
+}
+@media(orientation:landscape) and (max-width:900px){
+ #game-shell[data-screen=summary] #lobby{font-size:1.66cqw;width:94%;padding:1.5cqw 0;gap:1.46cqw 2.3cqw}
+ #game-shell[data-screen=summary] #score-sheet{padding:1.18em 1em 1em;font-size:.95em}
+ #game-shell[data-screen=summary] #lobby #lobby-title{font-size:1.6em}
+ #game-shell[data-screen=summary] #lobby-day{font-size:1.68cqw}
+ #game-shell[data-screen=summary] #day-receipt{gap:.12em}
+ #game-shell[data-screen=summary] #day-receipt div{padding-block:.06em}
+ #game-shell[data-screen=summary] #shift-face{width:81%}
+ #game-shell[data-round=shift] #route-open{width:85%;font-size:.85em}
+ #game-shell[data-round=shift] #street-card{padding:1.16em 1.04em .85em}
+ #game-shell[data-round=shift] :is(#street-choice,#route-choices) button{min-height:2.67em}
+ #game-shell[data-round=shift] #night-plan{padding:.36em .7em;min-height:2.62em}
+ #game-shell[data-screen=summary] #start-options button{min-height:2.6em;padding:.48em .4em .63em}
+}
+@media(orientation:landscape) and (max-width:900px){
+ #game-shell[data-round=lesson] #lobby{width:76%}
+}
+@media(prefers-reduced-motion:no-preference){
+ #game-shell:is([data-round=rush],[data-round=lesson]) #score-sheet{animation:show-grades .33s ease-out both}
+ #game-shell:is([data-round=rush],[data-round=lesson]) #shift-host{animation:meet-neighbor .36s cubic-bezier(.15,.85,.32,1.28) both}
+ #game-shell.awarding #shift-face{animation:meet-neighbor .57s cubic-bezier(.16,.89,.36,1.3) both}
+ #game-shell.awarding #shift-remark{animation:meet-neighbor .38s .32s cubic-bezier(.15,.85,.32,1.28) both}
+ #game-shell.awarding #score-sheet{animation:show-grades .34s cubic-bezier(.2,.82,.35,1.12) both}
+ @keyframes meet-neighbor{from{translate:0 .78em;opacity:0}}
+ @keyframes show-grades{from{translate:0 -.64em;opacity:.2}}
+}
+

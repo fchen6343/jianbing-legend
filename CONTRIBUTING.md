@@ -31,6 +31,8 @@ npm install --no-save --package-lock=false playwright-core@1.55.0
 python3 -m http.server 8123 --bind 127.0.0.1
 ```
 
+Run `node tools/check-dialogs.cjs` to exercise the first visit, returning players, pause, settings, recipe choices, goals and rush retry in Chinese and English at five sizes. Prefix it with `GAMEPLAY_BROWSER=webkit` for the WebKit build installed for Playwright.
+
 In a second terminal, run `node tools/check-service.cjs`. The suite uses isolated browser profiles. The portal test builds a ZIP and uses a mock SDK.
 
 Run `node tools/check-flip.cjs` after building to exercise manual taps, held gestures, catches and automatic flips. Chrome simulates 6× CPU slowdown, logs rendering time and animation frame gaps in milliseconds and checks the actual outcome. Keep other browser tests idle when comparing timings. These results do not measure iPhone performance.

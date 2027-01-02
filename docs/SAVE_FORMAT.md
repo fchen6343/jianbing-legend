@@ -1,7 +1,7 @@
 # 当前存档格式 / Current save format
 
-v0.26.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
-v0.26.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
+v0.27.0 沿用一份本机档案。多槽、存档文件导入导出及恢复锅内食物仍待开发。
+v0.27.0 uses one local profile. Multiple slots, file transfer and recovery of an in-progress pancake remain pending.
 
 本次沿用旧档。查看厨具、试用摊糊和预览装饰均不写入购买记录。若旧档中某个节日的正确出餐次数已达六份，但缺少对应奖励，进入该节日点击「摆上装饰」即可免费补领。
 

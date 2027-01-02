@@ -46,12 +46,23 @@ export function missingLinks(file,text,exists=fs.existsSync){
  return broken;
 }
 
+export function checkControlsCSS(file,source){
+ const errors=[];
+ for(const rule of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+  const global=rule[1].split(',').some(selector=>/^(?:button)?\[aria-pressed\s*=\s*["']?true["']?\]$/i.test(selector.trim()));
+  if(global&&/\bbackground(?:-color)?\s*:[^;]*!important\b/i.test(rule[2]))errors.push(file+' scope pressed backgrounds to the control group');
+ }
+ return errors;
+}
+
 function run(){
  const problems=[],remaining=new Set(files);
  if(remaining.size!==files.length)problems.push('duplicate module in build-files.mjs');
  if(!fs.readFileSync('index.html','utf8').includes(entry))problems.push('wrong entry in index.html');
+ problems.push(...checkControlsCSS('index.html',fs.readFileSync('index.html','utf8')));
  for(const path of fs.readdirSync('src',{recursive:true})){
   const name=path.replaceAll('\\','/');
+  if(name.endsWith('.css'))problems.push(...checkControlsCSS(name,fs.readFileSync('src/'+name,'utf8')));
   if(!name.endsWith('.ts'))continue;
   if(!remaining.delete(name.slice(0,-3)))problems.push('missing from bundle '+name);
   const file='src/'+name;

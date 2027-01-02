@@ -166,7 +166,7 @@ export function closingReport(g:Game,zh:boolean){
  const done=g.roster?g.roster.done:g.story?(g.story.complete?required:storyCount(g.profile.story)):Math.min(required,clean);
  const stars:ClosingStar[]=[
   {id:'accuracy',label:say('做对','Accuracy'),earned:served>0&&clean*100>=threshold*served,
-   detail:clean+'/'+served+say(' 张做对，需 ',' correct, need ')+threshold+'%'},
+   detail:(served?clean+'/'+served+say(' 张，需 ',' correct, need '):say('还没出餐，目标 ','No orders yet. Aim for '))+threshold+'%'},
   {id:'onTime',label:say('准时','On time'),earned:served>0&&!lost&&!late,
    detail:served||lost?say('等走 '+lost+' 人，放凉 '+late+' 张',lost+' left, '+late+' cooled'):
     say('至少交一张热饼','Serve one hot order')},

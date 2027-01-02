@@ -4,7 +4,10 @@ import {createHash} from 'node:crypto';
 
 import {entry,files} from './build-files.mjs';
 
-const template=fs.readFileSync('index.html','utf8');
+const styles=fs.readdirSync('src/ui').filter(name=>name.endsWith('.css')).sort()
+ .map(name=>fs.readFileSync('src/ui/'+name,'utf8')).join('\n');
+const template=fs.readFileSync('index.html','utf8')
+ .replace(/(<style data-play>[\s\S]*?)<\/style>/,(_,start)=>start+styles+'</style>');
 if(!template.includes(entry))throw new Error('Missing game entry in index.html');
 const bundle=files.map(name=>fs.readFileSync(`dist/js/${name}.js`,'utf8').replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'')).join('\n');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12);
@@ -37,8 +40,10 @@ fs.writeFileSync('docs/.nojekyll','');
 fs.writeFileSync('dist/index.html',template);
 fs.writeFileSync('docs/'+manifest.code,program);
 fs.writeFileSync('docs/'+manifest.art,atlas);
-const loader=fs.readFileSync('tools/load-game.js','utf8');
-const launch=template.replace(playStyle,'').replace(entry,()=>`<script>${loader}loadGame(${JSON.stringify(manifest)});</script>`);
+const {code:loader}=await minify(fs.readFileSync('tools/load-game.js','utf8'),{ecma:2020});
+if(!loader)throw new Error('Missing Pages loader');
+const launch=template.replace(playStyle,'').replace(entry,()=>`<script>${loader}\nloadGame(${JSON.stringify(manifest)});</script>`);
+if(Buffer.byteLength(launch)>=11000)throw new Error('Pages launch exceeds the 11 kB size check');
 fs.writeFileSync('docs/index.html',launch);
 fs.writeFileSync('play.html',template.replace(entry,()=>`<script>(()=>{${offline}})();</script>`));
 console.log('Built Pages and offline game',manifest);

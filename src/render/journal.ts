@@ -3,6 +3,8 @@ import type {ClosingGoal} from '../systems/closing.js';
 import {closingReport,cookingGoalLine,portionCosts,savedGoal,saveGoal} from '../systems/closing.js';
 import {dailyRecipe,regularCard,regularIds,regularMemory,regularName,regularBadge,regularLine} from '../systems/regulars.js';
 import {getLanguage,foodLabel} from '../i18n.js';
+import {guestSpeech} from './closing-stage.js';
+import {stallIcon} from './stall-icons.js';
 import {paintBust} from './clay.hot.js';
 
 type JournalPage='accounts'|'people'|'goal';
@@ -81,7 +83,7 @@ export class StallJournal {
   const saved=savedGoal(profile,zh);
   if(this.business){
    const report=closingReport(g,zh);
-   const stars=report.stars.map((s,i)=>'<i class="'+(s.earned?'lit':'')+'" style="--seq:'+i+'">'+(s.earned?'★':'☆')+'</i>').join('');
+   const stars=report.stars.map((s,i)=>'<i class="'+(s.earned?'lit':'')+'" style="--seq:'+i+'">'+stallIcon('star')+'</i>').join('');
    open.innerHTML='<span aria-hidden="true">'+stars+'</span><b>'+bookText('账本','Books')+' ›</b>';
    open.setAttribute('aria-label',bookText('查看账本与得星原因，获得 ','View accounts and star details, earned ')+report.starCount+'/3');
    if(this.closedGoal?.game!==g)this.closedGoal={game:g,cn:closingReport(g,true).goal,en:closingReport(g,false).goal};
@@ -99,6 +101,7 @@ export class StallJournal {
   this.stopCelebration();
   const g=this.actions.game(),p=g.profile,zh=getLanguage()==='zh';
   if(page==='goal'&&!this.chosen||page==='accounts'&&!this.business)page='people';
+  this.dialog.dataset.page=page;
   const key=this.business?g.regularDay:p.days;
   const nav=bookEl('journal-nav'),body=bookEl('journal-body');
   const sections={accounts:bookText('账本','Books'),people:bookText('街坊簿','Regulars'),goal:bookText('下一步','My goal')};
@@ -125,6 +128,8 @@ export class StallJournal {
    body.innerHTML=won+'<ul class="star-breakdown">'+starLines+'</ul><dl class="profit-lines">'+lines+'</dl>'+
     '<p class="journal-hint">'+bookText('按实际用料试算。小费已算入实收，耗材不从钱包扣除。','Tips are included. Estimated ingredient costs never reduce your wallet.')+'</p>'+
     '<details><summary>'+bookText('逐笔明细','Transactions')+' · '+r.entries.length+'</summary><ol class="transactions">'+units+'</ol><p>'+prices+'</p></details>'+
+    '<p class="skills-total">'+bookText('满涂 ','Full spread ')+g.crafted+' · '+bookText('手艺奖励 ','Skill bonus ')+'¥'+g.crafted+
+     bookText(' · 回铲 ',' · Flip catches ')+g.catches+bookText(' · 印章 ',' · Stamps ')+p.regulars.stamps+'</p>'+
     '<p>'+bookText('最高连对 ','Best streak ')+g.bestStreak+bookText(' · 连单分 ',' · Combo points ')+g.bonusPoints+'</p>';
   }else if(page==='people'){
    const card=regularCard(p,zh,key);
@@ -151,12 +156,15 @@ export class StallJournal {
    }
   }else if(this.chosen){
    const goal=this.chosen,saved=savedGoal(p,zh),pinned=saved?.code===goal.code&&saved.count===goal.count;
-   body.innerHTML='<div class="next-note"><small>'+bookText('只定一个小目标','One goal for the next shift')+'</small><h3>'+goal.label+'</h3><p>'+goal.reason+'</p>'+
+   body.innerHTML='<div class="neighbor-talk"></div><div class="next-note"><h3>'+goal.label+'</h3>'+
     (goal.cost?'<p>'+bookText('价格 ','Price ')+writeMoney(goal.cost)+bookText(' · 钱包 ',' · Wallet ')+writeMoney(p.wallet)+
      (goal.shortfall?bookText(' · 还差 ',' · Short ')+writeMoney(goal.shortfall):'')+'</p>':'')+
-    '<button type="button" id="goal-go">'+(goal.code==='streak'?bookText('带着目标开摊','Start with goal'):goal.id==='practice'?bookText('去练习','Practice'):bookText('查看设备','View equipment'))+'</button>'+
+    '<div class="answer-list"><button type="button" id="goal-go">'+(goal.code==='streak'?bookText('带着目标开摊','Start with goal'):goal.id==='practice'?bookText('去练习','Practice'):bookText('查看设备','View equipment'))+'</button>'+
     '<button type="button" id="goal-pin" '+(pinned?'disabled':'')+'>'+(pinned?bookText('已记下 ✓','Saved ✓'):bookText('记为目标','Save goal'))+'</button>'+
-    '<button type="button" id="goal-hide">'+bookText('不再提醒','Dismiss')+'</button><p id="goal-feedback" role="status"></p></div>';
+    '<button type="button" id="goal-hide">'+bookText('不再提醒','Dismiss')+'</button></div><p id="goal-feedback" role="status"></p></div>';
+   const host=regularCard(p,zh,key);
+   guestSpeech(body.querySelector('.neighbor-talk')!,this.actions.portraits,host.id,zh,
+    pinned?bookText('记下啦。明早我来给你打气！','I’ll cheer you on tomorrow!'):goal.reason,pinned?'happy':'order');
   }
   if(!this.dialog.open)this.dialog.showModal();
   this.dialog.scrollTop=0;

@@ -1,6 +1,6 @@
 # 操作与技术说明 / Gameplay and technical guide
 
-**v0.26.0 · 六路早班车 / The No. 6**
+**v0.27.0 · 陪你收摊 / Closing time**
 
 在线 / Online: https://fchen6343.github.io/jianbing-legend/ . 离线 / Offline: 下载项目后打开 / Download and open `play.html`.
 
@@ -67,9 +67,9 @@ Switch Classic or Tianjin mode and choose a festival between shifts. Charm incre
 
 ## 六路早班车 / The No. 6
 
-收摊后点巴士票读故事。第 1、3、5 晚可选一个抓拍动作。点已选项可取消。按票做对、火候合适，第一次拍到该动作多收 ¥3。第六站有合影，之后能约补拍。详见[动作表](MECHANICS_PLAYTEST.md)。
+收摊时点熟客身边的小照片，翻开六路车票簿。点星星看账本，点明日目标选择下一步。第 1、3、5 晚可选一个抓拍动作。点已选项可取消。按票做对、火候合适，第一次拍到该动作多收 ¥3。第六站有合影，之后能约补拍。详见[动作表](MECHANICS_PLAYTEST.md)。
 
-Open the bus ticket after closing. Choose a shot on nights 1, 3 and 5 or tap it again to cancel. Each first photo pays ¥3 on a correct, golden order. Save the group portrait after stop six and book retakes in free play.
+Tap the photo beside your guest to open the bus ticket album. The stars open the ledger. Choose a goal for tomorrow below the conversation. Choose a shot on nights 1, 3 and 5 or tap it again to cancel. Each first photo pays ¥3 on a correct, golden order. Save the group portrait after stop six and book retakes in free play.
 
 ## 火候与奖励 / Heat and rewards
 

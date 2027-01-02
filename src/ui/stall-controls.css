@@ -1,0 +1,111 @@
+#start-options button,.stall-room .ws-actions .ws-confirm:enabled{
+ border-radius:2.5em;text-shadow:0 .075em #ffda66;font-weight:900;
+ background:linear-gradient(#ffcb58,#ffac33);color:#533117;border:2px solid #894119;
+ box-shadow:inset 0 .15em #ffe994,inset 0 -.19em #ed851a,0 .18em #994419,0 .41em .54em #38141236
+}
+#game-shell[data-screen=home] #rush-start{
+ background:linear-gradient(#368479,#185d50);border-color:#154a3e;
+ color:#fff8dc;text-shadow:0 .08em #18483b;
+ box-shadow:inset 0 .13em #80c2a8,inset 0 -.18em #144e43,0 .18em #0b372f,0 .41em .54em #38141236
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) #management button{
+ background:linear-gradient(#67432bcf,#442c1ee0);color:#ffedbd;
+ border:1px solid #cc995f;border-radius:1.85em;
+ box-shadow:inset 0 .12em #fff9d615,0 .19em #24141191;
+ font-family:var(--voice-font);font-weight:750;line-height:1.17
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) #lobby-day{color:#ffdc90;font-weight:850}
+#game-shell:is([data-screen=home],[data-screen=hub]) #lobby-title{
+ text-shadow:0 .055em #914625,0 .105em #542a1a,0 .12em .24em #170e08ab;
+ color:#fff4d1;letter-spacing:.035em;font-weight:900
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) #lobby-title:lang(en){letter-spacing:0}
+#game-shell:is([data-screen=home],[data-screen=hub]) #street-card{
+ background:linear-gradient(165deg,#fffcf0,#fff3d2);border:0;border-radius:1.96em 2.21em 1.68em 2em/2.26em 1.96em 2.05em 1.77em;
+ color:#54382a;box-shadow:inset 0 -.22em #ecc895,0 .32em .64em #230e0a4a;
+ font-family:var(--voice-font);font-weight:650;text-align:left
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) .street-heading{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35em .45em;line-height:1.13
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) #regular-open{
+ display:inline-flex;align-items:center;background:#146b5c;box-shadow:0 .15em #10473c;
+ color:#fff3c6;border:0;padding:.49em .88em;min-height:2.23em;rotate:-2deg;font-size:.96em;
+ font-weight:800;line-height:1.16;white-space:nowrap;letter-spacing:.005em
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) #route-pocket{
+ display:inline-flex;align-items:center;gap:.34em;background:#ffdf96;color:#7c3b16;
+ border:0;padding:.43em .87em;min-height:2.25em;box-shadow:0 .15em #d19a59;line-height:1.15;font-size:.95em
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) #street-title{font-size:1.01em;margin-left:auto;line-height:1.28;text-align:right;text-wrap:balance}
+#game-shell:is([data-screen=home],[data-screen=hub]) #street-intro{margin:.54em 0 .12em;padding:0;border:0;line-height:1.37}
+#game-shell:is([data-screen=home],[data-screen=hub]) #stamps{font-size:.9em;line-height:1.27;margin:.42em 0 .2em}
+#game-shell:is([data-screen=home],[data-screen=hub]) :is(#street-choice,#route-choices) button{
+ justify-content:center;gap:.28em;min-width:0;line-height:1.15;padding:.34em .43em .44em;
+ font-size:.99em;min-height:2.95em
+}
+#game-shell:is([data-screen=home],[data-screen=hub]) :is(#street-choice,#route-choices) button:after{margin:0}
+.stall-room .ws-actions .ws-confirm:enabled{box-shadow:inset 0 .16em #ffe78d,inset 0 -.18em #ed8522,0 .17em #9d4819}
+.stall-room .ws-actions .ws-confirm:enabled:active,.stall-room .ws-actions button:enabled:active,
+#game-shell:is([data-screen=home],[data-screen=hub]) button:enabled:active{
+ translate:0 .14em;filter:brightness(.94)
+}
+.stall-room :is(.ws-note,.ws-actions,.ws-info,button){font-family:var(--voice-font)}
+.stall-room .ws-actions .ws-secondary{color:#155d52;background:#e6efcf;border-color:#97b478;box-shadow:0 .16em #749662}
+.stall-room .ws-actions .ws-secondary[aria-pressed=true]{color:#fff5d7}
+.stall-room .ws-info h3{font-weight:850;color:#563824}
+@media(hover:hover){
+ #game-shell:is([data-screen=home],[data-screen=hub]) button:enabled:hover,.stall-room .ws-actions button:enabled:hover{filter:brightness(1.08) saturate(1.08)}
+}
+@media(orientation:portrait){
+ #game-shell:is([data-screen=home],[data-screen=hub]) #management{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.42cqw;width:100%;margin-top:3.55cqw
+ }
+ #game-shell:is([data-screen=home],[data-screen=hub]) #management button{padding:.46em .37em;min-height:44px}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #street-card{padding:.78em 1.08em .93em;margin-bottom:1em}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #street-card:has(#route-pocket:not([hidden])) #street-title{flex:auto}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #street-intro{margin-top:.42em}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #start-options button{padding:.6em .38em .71em}
+ #game-shell[data-screen=home] #start-options button:lang(en){font-size:clamp(12px,3.84cqw,18px)}
+ #game-shell[data-screen=hub] #lobby{top:27%;height:72%;padding-block:.25em .5em}
+ #game-shell[data-screen=hub] #lobby-day{
+  background:#3c271de8;color:#ffe4a3;border:1px solid #e8c68269;border-radius:2em;
+  padding:.25em .95em .3em;line-height:1.11;font-size:clamp(12px,3.57cqw,18px)
+ }
+ #game-shell[data-screen=hub] #score-sheet{
+  display:flex;justify-content:center;align-items:center;gap:2.6cqw;
+  width:100%;text-shadow:0 1px 4px #301607
+ }
+ #game-shell[data-screen=hub] #lobby #lobby-title{font-size:min(7.09cqw,4.55dvh);margin:.21em 0 .32em}
+ #game-shell[data-screen=hub] #lobby-summary{
+  border-left:1px solid #f2c78378;font-size:clamp(12px,3.52cqw,17px);
+  padding-left:2.6cqw;margin:0;line-height:1.2;font-weight:660
+ }
+ #game-shell[data-screen=hub] #festival-goal{
+  font-size:clamp(12px,3.35cqw,16px);line-height:1.23;text-wrap:balance;margin-bottom:1em
+ }
+ #game-shell[data-screen=hub] #night-plan{
+  margin:0 auto 2.2cqw;font-size:clamp(12px,3.61cqw,17px);border-radius:1.6em;min-height:2.5em
+ }
+}
+@media(orientation:portrait) and (max-height:680px){
+ #game-shell:is([data-screen=home],[data-screen=hub]) #lobby{left:3.3%;width:93.4%}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #street-card{padding:.67em .86em .86em;font-size:max(12px,3.5cqw);margin-bottom:.72em}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #management{margin-top:3.2cqw}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #management button{padding:.31em .26em}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #lobby-summary{margin:.08em 0 .42em}
+ #game-shell[data-screen=hub] #festival-goal{margin-bottom:.55em}
+ #game-shell[data-screen=hub] #lobby{top:24%;height:75%;padding-block:0 .25em}
+ #game-shell[data-screen=hub] #lobby #lobby-title{font-size:6.75cqw;margin:.15em 0 .23em}
+ #game-shell[data-screen=hub] #night-plan{margin-bottom:1.58cqw}
+ #game-shell[data-screen=hub] #lobby-summary{margin:0}
+}
+@media(orientation:landscape) and (max-width:920px){
+ #game-shell:is([data-screen=home],[data-screen=hub]) #street-card{padding:.67em .96em .86em}
+ #game-shell:is([data-screen=home],[data-screen=hub]) :is(#street-choice,#route-choices) button{font-size:.94em;min-height:3.24em}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #management{flex-wrap:nowrap}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #management button{padding:.59em .57em}
+ #game-shell:is([data-screen=home],[data-screen=hub]) #management button:lang(en){font-size:min(1.89cqw,15px)}
+ #game-shell[data-screen=home] #start-options button:lang(en){font-size:1.92cqw;padding-inline:.72em}
+}
+

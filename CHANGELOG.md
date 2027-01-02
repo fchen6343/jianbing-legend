@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 0.27.0 · 陪你收摊 / Closing time
+
+- 每晚和一位熟客看成绩单。点星星看明细，点小照片翻六路车票簿。明天的招牌、抓拍和奖励都能在收摊时看见。
+- 暂停、设置、模式和明日目标用角色对话呈现。练习结束由老李接饼，早市快手由小王报分、提醒下一局怎么提分。
+- 保留 v1 存档、出餐手势和计分规则。回铲奖励在总额中只记一次。
+
+A regular joins you at closing time. Tap the stars for the ledger or open the photo to explore the No. 6 ticket album. Pick a special or a shot for tomorrow. Mr Li welcomes you after practice and Wang brings your rush score. Existing saves, gestures and rewards carry over.
+
 ## 0.26.0 · 六路早班车 / The No. 6
 
 - 老李退休前还有几趟早班车。收摊后从小美的车票里挑一张，第二天用双蛋同摊、回铲接饼等动作帮她抓拍。六章共六张照片，每张首次成功奖励 ¥3。照常交单也能推进剧情，错过的照片能在自由经营补拍。

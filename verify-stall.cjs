@@ -96,6 +96,7 @@ const assert=require('node:assert/strict');
   await page.locator('#open-day').click();assert.ok(!await page.locator('#lobby').isVisible());
   assert.deepEqual(errors,[]);console.log('PASS: released shell, settings, mode, purchases, pan switching, pause, settlement and next day');
   await page.close();
+  await require(process.cwd()+'/tools/check-dialogs.cjs')(browser);
   await require(process.cwd()+'/tools/check-service.cjs')(browser);
   await require(process.cwd()+'/tools/check-gameplay.cjs')(browser,'phone');
  }finally{await browser.close();}

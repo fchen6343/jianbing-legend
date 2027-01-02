@@ -6,6 +6,8 @@ import {changeKitchenTool,kitchenPrices} from '../dist/js/systems/equipment.js';
 import {chainGoal,cookingGoalLine,closingReport,portionCosts,savedGoal,saveGoal} from '../dist/js/systems/closing.js';
 import {FirstPan} from '../dist/js/systems/first.js';
 import {cookOrder} from './cook-order.mjs';
+import {closingGuest,closingFigures,nextShiftLine} from '../dist/js/render/closing-stage.js';
+import {chooseShot,printFee,shotName} from '../dist/js/systems/route.js';
 import {spreadBatter,spreadEgg} from './helpers.mjs';
 
 function start(step=1,options={}){
@@ -261,4 +263,81 @@ test('a saved five survives a two-order day, a different recommendation, languag
  assert.equal(savedGoal(p,false).label,'Serve 5 in a row');
  saveGoal(g.profile,null);
  assert.equal(report(g).goal.id,'swatter');
+});
+
+test('the closing guest and bill follow a partial day and a finished one without changing the profile',()=>{
+ const g=start();
+ assert.equal(closingGuest(g,true).pose,'order');
+ assert.equal(closingFigures(g,false)[1][1],'—');
+ for(const zh of [true,false]){
+  const accuracy=closingReport(g,zh).stars[0];
+  assert.equal(accuracy.earned,false);
+  assert.match(accuracy.detail,/75%/);
+  assert.doesNotMatch(accuracy.detail,/0\/0/);
+ }
+ sell(g);
+ assert.match(nextShiftLine(g,true),/1 位/);
+ g.paused=true;assert.ok(g.closeDay());assert.ok(g.settleService());
+ assert.match(closingGuest(g,false).line,/tomorrow/);
+ assert.match(nextShiftLine(g,false),/1 more/);
+ const next=Game.openStall(g.profile,()=>.25);
+ next.started=true;next.newCustomer();sell(next);
+ assert.ok(next.soldOut&&next.settleService());
+ const progress=JSON.stringify(next.profile);
+ for(const zh of [false,true]){
+  assert.equal(closingGuest(next,zh).pose,'happy');
+  assert.ok(nextShiftLine(next,zh).includes('+¥'+printFee));
+  assert.equal(closingFigures(next,zh).at(-1)[1],'¥'+closingReport(next,zh).profit);
+ }
+ assert.equal(JSON.stringify(next.profile),progress);
+ assert.ok(chooseShot(next.profile,'catch',()=>true));
+ for(const zh of [false,true])assert.ok(nextShiftLine(next,zh).includes(shotName('catch',zh)));
+ assert.ok(chooseShot(next.profile,'catch',()=>true));
+ next.profile.album.shots.push('catch','eggs');
+ assert.doesNotMatch(nextShiftLine(next,false),/¥/);
+});
+test('practice, a rush best, a chain and an early exit give different guest feedback in either language',()=>{
+ const practice=new Game(()=>.5,freshProfile(),true),g=Game.rushHour('classic');
+ Object.assign(g.rush,{orders:4,correct:3,bestChain:3});
+ for(const zh of [true,false]){
+  const first=closingGuest(practice,zh),chain=closingGuest(g,zh),best=closingGuest(g,zh,true);
+  assert.equal(first.id,'li');assert.equal(first.pose,'happy');assert.equal(chain.id,'wang');
+  assert.match(chain.line,/3/);assert.notEqual(chain.line,best.line);
+  g.closedEarly=true;
+  assert.notEqual(closingGuest(g,zh,true).line,best.line);
+  assert.equal(closingGuest(g,zh).pose,'order');
+  g.closedEarly=false;
+ }
+});
+test('a new print and an ingredient loss stay distinct on the closing sheet',()=>{
+ const g=start();
+ theft(g);
+ assert.equal(report(g).theftUnits,2);
+ assert.equal(closingFigures(g,true).at(-1)[1],'−¥'+2*portionCosts.scallion);
+ sell(g);sell(g);
+ g.newPhoto='catch';
+ const money=g.profile.wallet;
+ for(const zh of [true,false]){
+  const rows=closingFigures(g,zh);
+  assert.equal(rows.find(([key])=>key.includes(shotName('catch',zh)))[1],'+¥'+printFee);
+  assert.match(closingGuest(g,zh).line,zh?/拍到/:/shot/);
+ }
+ assert.equal(g.profile.wallet,money);
+});
+
+test('a catch is counted once, and is marked as a detail only when combined with other moves',()=>{
+ const g=start();
+ g.catches=1;g.movesEarned=2;
+ for(const zh of [true,false]){
+  const rows=closingFigures(g,zh).filter(([,amount])=>amount==='+¥2');
+  assert.equal(rows.length,1);
+  assert.match(rows[0][0],zh?/回铲/:/catch/i);
+  assert.equal(rows[0][2],undefined);
+ }
+ g.movesEarned=4;
+ for(const zh of [true,false]){
+  const rows=closingFigures(g,zh);
+  assert.equal(rows.find(([,value])=>value==='+¥2')[2],'detail');
+  assert.deepEqual(rows.filter(([,value,part])=>!part&&String(value).startsWith('+')).map(r=>r[1]),['+¥4']);
+ }
 });

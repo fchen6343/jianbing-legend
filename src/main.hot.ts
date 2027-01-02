@@ -1,6 +1,7 @@
+import {mountStallIcons,stallIcon} from './render/stall-icons.js';
 import {LineSix} from './render/line-six.js';
-import {shotName,printFee} from './systems/route.js';
-import {ProfileStore,decorations,Festival,Mode} from './systems/progress.js';
+import {closingGuest,closingFigures,nextShiftLine,inkGuest,guestSpeech,settingChoice} from './render/closing-stage.js';
+import {ProfileStore,decorations,Festival} from './systems/progress.js';
 import {servicePlan,serviceTitle,serviceIntro,canChooseSpecial} from './systems/neighborhood.js';
 import {getLanguage,setLanguage,t,initialLanguage,foodLabel} from './i18n.js';
 import {warmerCost,equipmentPreparation,tickRotor,rotorWorking,setBrushDose} from './systems/equipment.js';
@@ -8,7 +9,7 @@ import {Room,UpgradeId,UpgradeAction,upgradeItems,applyUpgrade} from './systems/
 import {workshopPaints,workshopSlot,workshopDetails,paintRoom,festivalMenu} from './render/workshop.js';
 import {Game,Cooking,Food,cookTimes,customerComment,missingBrush} from './systems/game.hot.js';
 import {Sound,Cue,beatStep,beatWav} from './systems/audio.hot.js';
-import {moveTip,stampLevels,stampName} from './systems/receipt.js';
+import {stampLevels,stampName} from './systems/receipt.js';
 import {rushCall} from './systems/rush.js';
 import {FirstPan,FirstTrace,firstPoint,offerFirstPan,PourArc,batterPoint,circleToPour,beginHerbSlide,wantsHerbPair} from './systems/first.js';
 import {RushRecord} from './systems/pace.js';
@@ -16,8 +17,8 @@ import {bustFrame} from './render/clay.hot.js';
 import {panTicketView,onFold,brushContact,carryEgg,rushResultText,canSweep,sweepFold,pullToGuest,inHerbTray} from './ui.hot.js';
 import {Scene} from './render/scene.hot.js';
 import {StallJournal} from './render/journal.js';
-import {closingReport,cookingGoalLine,savedGoal} from './systems/closing.js';
-import {regularCard} from './systems/regulars.js';
+import {cookingGoalLine,savedGoal} from './systems/closing.js';
+import {regularCard,regularName} from './systems/regulars.js';
 import {drawPortrait,portraitPoint,portraitPull,portraitTicketFood,phoneHerbHit} from './render/portrait.hot.js';
 interface Portal {
  blocked:boolean;
@@ -109,6 +110,7 @@ const journal=new StallJournal({
   if(equipmentDialog.open)selectUpgrade(goal.id);
  }
 });
+mountStallIcons();
 const routeBook=new LineSix({scene,profile,save:saveProgress,refresh:()=>streetCard(getLanguage()==='zh',screen==='summary'),
  click:cue=>{sound.start();if(cue==='crisp')sound.shutter();else sound.play(cue);},download:!portal});
 function streetCard(zh:boolean,summary:boolean){
@@ -118,7 +120,7 @@ function streetCard(zh:boolean,summary:boolean){
  element('street-day').textContent=bi('第 '+profile.days+' 天','Day '+profile.days);
  const plan=servicePlan(profile);
  element('street-title').textContent=serviceTitle(plan.phase,zh)+' '+plan.done+'/'+plan.total;
- const report=summary&&!game.soldOut?bi('未送完的单明天接着做。','Finish the rest tomorrow.') :'';
+ const report=summary?nextShiftLine(game,zh):'';
  element('street-intro').textContent=first&&screen==='home'?
   bi('今天 2 位，送完自动收摊。第一张要蛋、甜面酱和'+foodLabel('crisp',profile.mode==='tianjin')+'，涂满能赚 ¥13。',
    '2 guests, then auto-close. Egg, sweet sauce and a crisp. Full spread earns ¥13.'):
@@ -133,7 +135,8 @@ function streetCard(zh:boolean,summary:boolean){
  choice.hidden=!canChooseSpecial(state);
  for(const signature of ['egg','crisp'] as const){
   const button=element('special-'+signature);
-  button.textContent=signature==='egg'?bi('双蛋同摊','Twin eggs'):bi('双脆咔嚓','Snap crisps');
+  const egg=signature==='egg',label=egg?bi('双蛋同摊','Twin eggs'):bi('双脆咔嚓','Snap crisps');
+  button.innerHTML=stallIcon(egg?'eggs':'snap')+'<span>'+label+'</span>';
   button.setAttribute('aria-pressed',String(signature===state.signature));
  }
  routeBook.update(game,summary,zh,false);
@@ -157,17 +160,29 @@ function toolbar(){
  element('lobby').hidden=live;
  const home=screen==='home',summary=screen==='summary',cn=getLanguage()==='zh';
  const rushSummary=summary?game.rush:undefined,record=rushRecords[profile.mode];
+ const business=summary&&!game.tutorial&&!rushSummary;
+ shell.setAttribute('data-round',business?'shift':rushSummary?'rush':summary?'lesson':'');
+ element('shift-host').hidden=!summary;
+ if(summary){
+  const host=closingGuest(game,cn,newRushBest);
+  element('shift-remark').textContent=host.line;
+  element('shift-name').textContent=regularName(host.id,cn);
+  inkGuest(element('shift-face') as HTMLCanvasElement,scene.neighbors,host.id,host.pose);
+ }
  const showFirst=home&&offerFirstPan(profile);
  if(showFirst)first??=new FirstPan(profile);
  else{stopFirst();first=null;}
  element('first-serve').hidden=!showFirst;
  shell.setAttribute('data-first',String(showFirst));
- element('pace-recap').hidden=!rushSummary;
+ element('management').hidden=!!rushSummary;
+ element('pace-label').textContent=bi('下一局','Next run');
+ element('pace-tip').hidden=!rushSummary;
  if(rushSummary)element('pace-recap').textContent=(game.swept?bi('一笔出餐 '+game.swept+' 次 · ',game.swept+' one-sweep · '):'')+rushResultText(game,cn);
  if(showFirst){firstCaption();firstPaint=-Infinity;}
 
  const paused=live&&game.paused;
  const offerWarmer=summary&&game.roster?.firstDay&&!profile.warmerOwned&&profile.wallet>=warmerCost;
+ canvas.inert=phoneCanvas.inert=paused;
  element('pause-menu').hidden=!paused;
  element('toolbar').hidden=!live||paused;
  element('pause-title').textContent=t('休息一下');
@@ -175,6 +190,7 @@ function toolbar(){
  const goalNote=paused?cookingGoalLine(game,cn):'';
  if(paused&&game.roster)element('pause-report').textContent+=bi(' · 还剩 '+game.roster.left+' 位，送完收摊',' · '+game.roster.left+' left until closing');
  if(goalNote)element('pause-report').textContent+=' · '+goalNote;
+ if(paused)guestSpeech(element('break-talk'),scene.neighbors,'wang',cn,element('pause-report').textContent??'','smell');
  element('resume-service').textContent=t('继续营业');
  element('end-day').hidden=!live||!game.paused||game.tutorial||game.ended;element('end-day').textContent=game.rush?bi('退出挑战，不计纪录','Quit without saving score'):bi('提前收摊并结算','Close early and settle');
  element('pause-settings').hidden=!game.paused;element('pause-settings').textContent=bi('设置','Settings');
@@ -182,29 +198,27 @@ function toolbar(){
  const shownDay=summary&&!game.tutorial?Math.max(1,profile.days-1):profile.days;
  document.documentElement.lang=cn?'zh-CN':'en';document.title=t(titleKey);
  canvas.setAttribute('aria-label',t(ariaKey));help.textContent=t(helpKey);
- element('lobby-day').textContent=rushSummary?bi('早市快手 · 90 秒','Morning rush · 90s'):bi('第 '+shownDay+' 天','DAY '+shownDay)+'   ·   ¥'+profile.wallet;
+ const dayCaption=bi('第 '+shownDay+' 天','DAY '+shownDay);
+ const walletCaption=business?bi('余额 ¥','Wallet ¥'):'¥';
+ element('lobby-day').textContent=summary&&game.tutorial?bi('新手练习','Practice'):rushSummary?bi('早市快手 · 90 秒','Morning rush · 90s'):dayCaption+' · '+walletCaption+profile.wallet;
  element('lobby-title').textContent=rushSummary?(game.closedEarly?bi('挑战结束','Run ended'):record.sessionOnly?bi('纪录仅本次有效','Session best only'):newRushBest?bi('新纪录！','New record!'):bi('早市收摊','Time’s up!')):home?bi('煎饼摊传奇','Jianbing Legend'):summary?(game.tutorial?bi('练习完成','Practice complete'):bi('今日收摊','Stall closed')):bi('我的摊位','My stall');
  const receipt=element('day-receipt'),goal=element('festival-goal');
  receipt.hidden=!summary||game.tutorial;
  goal.hidden=home||live||summary;
  if(summary){
-  element('lobby-summary').textContent=rushSummary?rushSummary.score+bi(' 分',' points')+(game.closedEarly?bi(' · 提前结束，不计纪录',' · Unranked'):''):game.tutorial?bi('手艺练好了，开摊吧！','Ready for your first shift!'):bi('今日收入 ¥','Earned ¥')+game.money;
-  const rating=game.ratings.length?game.satisfaction+'%':'—';
+  const total=element('lobby-summary');
+  total.textContent=rushSummary?rushSummary.score+bi(' 分',' points'):game.tutorial?bi('手艺练好了，开摊吧！','Ready to open your stall!'):bi('今日收入 ¥','Earned ¥')+game.money;
+  if(rushSummary&&game.closedEarly){
+   const note=document.createElement('small');
+   note.textContent=bi('提前结束，不计纪录','Ended early · Unranked');
+   total.append(note);
+  }
   const fields=rushSummary?[
    [bi('出餐','Served'),rushSummary.orders],[bi('做对','Correct'),rushSummary.correct],
    [bi('满涂','Full spread'),rushSummary.perfect],[bi('最高连单','Best chain'),rushSummary.bestChain],
    [record.sessionOnly?bi('本次最佳','Session best'):bi('本机最佳','Local best'),record.best||'—'],[bi('菜单','Menu'),profile.mode==='classic'?bi('普通','Classic'):bi('天津','Tianjin')],
-  ]:[
-   [bi('出餐','Served'),game.served],[bi('满意度','Rating'),rating],
-   [bi('做对','Correct'),game.cleanServed],[bi('离开','Left'),game.lost],
-   game.movesEarned?[bi('满涂 · 手艺','Full · Skill'),game.crafted+' · +¥'+game.crafted]:[bi('满涂','Full spread'),game.crafted],
-   game.movesEarned?[bi('新招奖励','Move bonus'),'+¥'+game.movesEarned]:[bi('手艺奖励','Skill bonus'),'¥'+game.crafted],
-   [bi('街坊印章','Stamps'),profile.regulars.stamps+(profile.regulars.lastStampDay===game.regularDay?' ✓':'')],
-   [bi('试算净利','Est. profit'),'¥'+closingReport(game,cn).profit],
-  ];
-  if(!rushSummary&&game.newPhoto)fields.push([bi('抓拍 · ','Photo · ')+shotName(game.newPhoto,cn),'+¥'+printFee]);
-  if(!rushSummary&&game.catches)fields.push([bi('回铲接饼','Flip catches'),game.catches],[bi('其中回铲','From catches'),'+¥'+game.catches*moveTip('catch')]);
-  receipt.innerHTML=fields.map(([title,value])=>'<div>'+title+'<b>'+value+'</b></div>').join('');
+  ]:game.tutorial?[]:closingFigures(game,cn);
+  receipt.innerHTML=fields.map(([title,value,part])=>(part==='detail'?'<div class="included">':'<div>')+title+'<b>'+value+'</b></div>').join('');
  }else{
   element('lobby-summary').textContent=bi(profile.mode==='classic'?'普通模式':'天津模式',profile.mode==='classic'?'Classic recipes':'Tianjin recipes')+'   ·   '+bi(profile.panCount+' 口煎锅',profile.panCount+' griddle'+(profile.panCount>1?'s':''));
  }
@@ -221,6 +235,7 @@ function toolbar(){
   if(screen==='hub'&&profile.recordStreak)goal.textContent+=bi('　连对纪录 '+profile.recordStreak,' · Record '+profile.recordStreak);
  }
  streetCard(cn,summary);
+ element('shift-name').hidden=!element('route-open').hidden;
  journal.update(screen);
  element('rush-start').hidden=!home&&!rushSummary;
  element('rush-start').textContent=rushSummary?bi('再战 90 秒','Retry · 90s'):bi('早市快手 · 90 秒','Morning rush · 90s');
@@ -243,15 +258,14 @@ function toolbar(){
  element('mode-open').textContent=bi('玩法模式','Recipe mode');element('learn').textContent=bi('新手练习','Practice');
  element('settings-open').textContent=bi('设置','Settings');
  element('settings-title').textContent=bi('设置','Settings');element('settings-close').textContent=bi('返回','Back');
- languageButton.textContent=bi('语言　中文 / English','Language　English / 中文');
- soundButton.textContent=bi('全部声音　','All sound　')+(sound.muted?bi('关','Off'):bi('开','On'));
- soundButton.setAttribute('aria-pressed',String(!sound.muted));
+ settingChoice(languageButton,bi('语言','Language'),bi('中文 / English','English / 中文'));
+ settingChoice(soundButton,bi('全部声音','All sound'),sound.muted?bi('关','Off'):bi('开','On'),!sound.muted);
+ if(settings.open)settingsSpeech();
  for(const [id,label,on] of [['music',bi('背景音乐','Background music'),sound.musicOn],['calls',bi('摊主叫卖','Stall calls'),sound.callsOn],
   ['ring-guide',bi('摊饼圆环','Spreading guide'),scene.ringGuide],
   ['tray-pins',bi('料盘缺料标记','Tray counts'),scene.trayPins],
   ['ghost-guide',bi('首张虚线引导','First pancake trail'),firstTrace.enabled]] as const){
-  element(id).textContent=label+'　'+(on?bi('开','On'):bi('关','Off'));
-  element(id).setAttribute('aria-pressed',String(on));
+  settingChoice(element(id),label,on?bi('开','On'):bi('关','Off'),on);
  }
 
  element('pans').setAttribute('aria-label',bi('煎锅','Griddles'));
@@ -395,13 +409,30 @@ firstCanvas.addEventListener('keydown',e=>{
 });
 const modeDialog=document.querySelector<HTMLDialogElement>('#mode-dialog')!;
 const settings=document.querySelector<HTMLDialogElement>('#settings-dialog')!;
-function modeOptions(){
+function settingsSpeech(){
+ guestSpeech(element('settings-talk'),scene.neighbors,'mei',getLanguage()==='zh',
+  bi('声音和提示，怎么顺手怎么来。','Set the sound and guides your way.'));
+}
+function openSettings(){
+ settingsSpeech();settings.showModal();
+}
+function modeOptions(changed=false){
  if(replayUntil)stopReplay();
- element('mode-title').textContent=bi('玩法模式','Recipe mode');element('mode-close').textContent=bi('返回','Back');
- element('mode-options').innerHTML=(['classic','tianjin'] as Mode[]).map(m=>`<button data-mode="${m}" aria-pressed="${profile.mode===m}">${m==='classic'?bi('普通模式 · 全部配料','Classic · All ingredients'):bi('天津模式 · 果子、果篦儿与传统小料','Tianjin · Youtiao, guobier and traditional toppings')}</button>`).join('');
+ element('mode-title').textContent=bi('玩法模式','Recipe mode');element('mode-close').textContent=bi('选好了','Done');
+ const local=profile.mode==='tianjin';
+ const remark=local?bi('来套果子，撒点葱花就成！','Youtiao and a pinch of scallion!'):bi('这下大伙想加啥就加啥啦！','Now everyone can pick their extras!');
+ guestSpeech(element('mode-talk'),scene.neighbors,'li',getLanguage()==='zh',
+  changed?remark:bi('师傅，明儿摊上卖哪种煎饼？','What kind of jianbing are we making?'),changed?'happy':'order');
+ const options=element('mode-options');
+ options.innerHTML=(['classic','tianjin'] as const).map(m=>{
+  const classic=m==='classic',name=classic?bi('普通模式','Classic'):bi('天津模式','Tianjin');
+  const description=classic?bi('全部配料都能用','All ingredients'):bi('果子、果篦儿与传统小料','Youtiao, guobier and traditional toppings');
+  return `<button type="button" data-mode="${m}" aria-pressed="${profile.mode===m}">${stallIcon(classic?'usual':'snap')}<span><b>${name}</b><small>${description}</small></span></button>`;
+ }).join('');
+ if(changed)options.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 element('mode-open').addEventListener('click',()=>{if(screen==='service')return;modeOptions();modeDialog.showModal();});
-element('mode-options').addEventListener('click',e=>{const m=(e.target as HTMLElement).closest('button')?.dataset.mode;if(screen!=='service'&&(m==='classic'||m==='tianjin')){game.switchMode(m);saveProgress();modeOptions();toolbar();}});
+element('mode-options').addEventListener('click',e=>{const m=(e.target as HTMLElement).closest('button')?.dataset.mode;if(screen!=='service'&&(m==='classic'||m==='tianjin')){game.switchMode(m);saveProgress();modeOptions(true);toolbar();}});
 element('mode-close').addEventListener('click',()=>modeDialog.close());
 element('rush-start').addEventListener('click',()=>{if(screen!=='service')begin(false,true);});
 function playBeatLabel(){
@@ -424,7 +455,7 @@ function stopReplay(){
 }
 element('replay').addEventListener('click',async()=>{
  if(screen!=='summary'||portal?.blocked)return;
- if(sound.muted){settings.showModal();return;}
+ if(sound.muted){openSettings();return;}
  if(replayUntil){stopReplay();return;}
  const request=++replayRequest,result=game;
  await sound.start();
@@ -448,9 +479,9 @@ element('save-beat').addEventListener('click',async()=>{
  }catch{button.textContent=bi('保存失败 · 重试','Try saving again');}
  finally{button.disabled=false;}
 });
-element('settings-open').addEventListener('click',()=>settings.showModal());
+element('settings-open').addEventListener('click',openSettings);
 element('end-day').addEventListener('click',()=>{if(screen==='service'&&game.closeDay()){stopGesture();toolbar();}});
-element('pause-settings').addEventListener('click',()=>{if(game.paused)settings.showModal();});
+element('pause-settings').addEventListener('click',()=>{if(game.paused)openSettings();});
 element('leave-practice').addEventListener('click',()=>{if(!game.paused||!game.tutorial)return;stopGesture();game=new Game(Math.random,profile);screen='hub';toolbar();});
 element('settings-close').addEventListener('click',()=>settings.close());
 element('hub-open').addEventListener('click',()=>{screen='hub';toolbar();});
@@ -472,6 +503,14 @@ function pauseService(paused:boolean){
  if(!paused){previous=performance.now();sound.start();}
  element(paused?'resume-service':'pause').focus({preventScroll:true});
 }
+element('pause-menu').addEventListener('keydown',event=>{
+ if(event.key!=='Tab')return;
+ const options=element('pause-menu').querySelectorAll<HTMLButtonElement>('button:enabled:not([hidden])');
+ const first=options[0],last=options[options.length-1];
+ if(event.target!==(event.shiftKey?first:last))return;
+ event.preventDefault();
+ (event.shiftKey?last:first).focus();
+});
 element('resume-service').addEventListener('click',()=>pauseService(false));
 element('pans').addEventListener('click',e=>{
  const button=(e.target as HTMLElement).closest('button');if(!button||activePointer!==null)return;
@@ -1179,7 +1218,7 @@ function frame(now:number){
    }
   }
   sound.motorActivity(trying&&benchGame?(!benchPaused&&rotorWorking(benchGame)):screen==='service'&&!game.paused&&rotorWorking(game));
-  if(screen!=='service'&&lobbyBackdrop!==screen){scene.drawLobby(screen==='summary',!!first,!element('route-open').hidden);lobbyBackdrop=screen;}
+  if(screen!=='service'&&lobbyBackdrop!==screen){scene.drawLobby(screen==='summary',!!first);lobbyBackdrop=screen;}
   if(screen==='home'&&first&&(!Number.isFinite(firstPaint)||firstFinger!==null||now-firstPaint>45)){
    const elapsed=Number.isFinite(firstPaint)?Math.min(.08,(now-firstPaint)/1000):0;
    firstScene.traceAlpha=firstScene.ringGuide?firstTrace.opacity(first.pan,elapsed,!!reducedMotion?.matches):0;
